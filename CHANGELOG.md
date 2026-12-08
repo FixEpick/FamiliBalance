@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.4.5] — 2026-12-08
+
+### 🔥 Sync reliability
+- **Atomic profile save** via `save_profile_state` RPC — `state_json` is applied in a single server-side transaction.
+- **Safe profile approval** via `approve_child_profile` RPC — approval and status change are atomic.
+- **Smart merge on version conflict** — client merges fields instead of overwriting newer remote state.
+- **`pushMutex` send queue** — all Supabase pushes are serialized, eliminating race conditions.
+- **Server-side guard** — trigger protects system fields (`state_version`, `updated_at`) from direct writes.
+- **Supabase Realtime** — profile changes propagate to other devices instantly.
+
 ## [1.9.5] — 2026-11-19
 
 ### ✨ Новое

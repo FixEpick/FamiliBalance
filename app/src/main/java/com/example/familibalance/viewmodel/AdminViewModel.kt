@@ -11,7 +11,9 @@ import com.example.familibalance.data.supabase.SupabaseManager
 import com.example.familibalance.util.UiText
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.postgrest.rpc
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,6 +26,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -90,13 +94,12 @@ class AdminViewModel(
                 return@launch
             }
             val updateResult = runCatching {
-                supabase.from("family_profiles").update({
-                    set("parent_user_id", me.id)
-                    set("parent_email", me.email)
-                    set("status", "active")
-                }) {
-                    filter { eq("user_id", id) }
-                }
+                supabase.postgrest.rpc(
+                    "approve_child_profile",
+                    buildJsonObject {
+                        put("p_target_user_id", JsonPrimitive(id))
+                    }
+                )
             }
             if (updateResult.isFailure) {
                 Log.e("AdminViewModel", "approveRequest failed", updateResult.exceptionOrNull())

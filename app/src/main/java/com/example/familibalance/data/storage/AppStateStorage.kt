@@ -162,7 +162,7 @@ object AppStateStorage {
      * Suspend-вариант: парсит JSON на IO-потоке, применяет на Main.
      * Используется из SupabaseManager (Realtime/первичная загрузка), чтобы не фризить UI.
      */
-    suspend fun applyRemoteChildJsonAsync(context: Context, userId: String, jsonStr: String, parentUserId: String? = null, status: String? = null, authUserId: String? = null, remoteUpdatedAt: String? = null) {
+    suspend fun applyRemoteChildJsonAsync(context: Context, userId: String, jsonStr: String, parentUserId: String? = null, status: String? = null, authUserId: String? = null, remoteUpdatedAt: String? = null, remoteStateVersion: Long = 0) {
         try {
             // Декод JSON + запись в children (ConcurrentHashMap) + saveLocalOnly
             // (JSON-сериализация + EncryptedSharedPreferences) — целиком на IO:
@@ -210,6 +210,7 @@ object AppStateStorage {
                     } else {
                         ChildProfileState.fromDto(dto)
                             .copy(
+                                stateVersion = maxOf(dto.stateVersion, remoteStateVersion),
                                 parentUserId = parentUserId?.takeIf { it.isNotBlank() } ?: dto.parentUserId,
                                 authUserId = authUserId?.takeIf { it.isNotBlank() } ?: dto.authUserId,
                                 status = status?.takeIf { it.isNotBlank() } ?: dto.status

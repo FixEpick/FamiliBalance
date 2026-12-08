@@ -80,6 +80,7 @@ internal object RealtimeSync {
                             val authUserId = record["auth_user_id"]?.jsonPrimitive?.contentOrNull
                             val status = record["status"]?.jsonPrimitive?.contentOrNull
                             val updatedAt = record["updated_at"]?.jsonPrimitive?.contentOrNull
+                            val stateVersion = record["state_version"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
                             if (!userId.isNullOrEmpty() && !stateJson.isNullOrEmpty()) {
                                 val currentUser = runCatching { supabase.auth.currentUserOrNull() }.getOrNull()
                                 val row = FamilyProfileRowTs(
@@ -89,10 +90,11 @@ internal object RealtimeSync {
                                     parentEmail = parentEmail,
                                     authUserId = authUserId,
                                     status = status,
-                                    updatedAt = updatedAt
+                                    updatedAt = updatedAt,
+                                    stateVersion = stateVersion
                                 )
                                 if (ProfileSync.isRowVisibleToUser(row, currentUser?.id, currentUser?.email)) {
-                                    AppStateStorage.applyRemoteChildJsonAsync(context, userId, stateJson, parentUserId, status, authUserId, updatedAt)
+                                    AppStateStorage.applyRemoteChildJsonAsync(context, userId, stateJson, parentUserId, status, authUserId, updatedAt, stateVersion)
                                 }
                             }
                         }
