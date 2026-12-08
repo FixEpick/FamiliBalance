@@ -48,24 +48,28 @@ fun MainViewModel.submitQuestForReview(userId: String, questType: String, photoU
     }
     if (currentStatus != QuestStatus.AVAILABLE && currentStatus != QuestStatus.PENDING) return
     val persistedPhotoUrl = PhotoStorage.persistIfNeeded(getApplication(), photoUrl)
+    val submittedDate = getCurrentDateString()
     val updated = when (questType.lowercase()) {
         "closet", "шкаф" -> profile.copy(
             closetStatus = QuestStatus.PENDING,
             closetRejectReason = null,
             closetPhotoUrl = persistedPhotoUrl,
-            closetComment = comment.trim()
+            closetComment = comment.trim(),
+            closetSubmittedDate = submittedDate
         )
         "room", "комната" -> profile.copy(
             roomStatus = QuestStatus.PENDING,
             roomRejectReason = null,
             roomPhotoUrl = persistedPhotoUrl,
-            roomComment = comment.trim()
+            roomComment = comment.trim(),
+            roomSubmittedDate = submittedDate
         )
         "diary", "дневник", "итоги" -> profile.copy(
             diaryStatus = QuestStatus.PENDING,
             diaryRejectReason = null,
             diaryPhotoUrl = persistedPhotoUrl,
-            diaryComment = comment.trim()
+            diaryComment = comment.trim(),
+            diarySubmittedDate = submittedDate
         )
         else -> profile
     }
@@ -251,6 +255,41 @@ fun MainViewModel.claimQuestReward(userId: String, questType: String) {
                 rewardXpOverride = c5 * GamificationEngine.DIARY_GRADE5_XP +
                     c4 * GamificationEngine.DIARY_GRADE4_XP
                 addRewardHistoryEntry = false
+            }
+        }
+    }
+    // Финальный статус по frequency + дате отправки: если период уже
+    // прошёл (забрали вчерашнее сегодня) — квест сразу снова AVAILABLE
+    // («Выполнить» на новый цикл), иначе CLAIMED до ближайшего сброса.
+    if (questTitle.isNotEmpty()) {
+        val (freq, submitted) = when (questType.lowercase()) {
+            "closet", "шкаф" -> profile.wardrobeFrequency to profile.closetSubmittedDate
+            "room", "комната" -> profile.roomFrequency to profile.roomSubmittedDate
+            else -> profile.diaryFrequency to profile.diarySubmittedDate
+        }
+        if (postClaimStatus(freq, submitted) == QuestStatus.AVAILABLE) {
+            updated = when (questType.lowercase()) {
+                "closet", "шкаф" -> updated.copy(
+                    closetStatus = QuestStatus.AVAILABLE,
+                    closetSubmittedDate = "",
+                    closetPhotoUrl = null,
+                    closetComment = "",
+                    closetRejectReason = null
+                )
+                "room", "комната" -> updated.copy(
+                    roomStatus = QuestStatus.AVAILABLE,
+                    roomSubmittedDate = "",
+                    roomPhotoUrl = null,
+                    roomComment = "",
+                    roomRejectReason = null
+                )
+                else -> updated.copy(
+                    diaryStatus = QuestStatus.AVAILABLE,
+                    diarySubmittedDate = "",
+                    diaryPhotoUrl = null,
+                    diaryComment = "",
+                    diaryRejectReason = null
+                )
             }
         }
     }

@@ -50,7 +50,9 @@ fun BalanceCard(
     xpForNext: Long = 1,
     multiplier: Double = 1.0,
     streakDays: Int = 0,
-    frameId: String? = null
+    frameId: String? = null,
+    /** Клик по блоку уровня/XP — открывает «Историю уровня и опыта». */
+    onLevelClick: (() -> Unit)? = null
 ) {
     val theme = LocalAppTheme.current
     val context = LocalContext.current
@@ -170,7 +172,20 @@ fun BalanceCard(
                 }
 
                 // Геймификация: уровень, ранг, XP-прогресс и множитель наград.
+                // Блок кликабелен (обводка + стрелка) — открывает историю XP.
                 Spacer(modifier = Modifier.height(12.dp))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(enabled = onLevelClick != null) { onLevelClick?.invoke() },
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.Transparent,
+                    border = if (onLevelClick != null) {
+                        BorderStroke(1.dp, contentColor.copy(alpha = 0.28f))
+                    } else null
+                ) {
+                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -215,6 +230,15 @@ fun BalanceCard(
                             )
                         }
                     }
+                    if (onLevelClick != null) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "›",
+                            color = contentColor.copy(alpha = 0.75f),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 val xpFraction = if (xpForNext > 0) (xpIntoLevel.toFloat() / xpForNext).coerceIn(0f, 1f) else 0f
@@ -255,6 +279,8 @@ fun BalanceCard(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium
                     )
+                }
+                }
                 }
 
                 if (onCashOutClick != null) {

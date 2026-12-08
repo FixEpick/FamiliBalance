@@ -47,6 +47,8 @@ data class CustomQuest(
     val photoUrl: String? = null,
     val rejectReason: String? = null,
     val lastResetDate: String = "",
+    /** Дата отправки на проверку (dd.MM.yyyy) — для решения CLAIMED/AVAILABLE при «Забрать». */
+    val submittedDate: String = "",
     val comment: String = "",
     /** true — ребёнок обязан приложить фото; false — достаточно отправить на проверку. */
     val requiresPhoto: Boolean = true

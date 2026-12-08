@@ -103,6 +103,7 @@ fun MainChildScreen(
     var showHonestCatScreen by remember { mutableStateOf(false) }
     var catAdmissionText by remember { mutableStateOf("") }
     var showDreamDialog by remember { mutableStateOf(false) }
+    var showXpHistory by remember { mutableStateOf(false) }
 
     var showCashOutDialog by remember { mutableStateOf(false) }
 
@@ -150,6 +151,13 @@ fun MainChildScreen(
                 showDreamDialog = false
             },
             onDismiss = { showDreamDialog = false }
+        )
+    }
+
+    if (showXpHistory) {
+        XpLevelHistoryDialog(
+            child = child,
+            onDismiss = { showXpHistory = false }
         )
     }
 
@@ -255,7 +263,8 @@ fun MainChildScreen(
                     xpForNext = xpForNextLevel,
                     multiplier = rewardMultiplier,
                     streakDays = child.streakDays,
-                    frameId = child.selectedFrameId
+                    frameId = child.selectedFrameId,
+                    onLevelClick = { showXpHistory = true }
                 )
             }
 

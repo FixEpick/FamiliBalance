@@ -178,9 +178,27 @@ class FamilyRepositoryImpl(context: Context) : FamilyRepository {
         // правок (approve/reject родителя, изменения с другого устройства).
         // LWW-проверка в ProfileSync.pushChildProfile — второй рубеж защиты.
         initScope.launch {
-            runCatching { SupabaseManager.pullFromCloud(appContext) }
+            // Индикатор показываем на время pull: пользователь видит, что
+            // синхронизация реально идёт, а не «призрачный» спиннер.
+            _isSyncing.value = true
+            try {
+                runCatching { SupabaseManager.pullFromCloud(appContext) }
+            } finally {
+                // Гасим сразу после скачивания: push'и дальше управляют
+                // флагом сами через pendingPushes — ждать их здесь не нужно,
+                // иначе индикатор висел до watchdog-таймаута (10 сек).
+                if (pendingPushes.get() == 0) {
+                    _isSyncing.value = false
+                }
+            }
             val targetId = childId ?: selectedChildId
-            AppSharedState.children[targetId]?.let { pushChildProfile(it) }
+            val target = AppSharedState.children[targetId]
+            // Push только при наличии несинхронизированных локальных
+            // изменений: чистый профиль не отправляем на каждый
+            // Pull-to-Refresh — это и был источник «вечного» isSyncing.
+            if (target != null && SyncStatus.isChildDirty(targetId)) {
+                pushChildProfile(target)
+            }
             retryDirtyChildren()
         }
         // Watchdog: если за 10 сек ни один push не завершился (сессия не создана,

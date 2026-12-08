@@ -150,14 +150,19 @@ class MainViewModelTest {
         assertEquals(LocalDate.now().toString(), updated.lastDailyResetDate)
         assertEquals(QuestStatus.AVAILABLE, updated.closetStatus)
         assertEquals(null, updated.closetRejectReason)
-        assertEquals(QuestStatus.AVAILABLE, updated.roomStatus)
+        // READY_TO_CLAIM не сгорает на границе периода: награда ждёт ребёнка,
+        // дата сброса при этом обновляется.
+        assertEquals(QuestStatus.READY_TO_CLAIM, updated.roomStatus)
+        assertEquals(LocalDate.now().toString(), updated.roomResetDate)
         assertEquals(QuestStatus.AVAILABLE, updated.customQuests.first().status)
         assertEquals(LocalDate.now().toString(), updated.customQuests.first().lastResetDate)
     }
 
     @Test
     fun `checkResets unblocks CLAIMED built-in quest with empty reset date`() {
-        // BUG-02: пустая дата сброса + CLAIMED/READY_TO_CLAIM → квест зависал навсегда.
+        // BUG-02: пустая дата сброса + CLAIMED → квест зависал навсегда.
+        // READY_TO_CLAIM больше не сбрасывается (награда не сгорает),
+        // но дата сброса проставляется, чтобы не пересчитывать каждый раз.
         val stuckChild = createChild().copy(
             closetResetDate = "",
             roomResetDate = "",
@@ -172,12 +177,125 @@ class MainViewModelTest {
 
         val updated = repository.children["user_1"]!!
         assertEquals(QuestStatus.AVAILABLE, updated.closetStatus)
-        assertEquals(QuestStatus.AVAILABLE, updated.roomStatus)
+        assertEquals(QuestStatus.READY_TO_CLAIM, updated.roomStatus)
         assertEquals(QuestStatus.AVAILABLE, updated.diaryStatus)
         assertEquals(LocalDate.now().toString(), updated.closetResetDate)
         assertEquals(LocalDate.now().toString(), updated.roomResetDate)
         // AVAILABLE без даты — статус не трогаем, дату не ставим.
         assertEquals("", updated.diaryResetDate)
+    }
+
+    @Test
+    fun `checkResets preserves READY_TO_CLAIM diary counts across week boundary`() {
+        // Дневник WEEKLY: одобрен в прошлую неделю, не забран —
+        // сброс не должен стирать diaryCount*/diaryApprovedReward.
+        val lastWeek = LocalDate.now()
+            .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+            .minusWeeks(1)
+        repository.children["user_1"] = createChild().copy(
+            diaryResetDate = lastWeek.toString(),
+            diaryStatus = QuestStatus.READY_TO_CLAIM,
+            diaryApprovedReward = 130,
+            diaryCount5 = 2,
+            diaryCount4 = 1
+        )
+
+        viewModel.checkResets()
+
+        val updated = repository.children["user_1"]!!
+        assertEquals(QuestStatus.READY_TO_CLAIM, updated.diaryStatus)
+        assertEquals(130, updated.diaryApprovedReward)
+        assertEquals(2, updated.diaryCount5)
+        assertEquals(1, updated.diaryCount4)
+    }
+
+    @Test
+    fun `claimQuestReward closet with yesterday submittedDate returns to AVAILABLE`() {
+        // Сценарий «сдано вчера → забрано сегодня»: награда начисляется,
+        // но DAILY-квест сразу снова доступен («Выполнить» на сегодня).
+        val yesterday = LocalDate.now().minusDays(1)
+            .format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+        repository.children["user_1"] = createChild().copy(
+            balance = 100,
+            closetStatus = QuestStatus.READY_TO_CLAIM,
+            closetSubmittedDate = yesterday,
+            wardrobeReward = 50,
+            wardrobeFrequency = QuestFrequency.DAILY
+        )
+
+        viewModel.claimQuestReward("user_1", "closet")
+
+        val updated = repository.children["user_1"]!!
+        assertEquals(150, updated.balance) // 100 + 50
+        assertEquals(1, updated.wardrobeCount)
+        assertEquals(QuestStatus.AVAILABLE, updated.closetStatus)
+        assertEquals("", updated.closetSubmittedDate)
+    }
+
+    @Test
+    fun `claimQuestReward closet with today submittedDate stays CLAIMED`() {
+        val today = LocalDate.now()
+            .format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+        repository.children["user_1"] = createChild().copy(
+            balance = 100,
+            closetStatus = QuestStatus.READY_TO_CLAIM,
+            closetSubmittedDate = today,
+            wardrobeReward = 50,
+            wardrobeFrequency = QuestFrequency.DAILY
+        )
+
+        viewModel.claimQuestReward("user_1", "closet")
+
+        val updated = repository.children["user_1"]!!
+        assertEquals(QuestStatus.CLAIMED, updated.closetStatus)
+        assertEquals(today, updated.closetSubmittedDate)
+    }
+
+    @Test
+    fun `claimCustomQuestReward with stale submittedDate returns to AVAILABLE`() {
+        val yesterday = LocalDate.now().minusDays(1)
+            .format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+        val quest = CustomQuest(
+            title = "Помыть посуду",
+            reward = 20,
+            frequency = QuestFrequency.DAILY,
+            status = QuestStatus.READY_TO_CLAIM,
+            submittedDate = yesterday
+        )
+        repository.children["user_1"] = createChild().copy(
+            balance = 100,
+            customQuests = listOf(quest)
+        )
+
+        viewModel.claimCustomQuestReward("user_1", quest.id)
+
+        val updated = repository.children["user_1"]!!.customQuests.single()
+        assertEquals(QuestStatus.AVAILABLE, updated.status)
+        assertEquals("", updated.submittedDate)
+        assertEquals(null, updated.photoUrl)
+    }
+
+    @Test
+    fun `claimCustomQuestReward ONCE stays CLAIMED forever`() {
+        val quest = CustomQuest(
+            title = "Разовая задача",
+            reward = 20,
+            frequency = QuestFrequency.ONCE,
+            status = QuestStatus.READY_TO_CLAIM,
+            submittedDate = LocalDate.now().minusDays(30)
+                .format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+        )
+        repository.children["user_1"] = createChild().copy(
+            balance = 100,
+            customQuests = listOf(quest)
+        )
+
+        viewModel.claimCustomQuestReward("user_1", quest.id)
+
+        assertEquals(
+            QuestStatus.CLAIMED,
+            repository.children["user_1"]!!.customQuests.single().status
+        )
     }
 
     @Test

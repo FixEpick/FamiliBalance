@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.4.6] — 2026-12-08
+
+### 🏆 Rewards
+- **Unclaimed rewards no longer expire** — quests awaiting reward claim survive day/week rollover for ONCE, DAILY and WEEKLY frequencies.
+- **Smart post-claim status** — quests submitted in a past period become available again immediately after claiming.
+
+### 📊 Level & XP history
+- **Dedicated XP history dialog** — XP/multiplier entries moved out of the main history feed into a dialog opened from the level badge on the child home screen.
+
+### 🎨 UI & sync
+- **Streak icons contrast** — day icons in the "no-fine streak" card are now clearly visible in light themes.
+- **Faster reset on resume** — quest resets run on pull-to-refresh/app resume without restart.
+
 ## [2.4.5] — 2026-12-08
 
 ### 🔥 Sync reliability

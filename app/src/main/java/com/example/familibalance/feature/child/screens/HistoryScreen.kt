@@ -189,7 +189,7 @@ internal fun historyFilterIndex(item: HistoryData): Int = when (item.type) {
 
 /** Локализованный заголовок записи истории; fallback — сохранённый title. */
 @Composable
-private fun localizedHistoryTitle(item: HistoryData): String {
+internal fun localizedHistoryTitle(item: HistoryData): String {
     // Покупка темы: arg хранит themeId — название резолвим через тему,
     // чтобы оно локализовалось вместе с интерфейсом.
     if (item.type == HistoryType.THEME_PURCHASE) {
@@ -344,7 +344,15 @@ fun HistoryScreen(
     // Ключ по содержимому списка, а не по размеру: правка title/amount
     // без изменения количества записей тоже должна пересчитать фильтр.
     val historyItems = remember(rawHistoryItems) {
-        rawHistoryItems.filterNot { it.title.startsWith("Квест на проверке:") || it.title.startsWith("Одобрен квест:") }
+        rawHistoryItems.filterNot {
+            it.title.startsWith("Квест на проверке:") || it.title.startsWith("Одобрен квест:") ||
+                // Чисто информационные XP/множитель записи (без денежной
+                // дельты) в общей ленте не показываем — они живут в
+                // «Истории уровня и опыта». В historyItems остаются:
+                // trimHistoryItems/derivedBalance и XP-диалог их читают.
+                (it.amountValue == null &&
+                    (it.type == HistoryType.REWARD_MULTIPLIER || it.type == HistoryType.BONUS_CHEST))
+        }
     }
 
     val filteredItems = remember(selectedFilter, historyItems) {

@@ -464,6 +464,10 @@
     <string name="child_level_badge">Ур. %1$d</string>
     <string name="child_xp_progress">%1$d / %2$d XP</string>
     <string name="child_reward_mult">×%1$.1f</string>
+    <string name="child_xp_history_title">История уровня и опыта</string>
+    <string name="child_xp_history_empty">Пока нет записей об опы и уровнях</string>
+    <string name="child_xp_history_level_up">Новый уровень</string>
+    <string name="action_close">Закрыть</string>
     <string name="dream_edit_btn">Изменить</string>
     <string name="dream_progress_percent">%1$d%%</string>
 

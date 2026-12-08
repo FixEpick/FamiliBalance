@@ -164,6 +164,18 @@ internal object ProfileSync {
         }
 
         SupabaseManager.scope.launch(SupabaseManager.exceptionHandler) {
+            // onResult должен вызваться РОВНО один раз на любом пути выхода
+            // (успех, конфликт версий, uploadFailed, нет сессии, сеть, отмена):
+            // FamilyRepositoryImpl считает pendingPushes по этому колбэку,
+            // пропущенный вызов вешал индикатор синхронизации до watchdog'а.
+            var reported = false
+            fun report(ok: Boolean) {
+                if (!reported) {
+                    reported = true
+                    onResult?.invoke(ok)
+                }
+            }
+            try {
             SupabaseManager.ensureSession()
             pushMutex.withLock {
                 try {
@@ -223,14 +235,14 @@ internal object ProfileSync {
 
                     if (uploadFailed) {
                         SyncStatus.markDirty(child.id)
-                        onResult?.invoke(false)
+                        report(false)
                         Log.w("SupabaseManager", "Профиль ${child.id}: фото не загружено — push отложен")
                         return@withLock
                     }
 
                     val currentUser = runCatching { supabase.auth.currentUserOrNull() }.getOrNull()
                     if (currentUser == null) {
-                        onResult?.invoke(false)
+                        report(false)
                         return@withLock
                     }
 
@@ -332,7 +344,7 @@ internal object ProfileSync {
                             }
                             AppStateStorage.saveLocalOnly(context)
                             SyncStatus.markClean(child.id)
-                            onResult?.invoke(true)
+                            report(true)
                             Log.d("SupabaseManager", "Профиль ${child.id}: save_profile_state success, version=$newVersion")
                         } else if (resp != null && !resp.success) {
                             if (resp.currentVersion == 0L && resp.actualState == null) {
@@ -361,7 +373,7 @@ internal object ProfileSync {
                                 }
                                 success = true
                                 SyncStatus.markClean(child.id)
-                                onResult?.invoke(true)
+                                report(true)
                                 Log.d("SupabaseManager", "Профиль ${child.id} успешно создан через upsert")
                                 break
                             } else {
@@ -401,26 +413,36 @@ internal object ProfileSync {
                                         }
                                         currentChildToPush = mergedChild
                                     } else {
-                                        onResult?.invoke(false)
+                                        report(false)
                                     }
                                 } else {
-                                    onResult?.invoke(false)
+                                    report(false)
                                 }
                             }
                         } else {
-                            onResult?.invoke(false)
+                            report(false)
                             break
                         }
                     }
 
                     if (!success && attempts >= 2) {
-                        onResult?.invoke(false)
+                        report(false)
                     }
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     Log.e("SupabaseManager", "Ошибка отправки профиля ${child.id}: ${e.message}", e)
-                    onResult?.invoke(false)
+                    report(false)
                 }
+            }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.e("SupabaseManager", "Ошибка push для профиля ${child.id}: ${e.message}", e)
+                report(false)
+            } finally {
+                // Страховка: если ни один путь не отчитался (исключение до
+                // внутреннего try, ensureSession и т.п.) — сообщаем false,
+                // чтобы pendingPushes в репозитории не завис.
+                report(false)
             }
         }
     }

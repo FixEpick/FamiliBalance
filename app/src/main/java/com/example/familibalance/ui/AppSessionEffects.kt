@@ -52,6 +52,9 @@ fun AppSessionEffects(
                     }
                 }
                 Lifecycle.Event.ON_RESUME -> {
+                    // Смена дня/недели могла наступить в фоне: прогоняем
+                    // сбросы квестов без перезапуска приложения.
+                    viewModel.checkResets()
                     viewModel.forceSync()
                     // Если ждали разрешения на установку — продолжаем обновление
                     updateViewModel.onResume()

@@ -5,6 +5,7 @@ import com.example.familibalance.data.model.QuestFrequency
 import com.example.familibalance.data.model.QuestStatus
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 
 /**
@@ -24,10 +25,13 @@ internal fun MainViewModel.resetDailyQuestsIfNeeded() {
     /**
      * Проверяет встроенный квест: истёк ли его период (день/неделя).
      * Возвращает новую дату сброса и флаг очистки статуса.
-     * Пустая/битая дата + CLAIMED/READY_TO_CLAIM — квест завис: сбрасываем
+     * Пустая/битая дата + CLAIMED — квест завис: сбрасываем
      * в AVAILABLE и ставим сегодняшнюю метку (BUG-02).
      * Пустая дата + AVAILABLE — ничего не меняем.
-     * PENDING-квесты не сбрасываются (родитель ещё не проверил).
+     * PENDING и READY_TO_CLAIM не сбрасываются: PENDING ждёт проверки
+     * родителем, READY_TO_CLAIM — одобрен и ждёт «Забрать награду»
+     * (награда не сгорает на границе периода; финальный статус после
+     * клейма решает postClaimStatus по дате отправки).
      */
     fun checkBuiltInQuest(
         frequency: QuestFrequency,
@@ -37,7 +41,7 @@ internal fun MainViewModel.resetDailyQuestsIfNeeded() {
         val parsed = parseResetDate(lastResetDate)
         if (parsed == null) {
             return when (status) {
-                QuestStatus.CLAIMED, QuestStatus.READY_TO_CLAIM -> today to true
+                QuestStatus.CLAIMED -> today to true
                 QuestStatus.AVAILABLE -> lastResetDate to false
                 else -> today to false
             }
@@ -47,7 +51,11 @@ internal fun MainViewModel.resetDailyQuestsIfNeeded() {
             QuestFrequency.WEEKLY -> parsed.isBefore(weekStart)
             QuestFrequency.ONCE -> false
         }
-        return if (elapsed) today to (status != QuestStatus.PENDING) else lastResetDate to false
+        // READY_TO_CLAIM переживает границу периода: статус и данные
+        // проверки (diaryCount*, diaryApprovedReward) сохраняются,
+        // пока ребёнок не заберёт награду.
+        val clear = status != QuestStatus.PENDING && status != QuestStatus.READY_TO_CLAIM
+        return if (elapsed) today to clear else lastResetDate to false
     }
 
     children.forEach { child ->
@@ -162,5 +170,36 @@ internal fun MainViewModel.resetDailyQuestsIfNeeded() {
         if (updated != child) {
             updateChildProfile(updated)
         }
+    }
+}
+
+private val SUBMITTED_DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+
+/**
+ * Финальный статус квеста после нажатия «Забрать награду».
+ *
+ * - ONCE → CLAIMED навсегда (автосброса нет).
+ * - DAILY → CLAIMED, если задание отправлено сегодня; иначе AVAILABLE
+ *   (период уже прошёл — карточка сразу показывает «Выполнить»).
+ * - WEEKLY → CLAIMED, если отправка попадает в текущую календарную
+ *   неделю (с понедельника); иначе AVAILABLE.
+ *
+ * Пустая/битая submittedDate (legacy-профили) → CLAIMED: безопасная
+ * сторона, не даём повторно выполнить квест в том же периоде.
+ */
+internal fun postClaimStatus(frequency: QuestFrequency, submittedDate: String): QuestStatus {
+    if (frequency == QuestFrequency.ONCE) return QuestStatus.CLAIMED
+    val submitted = runCatching {
+        LocalDate.parse(submittedDate, SUBMITTED_DATE_FORMAT)
+    }.getOrNull() ?: return QuestStatus.CLAIMED
+    val today = LocalDate.now()
+    return when (frequency) {
+        QuestFrequency.DAILY ->
+            if (submitted == today) QuestStatus.CLAIMED else QuestStatus.AVAILABLE
+        QuestFrequency.WEEKLY -> {
+            val weekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            if (!submitted.isBefore(weekStart)) QuestStatus.CLAIMED else QuestStatus.AVAILABLE
+        }
+        QuestFrequency.ONCE -> QuestStatus.CLAIMED
     }
 }

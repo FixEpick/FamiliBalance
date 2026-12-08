@@ -451,6 +451,10 @@
     <string name="child_level_badge">Lv. %1$d</string>
     <string name="child_xp_progress">%1$d / %2$d XP</string>
     <string name="child_reward_mult">×%1$.1f</string>
+    <string name="child_xp_history_title">Level &amp; XP history</string>
+    <string name="child_xp_history_empty">No XP or level records yet</string>
+    <string name="child_xp_history_level_up">New level</string>
+    <string name="action_close">Close</string>
     <string name="dream_edit_btn">Edit</string>
     <string name="dream_progress_percent">%1$d%%</string>
 

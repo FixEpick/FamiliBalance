@@ -22,3 +22,7 @@ key.properties
 supabase/.temp/
 
 release_notes_*.md
+
+# Релизные APK не хранятся в репозитории — публикуются в GitHub Releases
+*.apk
+*.apk.sha256

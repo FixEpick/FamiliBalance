@@ -90,7 +90,8 @@ fun MainViewModel.submitCustomQuestPhoto(userId: String, questId: String, photoU
                 // оставляем прежний URL, чтобы не потерять уже сохранённое фото.
                 photoUrl = persistedPhotoUrl?.takeIf { it.isNotBlank() } ?: quest.photoUrl,
                 rejectReason = null,
-                comment = comment.trim()
+                comment = comment.trim(),
+                submittedDate = getCurrentDateString()
             )
         } else quest
     }
@@ -118,8 +119,24 @@ fun MainViewModel.claimCustomQuestReward(userId: String, questId: String) {
         val grantedCoins = weeklyCap.coins
         val time = getCurrentTimeString()
         val date = getCurrentDateString()
+        // Финальный статус по frequency + дате отправки: если период уже
+        // прошёл (забрали вчерашнее сегодня) — квест сразу снова AVAILABLE
+        // («Выполнить» на новый цикл), иначе CLAIMED до ближайшего сброса.
+        val finalStatus = postClaimStatus(target.frequency, target.submittedDate)
         val updatedQuests = profile.customQuests.map { quest ->
-            if (quest.id == questId) quest.copy(status = QuestStatus.CLAIMED) else quest
+            if (quest.id == questId) {
+                if (finalStatus == QuestStatus.AVAILABLE) {
+                    quest.copy(
+                        status = QuestStatus.AVAILABLE,
+                        photoUrl = null,
+                        rejectReason = null,
+                        comment = "",
+                        submittedDate = ""
+                    )
+                } else {
+                    quest.copy(status = QuestStatus.CLAIMED)
+                }
+            } else quest
         }
         val limitEntries = if (weeklyCap.capped) {
             listOf(
