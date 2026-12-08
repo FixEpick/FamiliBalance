@@ -26,3 +26,7 @@ release_notes_*.md
 # Релизные APK не хранятся в репозитории — публикуются в GitHub Releases
 *.apk
 *.apk.sha256
+
+# Логи сборки/линта
+ci_build_log.txt
+lint_output.txt
