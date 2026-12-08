@@ -63,26 +63,32 @@ val AccentButtonShape = RoundedCornerShape(18.dp)
 @Composable
 fun Modifier.glassCard(): Modifier {
     val theme = LocalAppTheme.current
-    val sheen = Brush.linearGradient(
-        colors = listOf(
-            Color.White.copy(alpha = if (theme.isDark) 0.16f else 0.6f),
-            Color.Transparent
+    return if (theme.isDark) {
+        // Тёмные темы: стеклянный блик-обводка + мягкая цветная тень.
+        val sheen = Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.16f),
+                Color.Transparent
+            )
         )
-    )
-    return this
-        .then(
-            if (!theme.isDark) {
-                Modifier.shadow(
-                    elevation = 8.dp,
-                    shape = GlassCardShape,
-                    spotColor = theme.accent.copy(alpha = 0.15f),
-                    ambientColor = theme.accent.copy(alpha = 0.08f)
-                )
-            } else {
-                Modifier
-            }
-        )
-        .border(1.dp, sheen, GlassCardShape)
+        this
+            .border(1.dp, sheen, GlassCardShape)
+    } else {
+        // Светлые темы: плотная карточка с чёткой тонкой обводкой
+        // и лёгкой тенью — карточки явно отделены от фона.
+        this
+            .shadow(
+                elevation = 3.dp,
+                shape = GlassCardShape,
+                spotColor = theme.accent.copy(alpha = 0.10f),
+                ambientColor = theme.accent.copy(alpha = 0.06f)
+            )
+            .border(
+                1.dp,
+                theme.primaryText.copy(alpha = 0.14f),
+                GlassCardShape
+            )
+    }
 }
 
 /** Плавный двухцветный градиент акцентных кнопок на базе theme.accent. */

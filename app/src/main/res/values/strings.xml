@@ -465,9 +465,26 @@
     <string name="child_xp_progress">%1$d / %2$d XP</string>
     <string name="child_reward_mult">×%1$.1f</string>
     <string name="child_xp_history_title">История уровня и опыта</string>
-    <string name="child_xp_history_empty">Пока нет записей об опы и уровнях</string>
+    <string name="child_xp_history_empty">Пока нет записей об опыте и уровнях</string>
     <string name="child_xp_history_level_up">Новый уровень</string>
     <string name="action_close">Закрыть</string>
+
+    <!-- Sandbox debug panel -->
+    <string name="sandbox_panel_title">🛠 Пульт тестирования</string>
+    <string name="sandbox_level_section">Уровень и XP</string>
+    <string name="sandbox_balance_section">Баланс</string>
+    <string name="sandbox_btn_level_plus1">+1 ур.</string>
+    <string name="sandbox_btn_level_plus10">+10 ур.</string>
+    <string name="sandbox_btn_level_reset">Сбросить на 1 ур.</string>
+    <string name="sandbox_btn_add_levels">+ Уровни</string>
+    <string name="sandbox_btn_add_xp">+ XP</string>
+    <string name="sandbox_btn_money_plus1k">+1 000</string>
+    <string name="sandbox_btn_money_plus50k">+50 000</string>
+    <string name="sandbox_btn_add_money">Прибавить деньги</string>
+    <string name="sandbox_number_hint">Число</string>
+    <string name="sandbox_money_hint">Сумма</string>
+    <string name="sandbox_create_button">🛠 Тестовый профиль (Fix)</string>
+    <string name="sandbox_delete_button">🗑 Удалить профиль Fix</string>
     <string name="dream_edit_btn">Изменить</string>
     <string name="dream_progress_percent">%1$d%%</string>
 
@@ -688,6 +705,8 @@
     <string name="admin_set_reset_all_warning">Сбросит почти все данные ребёнка. Это действие нельзя отменить.</string>
     <string name="admin_set_reset_select">Выберите, что сбросить…</string>
     <string name="admin_set_reset_execute">Выполнить сброс</string>
+    <string name="admin_set_reset_clear">Очистить</string>
+    <string name="admin_set_reset_factory">Сбросить до заводских настроек</string>
     <string name="admin_set_sync">🔄 Синхронизировать с сервером</string>
     <string name="admin_set_language">🌐 Язык интерфейса</string>
     <string name="admin_set_language_note">Язык применяется ко всему приложению сразу.</string>

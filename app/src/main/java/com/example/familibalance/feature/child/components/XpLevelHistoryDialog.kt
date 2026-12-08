@@ -88,16 +88,23 @@ fun XpLevelHistoryDialog(
 
     AppDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.child_xp_history_title),
-                color = TextPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
-            )
-        },
+        // Крупный диалог ~92% ширины и ~85% высоты экрана:
+        // шапка (уровень/ранг/XP/множитель) и кнопка «Закрыть»
+        // закреплены, список записей прокручивается между ними.
         text = {
-            Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth(0.92f)
+                    .fillMaxHeight(0.85f)
+            ) {
+                // Закреплённая шапка: заголовок + текущий прогресс.
+                Text(
+                    text = stringResource(R.string.child_xp_history_title),
+                    color = TextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(10.dp))
                 // Текущий уровень + ранг
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
@@ -141,19 +148,24 @@ fun XpLevelHistoryDialog(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
-                if (entries.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.child_xp_history_empty),
-                        color = TextMuted,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(vertical = 16.dp)
-                    )
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 360.dp)
-                    ) {
+                // Прокручиваемый список — занимает всё оставшееся место,
+                // плавно скроллится даже при 1000+ записях.
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    if (entries.isEmpty()) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.child_xp_history_empty),
+                                color = TextMuted,
+                                fontSize = 13.sp,
+                                modifier = Modifier.padding(vertical = 16.dp)
+                            )
+                        }
+                    } else {
                         items(entries, key = { it.item.time + it.item.date + it.item.title + (it.xpGain ?: -1) }) { entry ->
                             XpHistoryRow(entry)
                         }

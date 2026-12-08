@@ -12,7 +12,14 @@ val SpaceBgStart: Color
 val SpaceBgEnd: Color
     @Composable get() = LocalAppTheme.current.backgroundGradientEnd
 val GlassBackground: Color
-    @Composable get() = LocalAppTheme.current.cardBackground.copy(alpha = 0.90f)
+    @Composable get() =
+        // Светлые темы: карточки плотные и непрозрачные — иначе
+        // полупрозрачность «смешивает» их с фоном (рябь).
+        if (LocalAppTheme.current.isDark) {
+            LocalAppTheme.current.cardBackground.copy(alpha = 0.90f)
+        } else {
+            LocalAppTheme.current.cardBackground
+        }
 val GlassStroke: Color
     @Composable get() = LocalAppTheme.current.cardBorder
 val NeonCyan: Color
@@ -32,7 +39,14 @@ val TextSecondary: Color
     @Composable get() = LocalAppTheme.current.secondaryText
 /** Приглушённый серый для мелких подписей в подвалах карточек. */
 val TextMuted: Color
-    @Composable get() = LocalAppTheme.current.secondaryText.copy(alpha = 0.7f)
+    @Composable get() =
+        // В светлых темах приглушённый текст делаем темнее и насыщеннее
+        // (оттенок primaryText), иначе он блёклый на белых карточках.
+        if (LocalAppTheme.current.isDark) {
+            LocalAppTheme.current.secondaryText.copy(alpha = 0.7f)
+        } else {
+            LocalAppTheme.current.primaryText.copy(alpha = 0.55f)
+        }
 val StatusGreen = Color(0xFF4CAF50)
 val StatusYellow = Color(0xFFFFC107)
 val PenaltyRed = Color(0xFFFF5252)

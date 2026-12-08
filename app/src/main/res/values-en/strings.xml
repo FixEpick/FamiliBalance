@@ -455,6 +455,23 @@
     <string name="child_xp_history_empty">No XP or level records yet</string>
     <string name="child_xp_history_level_up">New level</string>
     <string name="action_close">Close</string>
+
+    <!-- Sandbox debug panel -->
+    <string name="sandbox_panel_title">🛠 Test console</string>
+    <string name="sandbox_level_section">Level &amp; XP</string>
+    <string name="sandbox_balance_section">Balance</string>
+    <string name="sandbox_btn_level_plus1">+1 lvl</string>
+    <string name="sandbox_btn_level_plus10">+10 lvls</string>
+    <string name="sandbox_btn_level_reset">Reset to Lv.1</string>
+    <string name="sandbox_btn_add_levels">+ Levels</string>
+    <string name="sandbox_btn_add_xp">+ XP</string>
+    <string name="sandbox_btn_money_plus1k">+1,000</string>
+    <string name="sandbox_btn_money_plus50k">+50,000</string>
+    <string name="sandbox_btn_add_money">Add money</string>
+    <string name="sandbox_number_hint">Number</string>
+    <string name="sandbox_money_hint">Amount</string>
+    <string name="sandbox_create_button">🛠 Test profile (Fix)</string>
+    <string name="sandbox_delete_button">🗑 Delete Fix profile</string>
     <string name="dream_edit_btn">Edit</string>
     <string name="dream_progress_percent">%1$d%%</string>
 

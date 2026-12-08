@@ -6,6 +6,10 @@ import com.example.familibalance.data.storage.AppSharedState
 import com.example.familibalance.data.storage.AppStateStorage
 import com.example.familibalance.data.model.ChildProfileState
 import com.example.familibalance.data.supabase.SupabaseManager
+import com.example.familibalance.ui.theme.AllAppThemes
+import com.example.familibalance.ui.theme.AvatarFrameType
+import com.example.familibalance.ui.theme.CloudAvatarType
+import com.example.familibalance.util.SandboxProfile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -89,8 +93,36 @@ class FamilyRepositoryImpl(context: Context) : FamilyRepository {
 
     override fun loadState() {
         AppStateStorage.loadState(appContext)
+        sanitizeSandboxProfiles()
         // После загрузки профилей досылаем всё, что осталось dirty с прошлого запуска
         retryDirtyChildren()
+    }
+
+    /**
+     * Легаси-миграция тестового профиля: старые сборки сохраняли
+     * sandbox_child с именем «Тестовый профиль» и принудительно
+     * открытым магазином стиля (ВСЕ темы/аватары/рамки). Такой профиль
+     * сбрасываем через createOrReset → «Fix» + стартовые анлоки 1-го
+     * уровня. Если имя уже «Fix» — только переименовываем при
+     * расхождении; честно купленные анлоки не трогаем.
+     */
+    private fun sanitizeSandboxProfiles() {
+        val fixed = AppSharedState.children.values.mapNotNull { child ->
+            if (!child.isSandbox) return@mapNotNull null
+            val legacyFullUnlocks =
+                child.unlockedThemes.size >= AllAppThemes.size &&
+                    child.unlockedAvatars.size >= CloudAvatarType.entries.size &&
+                    child.unlockedFrames.size >= AvatarFrameType.entries.size
+            when {
+                child.name != "Fix" && legacyFullUnlocks ->
+                    SandboxProfile.createOrReset(child)
+                child.name != "Fix" -> child.copy(name = "Fix")
+                else -> null
+            }
+        }
+        if (fixed.isEmpty()) return
+        AppSharedState.write { AppSharedState.putAll(fixed) }
+        saveLocalAsync()
     }
 
     /**
@@ -138,6 +170,9 @@ class FamilyRepositoryImpl(context: Context) : FamilyRepository {
     internal val pushAttemptCount = java.util.concurrent.atomic.AtomicInteger(0)
 
     override fun pushChildProfile(child: ChildProfileState) {
+        // Песочница (isSandbox) — локальный тестовый профиль:
+        // в облако не отправляем, dirty-метку не ставим.
+        if (child.isSandbox) return
         pushAttemptCount.incrementAndGet()
         // Dirty ставится внутри ProfileSync непосредственно перед upsert:
         // загрузка фото может идти десятки секунд, и всё это время Realtime

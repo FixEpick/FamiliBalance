@@ -34,7 +34,8 @@ fun ThemedBackground(
     val bgStart by animateColorAsState(theme.background, tween(300), label = "bgStart")
     val bgEnd by animateColorAsState(theme.backgroundGradientEnd, tween(300), label = "bgEnd")
     val accent by animateColorAsState(theme.accent, tween(300), label = "bgAccent")
-    val patternColor = accent.copy(alpha = if (theme.isDark) 0.06f else 0.08f)
+    // Светлые темы: паттерн почти незаметен (0.04), тёмные — чуть плотнее.
+    val patternColor = accent.copy(alpha = if (theme.isDark) 0.06f else 0.04f)
 
     // Мягкая средняя точка диагонального градиента.
     val mid = Color(
@@ -55,8 +56,8 @@ fun ThemedBackground(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawAmbientGlows(accent, theme.isDark)
-            drawTopWave(accent)
-            drawSilhouette(theme.pattern, accent)
+            drawTopWave(accent, theme.isDark)
+            drawSilhouette(theme.pattern, accent, theme.isDark)
             drawPattern(theme.pattern, patternColor)
         }
         content()
@@ -65,7 +66,9 @@ fun ThemedBackground(
 
 /** 2–3 крупных размытых световых пятна в верхней и нижней частях экрана. */
 private fun DrawScope.drawAmbientGlows(accent: Color, isDark: Boolean) {
-    val baseAlpha = if (isDark) 0.20f else 0.16f
+    // В светлых темах пятна почти незаметны — иначе экран «рябит»
+    // и карточки сливаются с фоном.
+    val baseAlpha = if (isDark) 0.20f else 0.05f
     val spots = listOf(
         Triple(Offset(size.width * 0.15f, size.height * 0.08f), size.width * 0.85f, baseAlpha),
         Triple(Offset(size.width * 0.9f, size.height * 0.32f), size.width * 0.7f, baseAlpha * 0.8f),
@@ -85,7 +88,7 @@ private fun DrawScope.drawAmbientGlows(accent: Color, isDark: Boolean) {
 }
 
 /** Плавная декоративная волна в верхней трети экрана (за блоком баланса). */
-private fun DrawScope.drawTopWave(accent: Color) {
+private fun DrawScope.drawTopWave(accent: Color, isDark: Boolean) {
     val w = size.width
     val h = size.height
     val waveY = h * 0.30f
@@ -105,7 +108,7 @@ private fun DrawScope.drawTopWave(accent: Color) {
         )
         close()
     }
-    drawPath(path, accent.copy(alpha = 0.07f))
+    drawPath(path, accent.copy(alpha = if (isDark) 0.07f else 0.04f))
     // Тонкая светлая кромка волны.
     val edge = Path().apply {
         moveTo(0f, waveY - h * 0.005f)
@@ -124,7 +127,10 @@ private fun DrawScope.drawTopWave(accent: Color) {
 }
 
 /** Крупный тематический силуэт на заднем плане (частично за краем экрана). */
-private fun DrawScope.drawSilhouette(pattern: BackgroundPattern, accent: Color) {
+private fun DrawScope.drawSilhouette(pattern: BackgroundPattern, accent: Color, isDark: Boolean) {
+    // В светлых темах силуэты дополнительно приглушаем — фон должен
+    // быть спокойным, а не конкурировать с карточками.
+    val k = if (isDark) 1f else 0.4f
     val w = size.width
     val h = size.height
     when (pattern) {
@@ -133,21 +139,21 @@ private fun DrawScope.drawSilhouette(pattern: BackgroundPattern, accent: Color) 
             val cx = w * 1.02f
             val cy = h * 0.88f
             val r = size.minDimension * 0.34f
-            drawCircle(accent.copy(alpha = 0.10f), r, Offset(cx, cy))
+            drawCircle(accent.copy(alpha = 0.10f * k), r, Offset(cx, cy))
             drawOval(
-                color = accent.copy(alpha = 0.16f),
+                color = accent.copy(alpha = 0.16f * k),
                 topLeft = Offset(cx - r * 1.5f, cy - r * 0.42f),
                 size = Size(r * 3f, r * 0.84f),
                 style = Stroke(width = 3f)
             )
-            drawCircle(Color.White.copy(alpha = 0.10f), r * 0.3f, Offset(cx - r * 0.3f, cy - r * 0.35f))
+            drawCircle(Color.White.copy(alpha = 0.10f * k), r * 0.3f, Offset(cx - r * 0.3f, cy - r * 0.35f))
         }
         BackgroundPattern.CLOUDS, BackgroundPattern.PIXELS, BackgroundPattern.CANDY -> {
             // Большое мягкое облако в левом верхнем углу.
             val cx = -w * 0.08f
             val cy = h * 0.16f
             val r = size.minDimension * 0.30f
-            val c = accent.copy(alpha = 0.10f)
+            val c = accent.copy(alpha = 0.10f * k)
             drawCircle(c, r, Offset(cx, cy))
             drawCircle(c, r * 0.75f, Offset(cx + r * 0.7f, cy + r * 0.1f))
             drawCircle(c, r * 0.65f, Offset(cx + r * 0.15f, cy - r * 0.55f))
@@ -166,10 +172,10 @@ private fun DrawScope.drawSilhouette(pattern: BackgroundPattern, accent: Color) 
                 lineTo(cx - r * 0.62f, cy - r * 0.3f)
                 close()
             }
-            drawPath(path, accent.copy(alpha = 0.08f))
-            drawPath(path, accent.copy(alpha = 0.20f), style = Stroke(width = 3f))
+            drawPath(path, accent.copy(alpha = 0.08f * k))
+            drawPath(path, accent.copy(alpha = 0.20f * k), style = Stroke(width = 3f))
             drawLine(
-                accent.copy(alpha = 0.14f),
+                accent.copy(alpha = 0.14f * k),
                 Offset(cx, cy - r), Offset(cx, cy + r * 0.9f),
                 strokeWidth = 2f
             )
@@ -190,8 +196,8 @@ private fun DrawScope.drawSilhouette(pattern: BackgroundPattern, accent: Color) 
                 val y = cy + rad * sin(angle)
                 if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
-            drawPath(path, accent.copy(alpha = 0.14f), style = Stroke(width = 5f))
-            drawCircle(accent.copy(alpha = 0.16f), r * 0.1f, Offset(cx, cy))
+            drawPath(path, accent.copy(alpha = 0.14f * k), style = Stroke(width = 5f))
+            drawCircle(accent.copy(alpha = 0.16f * k), r * 0.1f, Offset(cx, cy))
         }
         BackgroundPattern.SUN_RAYS -> {
             // Большое солнце в правом верхнем углу.
@@ -201,13 +207,13 @@ private fun DrawScope.drawSilhouette(pattern: BackgroundPattern, accent: Color) 
             for (i in 0 until 12) {
                 val angle = i * (Math.PI * 2 / 12).toFloat()
                 drawLine(
-                    color = accent.copy(alpha = 0.14f),
+                    color = accent.copy(alpha = 0.14f * k),
                     start = Offset(cx + r * 0.8f * cos(angle), cy + r * 0.8f * sin(angle)),
                     end = Offset(cx + r * 1.25f * cos(angle), cy + r * 1.25f * sin(angle)),
                     strokeWidth = 4f
                 )
             }
-            drawCircle(accent.copy(alpha = 0.16f), r * 0.7f, Offset(cx, cy))
+            drawCircle(accent.copy(alpha = 0.16f * k), r * 0.7f, Offset(cx, cy))
         }
     }
 }

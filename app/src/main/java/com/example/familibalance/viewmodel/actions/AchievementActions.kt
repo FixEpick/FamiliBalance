@@ -8,6 +8,7 @@ import com.example.familibalance.data.storage.*
 import com.example.familibalance.data.supabase.SupabaseManager
 import com.example.familibalance.ui.theme.AllAppThemes
 import com.example.familibalance.ui.theme.AvatarFrameType
+import com.example.familibalance.ui.theme.DefaultUnlockedAvatarIds
 import com.example.familibalance.ui.theme.DefaultUnlockedFrameIds
 import com.example.familibalance.ui.theme.DefaultUnlockedThemeIds
 import com.example.familibalance.ui.theme.ThemeUnlockRule
@@ -487,6 +488,20 @@ fun MainViewModel.resetAllChildData(userId: String) {
     updateChildProfile(
         profile.copy(
             balance = 0,
+            // balanceBase обязателен: derivedBalance = balanceBase + Σ history,
+            // без обнуления базы «Обнулить всё» оставлял бы старую сумму.
+            balanceBase = 0,
+            level = 1,
+            xp = 0L,
+            perfectDaysStreak = 0,
+            lastPerfectDayDate = null,
+            selectedThemeId = "COSMIC_BLUE",
+            unlockedThemes = DefaultUnlockedThemeIds,
+            unlockedAvatars = DefaultUnlockedAvatarIds,
+            unlockedFrames = DefaultUnlockedFrameIds,
+            selectedFrameId = "NONE",
+            honestyTokens = 0,
+            pendingParentGifts = emptyList(),
             isWardrobeDeleted = false,
             isRoomDeleted = false,
             isDiaryDeleted = false,

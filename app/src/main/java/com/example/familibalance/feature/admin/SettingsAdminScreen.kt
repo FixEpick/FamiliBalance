@@ -122,7 +122,13 @@ fun AdminSettingsScreen(
 
     fun requestReset(kind: ResetKind) {
         pendingReset = kind
-        showConfirmDialog = true
+        // Полный сброс («до заводских настроек») — только после
+        // ввода родительского PIN; остальные — обычный диалог.
+        if (kind == ResetKind.ALL) {
+            showResetPinGate = true
+        } else {
+            showConfirmDialog = true
+        }
     }
 
     LazyColumn(
@@ -222,6 +228,39 @@ fun AdminSettingsScreen(
         }
         item {
             EconomySettingsCard(child = child, viewModel = viewModel)
+        }
+        item {
+            // Встроенный тестовый профиль: локальный, не синхронизируется,
+            // на главном экране ребёнка показывает «Пульт тестирования».
+            OutlinedButton(
+                onClick = { viewModel.createOrResetSandboxChild() },
+                border = BorderStroke(1.dp, LocalAppPalette.current.primaryNeon.copy(alpha = 0.6f)),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = LocalAppPalette.current.primaryNeon
+                ),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth().height(46.dp).bounceClick()
+            ) {
+                Text(stringResource(R.string.sandbox_create_button), fontWeight = FontWeight.Bold)
+            }
+        }
+        // Удаление тестового профиля — только если он существует.
+        if (familyState.children.values.any { it.isSandbox }) {
+            item {
+                OutlinedButton(
+                    onClick = {
+                        familyState.children.values
+                            .firstOrNull { it.isSandbox }
+                            ?.let { viewModel.deleteSandboxChild(it.id) }
+                    },
+                    border = BorderStroke(1.dp, PenaltyRed.copy(alpha = 0.6f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = PenaltyRed),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth().height(46.dp).bounceClick()
+                ) {
+                    Text(stringResource(R.string.sandbox_delete_button), fontWeight = FontWeight.Bold)
+                }
+            }
         }
         item {
             OutlinedButton(

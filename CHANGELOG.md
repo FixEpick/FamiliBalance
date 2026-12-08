@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.4.7] — 2026-12-08
+
+### 🎨 Light themes & navigation
+- **Background "noise" removed** — decorative glows, patterns and silhouettes strongly muted in light themes.
+- **Crisp cards** — opaque surface, thin outline and soft shadow; higher-contrast muted text.
+- **No-fine streak card** — all 7 day icons on a dedicated full-width row, frames removed.
+- **Nav & header contrast** — clearer active/inactive colors in bottom nav and top bar.
+
+### 📊 Level history & clean names
+- **Large XP history dialog** — ~92% screen with pinned header (level, rank, XP progress, multiplier), smooth scrolling list and fixed Close button.
+- **Clean names** — "(Player)" suffix removed for all profiles; header shows plain name.
+
+### ⚙️ Reset settings & Fix profile
+- **Reset section rework** — per-item "Clear" buttons with confirmation dialogs plus factory reset (level 1, 0 XP, default theme) behind parent PIN.
+- **Test profile Fix** — local sandbox child with debug console on the child screen, 🧪 chip in admin header and delete button; never synced to cloud.
+
 ## [2.4.6] — 2026-12-08
 
 ### 🏆 Rewards

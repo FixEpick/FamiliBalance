@@ -246,6 +246,13 @@ fun MainChildScreen(
             verticalArrangement = Arrangement.spacedBy(6.dp),
             contentPadding = PaddingValues(bottom = 28.dp, top = 8.dp, start = 16.dp, end = 16.dp)
         ) {
+            // Панель отладки — только для встроенного тестового профиля.
+            if (child.isSandbox) {
+                item {
+                    SandboxDebugPanel(child = child, viewModel = viewModel)
+                }
+            }
+
             // ================= БЛОК 1: КАРТОЧКА БАЛАНСА =================
             item {
                 BalanceCard(

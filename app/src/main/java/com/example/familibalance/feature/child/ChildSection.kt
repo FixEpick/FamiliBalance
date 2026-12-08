@@ -10,6 +10,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -23,6 +24,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -259,11 +261,32 @@ fun ChildSection(
                             styleSheetTab = StyleShopTab.THEMES
                             showThemeSheet = true
                         }) {
-                            CloudStyleIcon(
-                                type = CloudIconType.SHOP_THEMES,
-                                size = 26.dp,
-                                contentDescription = themeDesc
-                            )
+                            // В светлых темах — контрастная подложка с тонкой
+                            // обводкой, чтобы иконка не сливалась с шапкой.
+                            val shopIcon: @Composable () -> Unit = {
+                                CloudStyleIcon(
+                                    type = CloudIconType.SHOP_THEMES,
+                                    size = 26.dp,
+                                    contentDescription = themeDesc
+                                )
+                            }
+                            if (LocalAppTheme.current.isDark) {
+                                shopIcon()
+                            } else {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = LocalAppPalette.current.primaryNeon.copy(alpha = 0.14f),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        LocalAppPalette.current.primaryNeon.copy(alpha = 0.35f)
+                                    )
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.size(34.dp)
+                                    ) { shopIcon() }
+                                }
+                            }
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -290,7 +313,7 @@ fun ChildSection(
                         } else 0f
                         Column {
                             Text(
-                                text = "${childDisplayName(child)} (${stringResource(R.string.child_player_role)})",
+                                text = childDisplayName(child),
                                 color = TextPrimary,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
@@ -368,14 +391,23 @@ fun ChildSection(
                     )
                 }
                 if (!CameraCaptureVisibility.isCameraOpen) {
+                // Контраст навигации: неактивные вкладки — чёткий
+                // тёмно-серый в светлой теме и светло-серый в тёмной,
+                // активная — насыщенный акцент темы.
+                val navInactiveColor = if (LocalAppTheme.current.isDark) {
+                    Color(0xFF94A3B8)
+                } else {
+                    Color(0xFF475569)
+                }
                 NavigationBar(
                     containerColor = TopBarBg.copy(alpha = 0.92f),
                     tonalElevation = 0.dp
                 ) {
                     val items = tabs
                     items.forEach { tab ->
+                        val tabSelected = tab.route == selectedTabRoute
                         NavigationBarItem(
-                            selected = tab.route == selectedTabRoute,
+                            selected = tabSelected,
                             onClick = { navigateToTab(tab.route) },
                             icon = {
                                 val tabA11y = stringResource(tab.a11yRes)
@@ -384,11 +416,14 @@ fun ChildSection(
                                     ChildAchievementsRoute -> hasClaimableAchievements
                                     else -> false
                                 }
+                                val iconModifier = Modifier
+                                    .alpha(if (tabSelected) 1f else 0.65f)
                                 if (showBadge) {
                                     BadgedBox(badge = { PulseBadge() }) {
                                         CloudStyleIcon(
                                             type = tab.icon,
                                             size = 28.dp,
+                                            modifier = iconModifier,
                                             contentDescription = tabA11y
                                         )
                                     }
@@ -396,6 +431,7 @@ fun ChildSection(
                                     CloudStyleIcon(
                                         type = tab.icon,
                                         size = 28.dp,
+                                        modifier = iconModifier,
                                         contentDescription = tabA11y
                                     )
                                 }
@@ -403,10 +439,15 @@ fun ChildSection(
                             label = {
                                 Text(
                                     stringResource(tab.titleRes),
-                                    color = if (tab.route == selectedTabRoute) LocalAppPalette.current.primaryNeon else TextSecondary
+                                    color = if (tabSelected) LocalAppPalette.current.primaryNeon else navInactiveColor,
+                                    fontWeight = if (tabSelected) FontWeight.Bold else FontWeight.Medium
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = LocalAppPalette.current.primaryNeon,
+                                selectedTextColor = LocalAppPalette.current.primaryNeon,
+                                unselectedIconColor = navInactiveColor,
+                                unselectedTextColor = navInactiveColor,
                                 indicatorColor = LocalAppPalette.current.primaryNeon.copy(alpha = 0.18f)
                             )
                         )

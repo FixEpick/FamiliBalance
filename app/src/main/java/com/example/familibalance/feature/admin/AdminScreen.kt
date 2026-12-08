@@ -86,7 +86,11 @@ fun AdminScreen(
     ) {
         familyState.children.values.toList()
     } else {
-        familyState.children.values.filter { it.parentUserId == currentUid }
+        // Тестовый профиль (isSandbox) — локальный, parentUserId пуст:
+        // показываем его всегда, чтобы родитель мог переключаться на него.
+        familyState.children.values.filter {
+            it.parentUserId == currentUid || it.isSandbox
+        }
     }
 
     val child = visibleChildren.firstOrNull { it.id == familyState.selectedChildId }

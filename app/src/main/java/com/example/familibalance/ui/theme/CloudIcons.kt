@@ -68,7 +68,18 @@ fun CloudStyleIcon(
     val mod = if (contentDescription != null) {
         modifier.semantics { this.contentDescription = contentDescription }
     } else modifier
-    Canvas(modifier = mod.size(size)) {
+    Box(modifier = mod.size(size)) {
+        // Светлые темы: мягкая акцентная подложка — светлые иллюстрации
+        // не теряются на белых карточках («Цель-мечта», «Экранное время»).
+        if (!theme.isDark) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(RoundedCornerShape(size * 0.3f))
+                    .background(theme.accent.copy(alpha = 0.10f))
+            )
+        }
+        Canvas(modifier = Modifier.matchParentSize()) {
         val unit = this.size.width / 100f
         withTransform({ scale(unit, unit, Offset.Zero) }) {
             // Слой 1: облако-подложка
@@ -78,6 +89,7 @@ fun CloudStyleIcon(
             // Слой 3: маленькие белые облачка у нижнего края
             drawMiniCloudUnit(26f, 92f, 9f, outline)
             drawMiniCloudUnit(74f, 94f, 7.5f, outline)
+        }
         }
     }
 }

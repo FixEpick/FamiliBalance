@@ -158,7 +158,13 @@ data class ChildProfileState(
      * поддерживается инвариантом; при усечении истории сумма «выпавших»
      * денежных записей складывается в базу (см. toDto).
      */
-    val balanceBase: Int? = null
+    val balanceBase: Int? = null,
+    /**
+     * Локальный тестовый профиль («песочница»): никогда не синхронизируется
+     * с Supabase (push пропускается в FamilyRepositoryImpl), на главном
+     * экране показывает панель отладки «Пульт тестирования».
+     */
+    val isSandbox: Boolean = false
 ) {
     constructor(
         id: String,
@@ -269,7 +275,8 @@ data class ChildProfileState(
             weeklyEarnLimit = dto.weeklyEarnLimit,
             honestyTokens = dto.honestyTokens,
             pendingParentGifts = dto.pendingParentGifts,
-            balanceBase = dto.balanceBase
+            balanceBase = dto.balanceBase,
+            isSandbox = dto.isSandbox
         )
     }
 
@@ -401,7 +408,9 @@ data class ChildProfileDto(
     /** Активные (непогашенные) подарки-купоны, отправленные родителю. */
     val pendingParentGifts: List<ParentGiftItem> = emptyList(),
     /** База derived-баланса (см. ChildProfileState.balanceBase). */
-    val balanceBase: Int? = null
+    val balanceBase: Int? = null,
+    /** Локальный тестовый профиль — не синхронизируется с облаком. */
+    val isSandbox: Boolean = false
 )
 
 fun ChildProfileState.toDto(): ChildProfileDto {
@@ -507,6 +516,7 @@ fun ChildProfileState.toDto(): ChildProfileDto {
     weeklyEarnLimit = weeklyEarnLimit,
     honestyTokens = honestyTokens,
     pendingParentGifts = pendingParentGifts,
-    balanceBase = effectiveBase + droppedSum
+    balanceBase = effectiveBase + droppedSum,
+    isSandbox = isSandbox
     )
 }

@@ -90,7 +90,16 @@ fun AdminTopBar(
                     onClick = { onSelectChild(profile.id) },
                     shape = GlassCardShape,
                     color = if (isSelected) AccentColor.copy(alpha = 0.25f) else GlassBackground,
-                    border = BorderStroke(1.dp, if (isSelected) AccentColor else GlassStroke),
+                    // Тестовый профиль — заметная янтарная обводка,
+                    // чтобы не путать с реальными детьми.
+                    border = BorderStroke(
+                        1.dp,
+                        when {
+                            isSelected -> AccentColor
+                            profile.isSandbox -> StatusYellow.copy(alpha = 0.8f)
+                            else -> GlassStroke
+                        }
+                    ),
                     modifier = Modifier
                         .weight(1f)
                         .height(42.dp)
@@ -99,6 +108,10 @@ fun AdminTopBar(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (profile.isSandbox) {
+                                Text("🧪", fontSize = 14.sp)
+                                Spacer(modifier = Modifier.width(3.dp))
+                            }
                             CloudAvatar(
                                 avatarId = profile.avatar,
                                 size = 22.dp,
