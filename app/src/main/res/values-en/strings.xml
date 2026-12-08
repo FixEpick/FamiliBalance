@@ -690,6 +690,8 @@
     <string name="admin_set_reset_all_warning">Resets almost all of the child\'s data. This action cannot be undone.</string>
     <string name="admin_set_reset_select">Select what to reset…</string>
     <string name="admin_set_reset_execute">Perform reset</string>
+    <string name="admin_set_reset_clear">Clear</string>
+    <string name="admin_set_reset_factory">Factory reset</string>
     <string name="admin_set_sync">🔄 Sync with server</string>
     <string name="admin_set_language">🌐 Interface language</string>
     <string name="admin_set_language_note">The language applies to the whole app instantly.</string>
