@@ -49,19 +49,32 @@ class PendingRequestsViewModel(
             var delayMs = 5_000L
             _state.value = PendingState.Loading
             while (isActive) {
-                val row = runCatching {
-                    val supabase = SupabaseManager.client ?: return@runCatching null
-                    supabase.from("family_profiles")
-                        .select { filter { eq("user_id", child.id) } }
-                        .decodeList<FamilyProfileRow>()
-                        .firstOrNull()
-                }.getOrNull()
+                val row = try {
+                    val supabase = SupabaseManager.client
+                    if (supabase == null) {
+                        null
+                    } else {
+                        supabase.from("family_profiles")
+                            .select { filter { eq("user_id", child.id) } }
+                            .decodeList<FamilyProfileRow>()
+                            .firstOrNull()
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
 
                 if (row?.status == "active") {
+                    // Копируем статус на СВЕЖИЙ локальный профиль: за время
+                    // ожидания ребёнок мог изменить данные — устаревший
+                    // снапшот child затёр бы их при updateChildProfile.
+                    val fresh = com.example.familibalance.data.storage.AppSharedState
+                        .children[child.id] ?: child
                     mainViewModel.updateChildProfile(
-                        child.copy(
+                        fresh.copy(
                             status = "active",
-                            parentUserId = row.parentUserId ?: child.parentUserId
+                            parentUserId = row.parentUserId ?: fresh.parentUserId
                         )
                     )
                     _state.value = PendingState.Approved

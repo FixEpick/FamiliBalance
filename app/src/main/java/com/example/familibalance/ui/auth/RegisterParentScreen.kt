@@ -79,6 +79,7 @@ import com.example.familibalance.viewmodel.AuthViewModel
 import com.example.familibalance.viewmodel.PendingRequestsViewModel
 import com.example.familibalance.viewmodel.PendingState
 import com.example.familibalance.viewmodel.actions.createChildProfile
+import com.example.familibalance.viewmodel.actions.retryPendingRegistration
 
 private val CyberTextPrimary = Color(0xFFE2E8F0)
 private val CyberTextSecondary = Color(0xFF94A3B8)
@@ -119,6 +120,8 @@ fun RegisterParentScreen(
     val state by viewModel.uiState.collectAsState()
     // Профиль, отправленный на подтверждение родителю (status = "pending")
     var pendingChild by remember { mutableStateOf<ChildProfileState?>(null) }
+    // Заявка не дошла до облака — показываем ошибку и кнопку повтора
+    var pendingSyncFailed by remember { mutableStateOf(false) }
 
     // Вход родителя по email/паролю — доступен по ссылке внизу формы
     var showParentLogin by remember { mutableStateOf(initialParentLogin) }
@@ -142,7 +145,13 @@ fun RegisterParentScreen(
             PendingRequestScreen(
                 child = pending,
                 mainViewModel = mainViewModel,
-                onApproved = onPlayerSuccess
+                onApproved = onPlayerSuccess,
+                syncFailed = pendingSyncFailed,
+                onRetrySync = {
+                    mainViewModel.retryPendingRegistration(pending) { ok ->
+                        pendingSyncFailed = !ok
+                    }
+                }
             )
             return@Box
         }
@@ -193,9 +202,10 @@ fun RegisterParentScreen(
                             pin = state.pin,
                             avatar = state.avatar,
                             parentEmail = state.parentEmail,
-                            onResult = { profile ->
+                            onResult = { profile, cloudOk ->
                                 if (profile.status == "pending") {
                                     pendingChild = profile
+                                    pendingSyncFailed = !cloudOk
                                 } else {
                                     onPlayerSuccess()
                                 }
@@ -634,7 +644,9 @@ private fun ParentLoginForm(
 fun PendingRequestScreen(
     child: ChildProfileState,
     mainViewModel: MainViewModel,
-    onApproved: () -> Unit
+    onApproved: () -> Unit,
+    syncFailed: Boolean = false,
+    onRetrySync: (() -> Unit)? = null
 ) {
     // MVI: вся логика polling/backoff — в PendingRequestsViewModel.
     // UI только транслирует lifecycle и реагирует на State.
@@ -685,6 +697,24 @@ fun PendingRequestScreen(
             fontSize = 13.sp,
             textAlign = TextAlign.Center
         )
+        if (syncFailed) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.pending_sync_error),
+                color = CyberRed,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center
+            )
+            if (onRetrySync != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                GameButton(
+                    text = stringResource(R.string.pending_retry),
+                    icon = GameIconType.Refresh,
+                    variant = GameButtonVariant.Electric,
+                    onClick = onRetrySync
+                )
+            }
+        }
         Spacer(modifier = Modifier.height(24.dp))
         Text(
             text = stringResource(R.string.pending_checking),

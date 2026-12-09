@@ -123,11 +123,16 @@ class AdminViewModel(
         val myEmail = me.email ?: return
         _isLoading.value = true
         try {
-            val rows = runCatching {
+            val rows = try {
                 supabase.from("family_profiles")
                     .select(columns = Columns.list("user_id", "state_json", "parent_user_id", "parent_email", "status"))
                     .decodeList<FamilyProfileRow>()
-            }.getOrNull() ?: return
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("AdminViewModel", "loadPendingRequests failed", e)
+                return
+            }
             _pendingRequests.value = rows
                 .filter {
                     it.status == "pending" && it.parentEmail.equals(myEmail, ignoreCase = true)

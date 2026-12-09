@@ -10,6 +10,8 @@ import com.example.familibalance.data.PinHasher
 import com.example.familibalance.data.SecurePrefs
 import com.example.familibalance.data.auth.AuthRepository
 import com.example.familibalance.data.model.ChildProfileState
+import com.example.familibalance.data.storage.AppSharedState
+import com.example.familibalance.data.supabase.ProfileSync
 import com.example.familibalance.data.supabase.SupabaseManager
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
@@ -56,7 +58,7 @@ fun MainViewModel.createChildProfile(
     pin: String,
     avatar: String,
     parentEmail: String,
-    onResult: ((ChildProfileState) -> Unit)? = null
+    onResult: ((ChildProfileState, Boolean) -> Unit)? = null
 ) {
     viewModelScope.launch {
         // Если сессии нет (устройство ребёнка) — входим анонимно,
@@ -101,6 +103,17 @@ fun MainViewModel.createChildProfile(
         updateChildProfile(profile)
         selectChild(childId)
 
+        // Для pending-заявки (анонимная сессия ребёнка) регистрируем строку
+        // в family_profiles через RPC register_child_profile: прямой upsert
+        // может молча не пройти из-за RLS, и родитель не увидит заявку.
+        // cloudOk=false -> UI покажет ошибку и кнопку «Повторить отправку».
+        val cloudOk = if (status == "pending") {
+            val fresh = AppSharedState.children[childId] ?: profile
+            ProfileSync.registerPendingProfile(fresh)
+        } else {
+            true
+        }
+
         // Best-effort привязка к родителю по email (только для родительской сессии)
         if (isParentSession && email.isNotBlank()) {
             runCatching { AuthRepository().linkChildToParent(childId, email) }
@@ -115,7 +128,21 @@ fun MainViewModel.createChildProfile(
                     putBoolean("is_admin_logged_in", false)
                 }
         }
-        onResult?.invoke(profile)
+        onResult?.invoke(profile, cloudOk)
+    }
+}
+
+/**
+ * Повторная отправка pending-заявки в облако (кнопка «Повторить отправку»
+ * на экране ожидания). true — строка в family_profiles подтверждена.
+ */
+fun MainViewModel.retryPendingRegistration(
+    child: ChildProfileState,
+    onResult: (Boolean) -> Unit
+) {
+    viewModelScope.launch {
+        val fresh = AppSharedState.children[child.id] ?: child
+        onResult(ProfileSync.registerPendingProfile(fresh))
     }
 }
 

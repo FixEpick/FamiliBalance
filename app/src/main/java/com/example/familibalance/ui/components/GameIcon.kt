@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Paid
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
@@ -57,7 +58,8 @@ enum class GameIconType(val image: ImageVector) {
     Settings(Icons.Filled.Settings),
     Eye(Icons.Filled.Visibility),
     EyeOff(Icons.Filled.VisibilityOff),
-    Warning(Icons.Filled.Warning)
+    Warning(Icons.Filled.Warning),
+    Refresh(Icons.Filled.Refresh)
 }
 
 @Composable

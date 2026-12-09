@@ -58,6 +58,8 @@
     <string name="pending_waiting">%1$s %2$s is waiting for parent approval.</string>
     <string name="pending_hint">Once the parent taps «Approve» in their app, this screen will open automatically.</string>
     <string name="pending_checking">Checking status…</string>
+    <string name="pending_sync_error">Could not send the request to the server. Check your internet connection and try again.</string>
+    <string name="pending_retry">Retry sending</string>
 
     <!-- Bottom navigation -->
     <string name="nav_home">Home</string>

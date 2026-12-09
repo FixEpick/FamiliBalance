@@ -231,6 +231,8 @@ object AppStateStorage {
                 com.example.familibalance.data.repository.SyncStatus.markClean(userId)
                 AppSharedState.remoteStateChanged.tryEmit(Unit)
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e("AppStateStorage", "applyRemoteChildJsonAsync failed", e)
         }

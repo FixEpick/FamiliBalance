@@ -59,6 +59,8 @@
     <string name="pending_waiting">%1$s %2$s ждёт подтверждения родителя.</string>
     <string name="pending_hint">Как только родитель нажмёт «Одобрить» в своём приложении, этот экран откроется автоматически.</string>
     <string name="pending_checking">Проверяем статус…</string>
+    <string name="pending_sync_error">Не удалось отправить заявку на сервер. Проверьте интернет и попробуйте ещё раз.</string>
+    <string name="pending_retry">Повторить отправку</string>
 
     <!-- Bottom navigation -->
     <string name="nav_home">Главная</string>

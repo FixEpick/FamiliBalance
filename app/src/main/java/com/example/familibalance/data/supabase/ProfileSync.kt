@@ -133,6 +133,100 @@ internal object ProfileSync {
     }
 
     /**
+     * Регистрирует pending-профиль ребёнка в family_profiles.
+     *
+     * Основной путь — RPC `register_child_profile` (security definer):
+     * сервер сам находит parent_user_id по email родителя и вставляет
+     * строку со status='pending', auth_user_id = auth.uid(). Обходит
+     * RLS-ограничения прямого INSERT с анонимной сессии ребёнка.
+     *
+     * Fallback — прямой upsert (работает там, где RLS разрешает insert,
+     * и на старых бэкендах без RPC). Возвращает true, только если
+     * запись подтверждена.
+     */
+    suspend fun registerPendingProfile(child: ChildProfileState): Boolean {
+        val supabase = SupabaseManager.client ?: return false
+        return try {
+            SupabaseManager.ensureSession()
+            registerPendingProfileRemote(supabase, child)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("SupabaseManager", "registerPendingProfile failed для ${child.id}: ${e.message}", e)
+            false
+        }
+    }
+
+    /**
+     * Сетевой путь регистрации: RPC register_child_profile, при недоступности —
+     * прямой upsert. Вынесен отдельно для unit-тестов через
+     * [registerPendingProfileCore].
+     */
+    private suspend fun registerPendingProfileRemote(
+        supabase: SupabaseClient,
+        child: ChildProfileState
+    ): Boolean {
+        val jsonString = AppStateStorage.serializeSingleChild(child)
+        return registerPendingProfileCore(
+            child = child,
+            rpcCall = {
+                supabase.postgrest.rpc(
+                    "register_child_profile",
+                    buildJsonObject {
+                        put("p_user_id", JsonPrimitive(child.id))
+                        put("p_name", JsonPrimitive(child.name))
+                        put("p_parent_email", JsonPrimitive(child.parentEmail))
+                        put("p_state_json", JsonPrimitive(jsonString))
+                    }
+                )
+            },
+            upsertCall = {
+                supabase.from("family_profiles").upsert(
+                    FamilyProfileRow(
+                        user_id = child.id,
+                        state_json = jsonString,
+                        parentUserId = child.parentUserId.ifBlank { null },
+                        parentEmail = child.parentEmail.ifBlank { null },
+                        authUserId = child.authUserId.ifBlank { null },
+                        status = child.status.ifBlank { "pending" },
+                        stateVersion = child.stateVersion
+                    )
+                )
+            }
+        )
+    }
+
+    /**
+     * Ядро регистрации pending-профиля без сети: пробует RPC, при любой
+     * ошибке (кроме отмены корутины) откатывается на upsert.
+     * Возвращает true только при подтверждённой записи.
+     */
+    internal suspend fun registerPendingProfileCore(
+        child: ChildProfileState,
+        rpcCall: suspend () -> Unit,
+        upsertCall: suspend () -> Unit
+    ): Boolean {
+        try {
+            rpcCall()
+            Log.d("SupabaseManager", "register_child_profile RPC ok для ${child.id}")
+            return true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("SupabaseManager", "register_child_profile RPC недоступен для ${child.id} (${e.message}) — fallback на upsert")
+        }
+        return try {
+            upsertCall()
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("SupabaseManager", "registerPendingProfile upsert failed для ${child.id}: ${e.message}")
+            false
+        }
+    }
+
+    /**
      * Изоляция данных: авторизованный родитель видит только свои профили.
      */
     fun isRowVisibleToUser(row: FamilyProfileRowTs, uid: String?, email: String?): Boolean {
@@ -394,22 +488,8 @@ internal object ProfileSync {
                                     if (attempts == 1) {
                                         val mergedChild = AppSharedState.write {
                                             val freshLocal = AppSharedState.children[child.id] ?: currentChildToPush
-                                            serverChild.copy(
-                                                balance = maxOf(serverChild.balance, freshLocal.balance),
-                                                boughtMinutesToday = maxOf(serverChild.boughtMinutesToday, freshLocal.boughtMinutesToday),
-                                                pendingQuests = (serverChild.pendingQuests + freshLocal.pendingQuests).distinctBy { it.title to it.description },
-                                                bonusQuests = serverChild.bonusQuests.map { serverBq ->
-                                                    val localBq = freshLocal.bonusQuests.firstOrNull { it.id == serverBq.id }
-                                                    if (localBq != null && localBq.status != serverBq.status) localBq else serverBq
-                                                } + freshLocal.bonusQuests.filter { serverChild.bonusQuests.none { b -> b.id == it.id } },
-                                                customQuests = serverChild.customQuests.map { serverCq ->
-                                                    val localCq = freshLocal.customQuests.firstOrNull { it.id == serverCq.id }
-                                                    if (localCq != null && localCq.status != serverCq.status) localCq else serverCq
-                                                } + freshLocal.customQuests.filter { serverChild.customQuests.none { c -> c.id == it.id } },
-                                                historyItems = (serverChild.historyItems + freshLocal.historyItems).distinctBy { it.date to it.time },
-                                                stateVersion = maxOf(resp.currentVersion, freshLocal.stateVersion) + 1,
-                                                stateUpdatedAt = System.currentTimeMillis()
-                                            ).also { AppSharedState.putChild(it) }
+                                            mergeConflictState(serverChild, freshLocal, resp.currentVersion)
+                                                .also { AppSharedState.putChild(it) }
                                         }
                                         currentChildToPush = mergedChild
                                     } else {
@@ -446,6 +526,34 @@ internal object ProfileSync {
             }
         }
     }
+
+    /**
+     * Слияние при конфликте версий save_profile_state: серверная версия
+     * побеждает по статусам квестов, но локальные изменения, которых нет
+     * на сервере, сохраняются (pendingQuests/customQuests/bonusQuests —
+     * объединение, balance/boughtMinutes — max). Версия = max+1, чтобы
+     * следующий push гарантированно прошёл оптимистичную блокировку.
+     */
+    internal fun mergeConflictState(
+        serverChild: ChildProfileState,
+        freshLocal: ChildProfileState,
+        serverVersion: Long
+    ): ChildProfileState = serverChild.copy(
+        balance = maxOf(serverChild.balance, freshLocal.balance),
+        boughtMinutesToday = maxOf(serverChild.boughtMinutesToday, freshLocal.boughtMinutesToday),
+        pendingQuests = (serverChild.pendingQuests + freshLocal.pendingQuests).distinctBy { it.title to it.description },
+        bonusQuests = serverChild.bonusQuests.map { serverBq ->
+            val localBq = freshLocal.bonusQuests.firstOrNull { it.id == serverBq.id }
+            if (localBq != null && localBq.status != serverBq.status) localBq else serverBq
+        } + freshLocal.bonusQuests.filter { serverChild.bonusQuests.none { b -> b.id == it.id } },
+        customQuests = serverChild.customQuests.map { serverCq ->
+            val localCq = freshLocal.customQuests.firstOrNull { it.id == serverCq.id }
+            if (localCq != null && localCq.status != serverCq.status) localCq else serverCq
+        } + freshLocal.customQuests.filter { serverChild.customQuests.none { c -> c.id == it.id } },
+        historyItems = (serverChild.historyItems + freshLocal.historyItems).distinctBy { it.date to it.time },
+        stateVersion = maxOf(serverVersion, freshLocal.stateVersion) + 1,
+        stateUpdatedAt = System.currentTimeMillis()
+    )
 
     fun isRlsOrAuthError(e: Exception): Boolean {
         val msg = e.message.orEmpty()

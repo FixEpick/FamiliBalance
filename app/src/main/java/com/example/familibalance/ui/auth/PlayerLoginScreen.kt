@@ -60,6 +60,7 @@ import com.example.familibalance.ui.components.rememberBoundTextFieldState
 import com.example.familibalance.viewmodel.AuthViewModel
 import com.example.familibalance.viewmodel.actions.createChildProfile
 import com.example.familibalance.viewmodel.actions.loginChild
+import com.example.familibalance.viewmodel.actions.retryPendingRegistration
 
 private val CyberTextPrimary = Color(0xFFE2E8F0)
 private val CyberTextSecondary = Color(0xFF94A3B8)
@@ -96,6 +97,8 @@ fun PlayerLoginScreen(
     var isRegisterMode by remember { mutableStateOf(false) }
     // Профиль, отправленный на подтверждение родителю (status = "pending")
     var pendingChild by remember { mutableStateOf<ChildProfileState?>(null) }
+    // Заявка не дошла до облака — показываем ошибку и кнопку повтора
+    var pendingSyncFailed by remember { mutableStateOf(false) }
     val authState by authViewModel.uiState.collectAsState()
 
     var parentEmail by remember { mutableStateOf("") }
@@ -146,7 +149,13 @@ fun PlayerLoginScreen(
             PendingRequestScreen(
                 child = pending,
                 mainViewModel = viewModel,
-                onApproved = onLoginSuccess
+                onApproved = onLoginSuccess,
+                syncFailed = pendingSyncFailed,
+                onRetrySync = {
+                    viewModel.retryPendingRegistration(pending) { ok ->
+                        pendingSyncFailed = !ok
+                    }
+                }
             )
             return@Box
         }
@@ -237,9 +246,10 @@ fun PlayerLoginScreen(
                             pin = authState.pin,
                             avatar = authState.avatar,
                             parentEmail = authState.parentEmail,
-                            onResult = { profile ->
+                            onResult = { profile, cloudOk ->
                                 if (profile.status == "pending") {
                                     pendingChild = profile
+                                    pendingSyncFailed = !cloudOk
                                 } else {
                                     onLoginSuccess()
                                 }
