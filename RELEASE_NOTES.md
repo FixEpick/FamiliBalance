@@ -21,7 +21,7 @@
 Скачайте APK и установите поверх — данные и баланс сохранятся. **Требуется SQL-миграция** `20261209000000_register_child_profile.sql` в Supabase SQL Editor.
 
 ---
-SHA256: PENDING
+SHA256: e928ff6e2bc067bea706bad551c286e454ff895bbf4a12ecdb01c13cafb3c89d
 
 ## v2.4.7
 
