@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.4.5] — 2026-12-09
+
+### 🔥 Sync & Race Condition Fixes
+- **Atomic profile save** via `save_profile_state` RPC.
+- **Safe profile approval** via `approve_child_profile` RPC.
+- **Smart merge on version conflict** instead of overwriting remote state.
+- **`pushMutex` send queue** for sequential profile updates.
+- **Server-side guard trigger** protecting profile fields.
+- **Supabase Realtime** instant UI updates.
+
 ## [2.4.7] — 2026-12-08
 
 ### 🎨 Light themes & navigation
