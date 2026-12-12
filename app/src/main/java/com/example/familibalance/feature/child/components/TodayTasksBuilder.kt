@@ -1,0 +1,86 @@
+package com.example.familibalance.feature.child.components
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.example.familibalance.R
+import com.example.familibalance.data.model.ChildProfileState
+import com.example.familibalance.data.model.QuestFrequency
+import com.example.familibalance.data.model.QuestStatus
+import com.example.familibalance.util.currencyString
+import com.example.familibalance.util.rewardCurrencySymbol
+import com.example.familibalance.util.systemTitle
+
+/** Собирает активные задачи ребёнка для компактного блока на главной. */
+@Composable
+fun buildTodayTasks(child: ChildProfileState): List<TodayTaskItem> {
+    val currency = rewardCurrencySymbol()
+    val tasks = mutableListOf<TodayTaskItem>()
+
+    if (child.isWardrobeVisible && !child.isWardrobeDeleted) {
+        tasks += TodayTaskItem(
+            key = "closet",
+            title = systemTitle(child.wardrobeTitle),
+            reward = "+${child.wardrobeReward} $currency",
+            emoji = "👕",
+            status = child.closetStatus,
+            frequencyBadge = questFrequencyLabel(child.wardrobeFrequency),
+            isRejected = !child.closetRejectReason.isNullOrBlank()
+        )
+    }
+    if (child.isRoomVisible && !child.isRoomDeleted) {
+        tasks += TodayTaskItem(
+            key = "room",
+            title = systemTitle(child.roomTitle),
+            reward = "+${child.roomReward} $currency",
+            emoji = "🧹",
+            status = child.roomStatus,
+            frequencyBadge = questFrequencyLabel(child.roomFrequency),
+            isRejected = !child.roomRejectReason.isNullOrBlank()
+        )
+    }
+    if (child.isDiaryVisible && !child.isDiaryDeleted) {
+        tasks += TodayTaskItem(
+            key = "diary",
+            title = systemTitle(child.diaryTitle),
+            reward = currencyString(R.string.tasks_diary_reward),
+            emoji = "📚",
+            status = child.diaryStatus,
+            frequencyBadge = questFrequencyLabel(child.diaryFrequency),
+            isRejected = !child.diaryRejectReason.isNullOrBlank()
+        )
+    }
+    child.bonusQuests
+        .filter { it.status != QuestStatus.CLAIMED }
+        .forEach { quest ->
+            tasks += TodayTaskItem(
+                key = "bonus:${quest.id}",
+                title = quest.title,
+                reward = "+${quest.reward} $currency",
+                emoji = "🎁",
+                status = quest.status,
+                isRejected = !quest.rejectReason.isNullOrBlank()
+            )
+        }
+    child.customQuests
+        .filter { it.isVisible }
+        .forEach { quest ->
+            tasks += TodayTaskItem(
+                key = "custom:${quest.id}",
+                title = quest.title,
+                reward = "+${quest.reward} $currency",
+                emoji = "📋",
+                status = quest.status,
+                frequencyBadge = questFrequencyLabel(quest.frequency),
+                isRejected = !quest.rejectReason.isNullOrBlank()
+            )
+        }
+
+    return tasks
+}
+
+@Composable
+private fun questFrequencyLabel(frequency: QuestFrequency): String = when (frequency) {
+    QuestFrequency.DAILY -> stringResource(R.string.freq_daily)
+    QuestFrequency.WEEKLY -> stringResource(R.string.freq_weekly)
+    QuestFrequency.ONCE -> stringResource(R.string.freq_once)
+}

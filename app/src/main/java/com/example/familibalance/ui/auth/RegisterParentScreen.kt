@@ -327,7 +327,10 @@ fun PlayerRegisterForm(
         onValueChange = viewModel::onNicknameChange,
         label = { Text(stringResource(R.string.reg_nickname)) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Text,
+            imeAction = ImeAction.Next
+        ),
         colors = cyberFieldColors(),
         modifier = Modifier.fillMaxWidth()
     )
@@ -373,7 +376,10 @@ fun PlayerRegisterForm(
         onValueChange = viewModel::onParentEmailChange,
         label = { Text(stringResource(R.string.reg_parent_email)) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Email,
+            imeAction = ImeAction.Done
+        ),
         colors = cyberFieldColors(),
         supportingText = {
             Text(
@@ -485,7 +491,10 @@ private fun ParentLoginForm(
                 onValueChange = viewModel::onEmailChange,
                 label = { Text(stringResource(R.string.parent_email)) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Next
+                ),
                 colors = cyberFieldColors(credentialsError),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -495,7 +504,10 @@ private fun ParentLoginForm(
             OutlinedSecureTextField(
                 state = passwordFieldState,
                 label = { Text(stringResource(R.string.parent_password)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done
+                ),
                 textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                 colors = cyberFieldColors(credentialsError),
                 trailingIcon = {
@@ -618,7 +630,6 @@ private fun ParentLoginForm(
 
             GameButton(
                 text = stringResource(if (state.isParentRegisterMode) R.string.parent_btn_register else R.string.parent_btn_login),
-                icon = GameIconType.Lock,
                 variant = GameButtonVariant.Electric,
                 enabled = isParentFormEnabled(state) && (!state.isParentRegisterMode || consent),
                 showLock = !isParentFormEnabled(state) || (state.isParentRegisterMode && !consent),

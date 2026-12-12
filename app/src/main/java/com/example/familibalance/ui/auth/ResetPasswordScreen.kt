@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -167,7 +168,10 @@ fun ResetPasswordScreen(
                     OutlinedSecureTextField(
                         state = newPasswordFieldState,
                         label = { Text(stringResource(R.string.reset_password_new)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Next
+                        ),
                         textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                         colors = ResetFieldColors,
                         trailingIcon = {
@@ -187,7 +191,10 @@ fun ResetPasswordScreen(
                     OutlinedSecureTextField(
                         state = confirmPasswordFieldState,
                         label = { Text(stringResource(R.string.reset_password_confirm)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done
+                        ),
                         textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                         colors = ResetFieldColors,
                         modifier = Modifier.fillMaxWidth()
@@ -228,7 +235,6 @@ fun ResetPasswordScreen(
 
                     GameButton(
                         text = if (isLoading) stringResource(R.string.login_loading) else stringResource(R.string.reset_password_submit),
-                        icon = GameIconType.Lock,
                         variant = GameButtonVariant.Electric,
                         enabled = resetFormValid && !isLoading,
                         showLock = !resetFormValid,

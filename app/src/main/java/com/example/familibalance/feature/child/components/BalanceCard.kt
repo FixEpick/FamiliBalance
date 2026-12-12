@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,23 +24,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.data.model.CashoutRequest
-import com.example.familibalance.data.model.CashoutStatus
 import com.example.familibalance.util.*
-import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.theme.*
 
 /**
- * Геройская карточка баланса: насыщенный тематический градиент,
- * крупный полупрозрачный арт-символ темы справа и контрастная
- * кнопка «Вывести наличные». onBadgePositioned — для CoinFlightOverlay.
- * onAvatarClick != null — аватар кликабелен (выход из аккаунта ребёнка).
+ * Hero-карточка баланса: единственный акцентный градиент на главной.
+ * Крупная сумма, компактная геймификация и кнопка «Вывести наличные».
+ * onBadgePositioned — для CoinFlightOverlay.
  */
 @Composable
 fun BalanceCard(
-    avatar: String,
     animatedBalance: Int,
     onBadgePositioned: (Offset) -> Unit,
-    onAvatarClick: (() -> Unit)? = null,
     onCashOutClick: (() -> Unit)? = null,
     cashoutEnabled: Boolean = true,
     level: Int = 1,
@@ -50,7 +44,6 @@ fun BalanceCard(
     xpForNext: Long = 1,
     multiplier: Double = 1.0,
     streakDays: Int = 0,
-    frameId: String? = null,
     /** Клик по блоку уровня/XP — открывает «Историю уровня и опыта». */
     onLevelClick: (() -> Unit)? = null
 ) {
@@ -102,73 +95,29 @@ fun BalanceCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp)
+                    .padding(24.dp)
                     .onGloballyPositioned { coordinates ->
                         val pos = coordinates.positionInRoot()
                         onBadgePositioned(Offset(pos.x + coordinates.size.width - 80f, pos.y + coordinates.size.height / 2f))
                     }
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = contentColor.copy(alpha = 0.22f),
-                            border = BorderStroke(1.dp, contentColor.copy(alpha = 0.65f)),
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clickable(enabled = onAvatarClick != null) { onAvatarClick?.invoke() }
-                        ) {
-                            CloudAvatar(avatarId = avatar, size = 44.dp)
-                        }
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text(
-                                stringResource(R.string.child_balance),
-                                color = contentColor.copy(alpha = 0.8f),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            AnimatedAmountText(
-                                text = "$animatedBalance ${rewardCurrencySymbol()}",
-                                color = contentColor,
-                                fontSize = 34.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    Surface(
-                        color = contentColor.copy(alpha = 0.18f),
-                        border = BorderStroke(1.dp, contentColor.copy(alpha = 0.45f)),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CloudStyleIcon(type = CloudIconType.BANK, size = 18.dp)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.child_bank_name),
-                                color = contentColor,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
+                Column {
+                    Text(
+                        text = stringResource(R.string.child_balance).uppercase(),
+                        color = contentColor.copy(alpha = 0.75f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.4.sp
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    AnimatedAmountText(
+                        text = "$animatedBalance ${rewardCurrencySymbol()}",
+                        color = contentColor,
+                        fontSize = 40.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
 
                 // Геймификация: уровень, ранг, XP-прогресс и множитель наград.
@@ -319,137 +268,12 @@ fun BalanceCard(
     }
 }
 
-/** Список активных заявок на вывод под балансом. */
+/** Совместимый алиас: старый вызов теперь использует компактный статус-блок. */
 @Composable
 fun CashoutSection(
     cashoutRequests: List<CashoutRequest>,
     onDismissRejected: (String) -> Unit = {}
-) {
-    var reasonDialogRequest by remember { mutableStateOf<CashoutRequest?>(null) }
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(modifier = Modifier.height(8.dp))
-
-        if (cashoutRequests.isEmpty()) {
-            Text(
-                text = stringResource(R.string.child_no_cashout_requests),
-                color = TextSecondary,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(vertical = 4.dp)
-            )
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.child_cashout_requests_title),
-                    color = TextPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 6.dp)
-                )
-                cashoutRequests.forEach { request ->
-                    val isRejected = request.status == CashoutStatus.REJECTED
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (isRejected) PenaltyRed.copy(alpha = 0.12f)
-                            else CardBgDark.copy(alpha = 0.6f)
-                        ),
-                        border = BorderStroke(
-                            1.dp,
-                            if (isRejected) PenaltyRed.copy(alpha = 0.5f) else GlassStroke
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = currencyString(R.string.child_cashout_amount, request.amount),
-                                    color = TextPrimary,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = stringResource(R.string.child_cashout_comment, cashoutCommentDisplay(request.comment)),
-                                    color = TextSecondary,
-                                    fontSize = 12.sp
-                                )
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                if (isRejected) {
-                                    Text(
-                                        text = stringResource(R.string.child_cashout_rejected),
-                                        color = PenaltyRed,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = stringResource(R.string.child_cashout_why),
-                                        color = AccentColor,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.clickable { reasonDialogRequest = request }
-                                    )
-                                } else {
-                                    Text(
-                                        text = stringResource(R.string.child_cashout_waiting),
-                                        color = StatusYellow,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-            }
-        }
-    }
-
-    // Окно с причиной отклонения: «Понятно» убирает плашку с главного экрана.
-    reasonDialogRequest?.let { request ->
-        AppDialog(
-            onDismissRequest = { reasonDialogRequest = null },
-            title = {
-                Text(
-                    stringResource(R.string.child_cashout_rejected),
-                    color = PenaltyRed
-                )
-            },
-            text = {
-                Text(
-                    text = request.rejectReason.orEmpty().ifBlank {
-                        stringResource(R.string.admin_reject_default_reason)
-                    },
-                    color = TextPrimary,
-                    fontSize = 15.sp
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onDismissRejected(request.id)
-                        reasonDialogRequest = null
-                    }
-                ) {
-                    Text(stringResource(R.string.child_cashout_reason_ok))
-                }
-            }
-        )
-    }
-}
+) = CashoutStatusSection(
+    cashoutRequests = cashoutRequests,
+    onDismissRejected = onDismissRejected
+)

@@ -43,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -116,8 +115,8 @@ fun PlayerLoginScreen(
     var showExitDialog by remember { mutableStateOf(false) }
     BackHandler { showExitDialog = true }
 
-    /** Форма валидна: email не пуст, имя не пуст, PIN ровно 4 цифры. */
-    val loginFormValid = parentEmail.isNotBlank() && childName.isNotBlank() && pin.length == 4
+    /** Форма валидна: корректный email, имя не пусто, PIN ровно 4 цифры. */
+    val loginFormValid = isValidEmail(parentEmail) && childName.isNotBlank() && pin.length == 4
 
     fun submitLogin() {
         if (isLoading) return
@@ -275,7 +274,10 @@ fun PlayerLoginScreen(
                             onValueChange = { parentEmail = it; loginError = null },
                             label = { Text(stringResource(R.string.login_field_email)) },
                             singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Email,
+                                imeAction = ImeAction.Next
+                            ),
                             colors = CyberFieldColors,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -287,6 +289,10 @@ fun PlayerLoginScreen(
                             onValueChange = { childName = it; loginError = null },
                             label = { Text(stringResource(R.string.login_field_name)) },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Text,
+                                imeAction = ImeAction.Next
+                            ),
                             colors = CyberFieldColors,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -339,7 +345,6 @@ fun PlayerLoginScreen(
 
                         GameButton(
                             text = if (isLoading) stringResource(R.string.login_loading) else stringResource(R.string.login_submit),
-                            icon = GameIconType.Lock,
                             variant = GameButtonVariant.Electric,
                             enabled = loginFormValid && !isLoading,
                             showLock = !loginFormValid,

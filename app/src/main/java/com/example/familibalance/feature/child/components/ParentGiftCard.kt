@@ -1,6 +1,7 @@
 package com.example.familibalance.feature.child.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -170,6 +171,55 @@ fun ParentGiftCard(
                 }
             }
         )
+    }
+}
+
+/** Компактная строка-вход в шторку с купонами на главном экране. */
+@Composable
+fun ParentGiftEntry(
+    balance: Int,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val total = ParentGiftType.entries.size
+    val available = ParentGiftType.entries.count { balance >= it.price }
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .glassCard()
+            .clickable(onClick = onOpen),
+        shape = GlassCardShape,
+        colors = CardDefaults.cardColors(containerColor = GlassBackground)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("🎁", fontSize = 20.sp)
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.home_gifts_title),
+                    color = TextPrimary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = stringResource(R.string.home_gifts_available, available, total),
+                    color = TextSecondary,
+                    fontSize = 12.sp
+                )
+            }
+            Text(
+                text = "›",
+                color = TextMuted,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
     }
 }
 

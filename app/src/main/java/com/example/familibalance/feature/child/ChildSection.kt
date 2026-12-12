@@ -12,7 +12,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -161,7 +160,6 @@ fun ChildSection(
     )
 
     val offlineDesc = stringResource(R.string.a11y_offline_status)
-    val themeDesc = stringResource(R.string.a11y_theme_button)
     val infoDesc = stringResource(R.string.a11y_info_button)
     val logoutDialogTitle = stringResource(R.string.logout_title)
     val logoutDialogMessage = stringResource(R.string.logout_message)
@@ -233,7 +231,7 @@ fun ChildSection(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                            .padding(horizontal = 20.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -260,37 +258,6 @@ fun ChildSection(
                                 size = 26.dp,
                                 contentDescription = settingsDesc
                             )
-                        }
-                        IconButton(onClick = {
-                            styleSheetTab = StyleShopTab.THEMES
-                            showThemeSheet = true
-                        }) {
-                            // В светлых темах — контрастная подложка с тонкой
-                            // обводкой, чтобы иконка не сливалась с шапкой.
-                            val shopIcon: @Composable () -> Unit = {
-                                CloudStyleIcon(
-                                    type = CloudIconType.SHOP_THEMES,
-                                    size = 26.dp,
-                                    contentDescription = themeDesc
-                                )
-                            }
-                            if (LocalAppTheme.current.isDark) {
-                                shopIcon()
-                            } else {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = LocalAppPalette.current.primaryNeon.copy(alpha = 0.14f),
-                                    border = BorderStroke(
-                                        1.dp,
-                                        LocalAppPalette.current.primaryNeon.copy(alpha = 0.35f)
-                                    )
-                                ) {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier.size(34.dp)
-                                    ) { shopIcon() }
-                                }
-                            }
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -319,7 +286,7 @@ fun ChildSection(
                             Text(
                                 text = childDisplayName(child),
                                 color = TextPrimary,
-                                fontSize = 14.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Row(
@@ -508,7 +475,6 @@ fun ChildSection(
                         ) {
                             MainChildScreen(
                                 onNavigateToTasks = { navigateToTab(ChildTasksRoute) },
-                                onAvatarClick = null,
                                 viewModel = viewModel
                             )
                         }

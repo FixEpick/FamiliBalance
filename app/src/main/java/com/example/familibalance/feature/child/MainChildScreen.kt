@@ -8,52 +8,37 @@ import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.*
 import com.example.familibalance.data.model.*
-import com.example.familibalance.data.storage.*
 import com.example.familibalance.util.*
 import com.example.familibalance.R
 import com.example.familibalance.ui.theme.*
 import com.example.familibalance.feature.child.components.*
 import com.example.familibalance.ui.components.ConfettiOverlay
-import com.example.familibalance.ui.components.GameIcon
-import com.example.familibalance.ui.components.GameIconType
 import com.example.familibalance.viewmodel.actions.*
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainChildScreen(
     modifier: Modifier = Modifier,
     onNavigateToTasks: () -> Unit = {},
-    onAvatarClick: (() -> Unit)? = null,
     viewModel: MainViewModel
 ) {
     val dailyLimit = 90
@@ -102,14 +87,13 @@ fun MainChildScreen(
             else (7 - ChronoUnit.DAYS.between(last, LocalDate.now()).toInt()).coerceIn(0, 7)
         }
     }
-    val canChangeDream = dreamCooldownDaysLeft <= 0
-
     var showHonestCatScreen by remember { mutableStateOf(false) }
     var catAdmissionText by remember { mutableStateOf("") }
     var showDreamDialog by remember { mutableStateOf(false) }
     var showXpHistory by remember { mutableStateOf(false) }
 
     var showCashOutDialog by remember { mutableStateOf(false) }
+    var showGiftsSheet by remember { mutableStateOf(false) }
 
     var lastRecordedDate by remember { mutableStateOf(getCurrentDateString()) }
 
@@ -131,53 +115,34 @@ fun MainChildScreen(
     // Строки диалога выхода больше не нужны: выход переехал
     // в шапку ChildSection (клик по профилю).
 
-    if (showHonestCatScreen) {
-        HonestCatSheet(
-            admissionText = catAdmissionText,
-            onTextChange = { catAdmissionText = it },
-            onSendClick = {
-                viewModel.submitHonestAdmission(child.id, catAdmissionText)
-                catAdmissionText = ""
-                showHonestCatScreen = false
-            },
-            onDismiss = {
-                showHonestCatScreen = false
-            }
-        )
-    }
-
-    if (showDreamDialog) {
-        DreamGoalDialog(
-            initialTitle = child.dreamTitle,
-            initialTarget = child.dreamTarget,
-            onConfirm = { title, target ->
-                viewModel.setDreamGoal(child.id, title, target)
-                showDreamDialog = false
-            },
-            onDismiss = { showDreamDialog = false }
-        )
-    }
-
-    if (showXpHistory) {
-        XpLevelHistoryDialog(
-            child = child,
-            onDismiss = { showXpHistory = false }
-        )
-    }
-
-    if (showBuyTimeSheet) {
-        BuyTimeBottomSheet(
-            currentBalance = child.balance,
-            boughtMinutesToday = child.boughtMinutesToday,
-            dailyLimit = dailyLimit,
-            isProcessing = isProcessingAction,
-            onBuyTime = { cost: Int, minutes: Int ->
-                viewModel.buyScreenTime(child.id, cost, minutes)
-                showBuyTimeSheet = false
-            },
-            onDismissRequest = { showBuyTimeSheet = false }
-        )
-    }
+    MainChildTopDialogs(
+        child = child,
+        showHonestCatScreen = showHonestCatScreen,
+        catAdmissionText = catAdmissionText,
+        onCatAdmissionTextChange = { catAdmissionText = it },
+        onHonestSend = {
+            viewModel.submitHonestAdmission(child.id, catAdmissionText)
+            catAdmissionText = ""
+            showHonestCatScreen = false
+        },
+        onHonestDismiss = { showHonestCatScreen = false },
+        showDreamDialog = showDreamDialog,
+        onDreamConfirm = { title, target ->
+            viewModel.setDreamGoal(child.id, title, target)
+            showDreamDialog = false
+        },
+        onDreamDismiss = { showDreamDialog = false },
+        showXpHistory = showXpHistory,
+        onXpHistoryDismiss = { showXpHistory = false },
+        showBuyTimeSheet = showBuyTimeSheet,
+        dailyLimit = dailyLimit,
+        isProcessingAction = isProcessingAction,
+        onBuyTime = { cost, minutes ->
+            viewModel.buyScreenTime(child.id, cost, minutes)
+            showBuyTimeSheet = false
+        },
+        onBuyTimeDismiss = { showBuyTimeSheet = false }
+    )
 
     val animatedBalance by animateIntAsState(
         targetValue = balance,
@@ -244,6 +209,8 @@ fun MainChildScreen(
         activeCoinFlights = activeCoinFlights + flight
     }
 
+    val todayTasks = buildTodayTasks(child)
+
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -259,8 +226,8 @@ fun MainChildScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            contentPadding = PaddingValues(bottom = 28.dp, top = 8.dp, start = 16.dp, end = 16.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(bottom = 36.dp, top = 12.dp, start = 20.dp, end = 20.dp)
         ) {
             // Панель отладки — только для встроенного тестового профиля.
             if (child.isSandbox) {
@@ -272,10 +239,8 @@ fun MainChildScreen(
             // ================= БЛОК 1: КАРТОЧКА БАЛАНСА =================
             item {
                 BalanceCard(
-                    avatar = child.avatar,
                     animatedBalance = animatedBalance,
                     onBadgePositioned = { balanceBadgePosition = it },
-                    onAvatarClick = onAvatarClick,
                     onCashOutClick = { showCashOutDialog = true },
                     cashoutEnabled = !child.cashoutRequests.any {
                         it.status == CashoutStatus.PENDING || it.status == CashoutStatus.REJECTED
@@ -286,14 +251,12 @@ fun MainChildScreen(
                     xpForNext = xpForNextLevel,
                     multiplier = rewardMultiplier,
                     streakDays = child.streakDays,
-                    frameId = child.selectedFrameId,
                     onLevelClick = { showXpHistory = true }
                 )
             }
 
-            // ================= ЕДИНАЯ КАРТОЧКА СЕРИИ И ИДЕАЛЬНЫХ ДНЕЙ (РАНГ) =================
             item {
-                UnifiedStreakCard(
+                StreakStrip(
                     streakDays = child.streakDays,
                     lastStreakDate = child.lastStreakDate,
                     perfectDaysStreak = child.perfectDaysStreak,
@@ -305,17 +268,6 @@ fun MainChildScreen(
                 )
             }
 
-            // ================= БЛОК ВЫВОДА СРЕДСТВ И АКТИВНЫХ ЗАЯВОК (ПОД БАЛАНСОМ) =================
-            item {
-                CashoutSection(
-                    cashoutRequests = child.cashoutRequests,
-                    onDismissRejected = { requestId ->
-                        viewModel.dismissRejectedCashoutRequest(child.id, requestId)
-                    }
-                )
-            }
-
-            // ================= БАННЕР БОНУСА ЗА СТРИК =================
             if (child.streakBonusMessage.isNotEmpty()) {
                 item {
                     StreakBonusBanner(
@@ -325,7 +277,51 @@ fun MainChildScreen(
                 }
             }
 
-            // ================= БЛОК 2: ЦЕЛЬ-МЕЧТА (ВЫБОР / ПРОГРЕСС) =================
+            if (child.cashoutRequests.any {
+                    it.status == CashoutStatus.PENDING || it.status == CashoutStatus.REJECTED
+                }
+            ) {
+                item {
+                    CashoutStatusSection(
+                        cashoutRequests = child.cashoutRequests,
+                        onDismissRejected = { requestId ->
+                            viewModel.dismissRejectedCashoutRequest(child.id, requestId)
+                        }
+                    )
+                }
+            }
+
+            item {
+                TodayTasksSection(
+                    tasks = todayTasks,
+                    onTaskClick = { onNavigateToTasks() },
+                    onClaim = { task ->
+                        when {
+                            task.key == "closet" -> triggerCoinFlight(Offset.Zero) {
+                                viewModel.claimQuestReward(child.id, "closet")
+                            }
+                            task.key == "room" -> triggerCoinFlight(Offset.Zero) {
+                                viewModel.claimQuestReward(child.id, "room")
+                            }
+                            task.key == "diary" -> triggerCoinFlight(Offset.Zero) {
+                                viewModel.claimQuestReward(child.id, "diary")
+                            }
+                            task.key.startsWith("bonus:") -> triggerCoinFlight(Offset.Zero) {
+                                viewModel.claimBonusQuestReward(child.id, task.key.removePrefix("bonus:"))
+                            }
+                            task.key.startsWith("custom:") -> triggerCoinFlight(Offset.Zero) {
+                                viewModel.claimCustomQuestReward(child.id, task.key.removePrefix("custom:"))
+                            }
+                        }
+                    },
+                    onAllTasksClick = onNavigateToTasks
+                )
+            }
+
+            item {
+                HomeSectionHeader(title = stringResource(R.string.home_goals_title))
+            }
+
             item {
                 if (child.dreamTarget > 0) {
                     DreamGoalCard(
@@ -341,179 +337,28 @@ fun MainChildScreen(
                             }
                         }
                     )
-                    if (canChangeDream) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedButton(
-                            onClick = { showDreamDialog = true },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(44.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, GlassStroke),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = TextMuted)
-                        ) {
-                            Text(stringResource(R.string.child_dream_change_btn), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
                 } else {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .glassCard(),
-                        shape = GlassCardShape,
-                        colors = CardDefaults.cardColors(containerColor = GlassBackground)
-                    ) {
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            // Полупрозрачный силуэт ракеты справа на заднем плане —
-                            // пустая карточка выглядит объёмнее и мотивирует.
-                            GameIcon(
-                                icon = GameIconType.Rocket,
-                                tint = AccentColor,
-                                size = 120.dp,
-                                modifier = Modifier
-                                    .align(Alignment.CenterEnd)
-                                    .offset(x = 30.dp)
-                                    .alpha(0.16f)
-                            )
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(20.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                            CloudBadge(type = CloudIconType.GOAL, size = 44.dp)
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Text(
-                                text = stringResource(R.string.child_dream_choose_title),
-                                color = TextPrimary,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = stringResource(R.string.child_dream_choose_subtitle),
-                                color = TextMuted,
-                                fontSize = 13.sp,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Button(
-                                onClick = {
-                                    FeedbackManager.playClick(context, haptic)
-                                    showDreamDialog = true
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(46.dp)
-                                    .accentButtonChrome()
-                                    .bounceClick(),
-                                shape = AccentButtonShape,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.Transparent,
-                                    contentColor = AccentOnColor
-                                )
-                            ) {
-                                Text(stringResource(R.string.child_dream_choose_btn), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            }
-                            }
-                        }
-                    }
+                    DreamGoalEmptyCard(onClick = { showDreamDialog = true })
                 }
             }
 
             // ================= БЛОК 3: ЭКРАННОЕ ВРЕМЯ =================
             item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .glassCard(),
-                    shape = GlassCardShape,
-                    colors = CardDefaults.cardColors(containerColor = GlassBackground)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            CloudBadge(type = CloudIconType.SCREEN_TIME, size = 40.dp)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = stringResource(R.string.child_screen_time_title),
-                                color = TextPrimary,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            text = stringResource(R.string.child_bought_minutes, boughtMinutesToday, dailyLimit),
-                            color = TextSecondary,
-                            fontSize = 14.sp
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        // Серая дорожка всегда; неоновая заливка — только при прогрессе > 0
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(TextMuted.copy(alpha = 0.25f))
-                        ) {
-                            if (animatedProgress > 0.001f) {
-                                LinearProgressIndicator(
-                                    progress = { animatedProgress },
-                                    modifier = Modifier.fillMaxSize(),
-                                    color = LocalAppPalette.current.primaryNeon,
-                                    trackColor = Color.Transparent
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        val canBuyTime = (balance > 0) && (boughtMinutesToday < dailyLimit)
-
-                        Button(
-                            onClick = {
-                                FeedbackManager.playClick(context, haptic)
-                                showBuyTimeSheet = true
-                            },
-                            enabled = canBuyTime,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(46.dp)
-                                .accentButtonChrome()
-                                .bounceClick(),
-                            shape = AccentButtonShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.Transparent,
-                                contentColor = AccentOnColor,
-                                disabledContainerColor = Color.Transparent,
-                                disabledContentColor = TextSecondary
-                            )
-                        ) {
-                            Text(stringResource(R.string.child_buy_time_btn), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Text(
-                            text = stringResource(R.string.child_daily_limit_note, dailyLimit),
-                            color = TextMuted,
-                            fontSize = 12.sp
-                        )
+                ScreenTimeCard(
+                    boughtMinutesToday = boughtMinutesToday,
+                    dailyLimit = dailyLimit,
+                    progress = animatedProgress,
+                    canBuyTime = balance > 0 && boughtMinutesToday < dailyLimit,
+                    onBuyTime = {
+                        FeedbackManager.playClick(context, haptic)
+                        showBuyTimeSheet = true
                     }
-                }
+                )
             }
 
-
+            item {
+                HomeSectionHeader(title = stringResource(R.string.home_more_title))
+            }
 
             // ================= БЛОК 5: ЧЕСТНОЕ ПРИЗНАНИЕ (только когда активно) =================
             // На кулдауне и после применения скидки кнопка не занимает место —
@@ -524,33 +369,17 @@ fun MainChildScreen(
                     HonestCatEntry(
                         status = honestAdmissionStatus,
                         cooldownDaysLeft = honestCooldownDaysLeft,
+                        onOpen = { showHonestCatScreen = true },
                         honestyTokens = child.honestyTokens,
-                        honestyShields = child.honestyShields,
-                        onOpen = { showHonestCatScreen = true }
+                        honestyShields = child.honestyShields
                     )
                 }
             }
 
-            // ================= БЛОК 5.1: ПОДАРОК РОДИТЕЛЮ =================
             item {
-                ParentGiftCard(
+                ParentGiftEntry(
                     balance = child.balance,
-                    onSendGift = { gift ->
-                        if (!viewModel.sendParentGift(child.id, gift.name)) {
-                            android.widget.Toast.makeText(
-                                context,
-                                parentGiftNoFundsText,
-                                android.widget.Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    },
-                    onInsufficientFunds = {
-                        android.widget.Toast.makeText(
-                            context,
-                            parentGiftNoFundsText,
-                            android.widget.Toast.LENGTH_SHORT
-                        ).show()
-                    }
+                    onOpen = { showGiftsSheet = true }
                 )
             }
         }
@@ -567,19 +396,32 @@ fun MainChildScreen(
         }
     }
 
-    // Диалог вывода наличных
-    if (showCashOutDialog) {
-        CashOutDialog(
-            balance = child.balance,
-            pendingTotal = child.cashoutRequests
-                .filter { it.status == CashoutStatus.PENDING }
-                .sumOf { it.amount },
-            isProcessing = isProcessingAction,
-            onSubmit = { amount, comment ->
-                viewModel.createCashoutRequest(amount, comment)
-                showCashOutDialog = false
-            },
-            onDismiss = { showCashOutDialog = false }
-        )
-    }
+    MainChildBottomDialogs(
+        child = child,
+        showCashOutDialog = showCashOutDialog,
+        isProcessingAction = isProcessingAction,
+        onCashOutSubmit = { amount, comment ->
+            viewModel.createCashoutRequest(amount, comment)
+            showCashOutDialog = false
+        },
+        onCashOutDismiss = { showCashOutDialog = false },
+        showGiftsSheet = showGiftsSheet,
+        onGiftsDismiss = { showGiftsSheet = false },
+        onSendGift = { gift ->
+            if (!viewModel.sendParentGift(child.id, gift.name)) {
+                android.widget.Toast.makeText(
+                    context,
+                    parentGiftNoFundsText,
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+        },
+        onInsufficientFunds = {
+            android.widget.Toast.makeText(
+                context,
+                parentGiftNoFundsText,
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
+    )
 }

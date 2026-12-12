@@ -73,7 +73,7 @@ fun DreamGoalCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -118,7 +118,7 @@ fun DreamGoalCard(
                 Text(
                     text = "$balance / $dreamTarget ${rewardCurrencySymbol()}",
                     color = TextPrimary,
-                    fontSize = 18.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
@@ -132,7 +132,7 @@ fun DreamGoalCard(
             Box(modifier = Modifier.fillMaxWidth()) {
                 LinearProgressIndicator(
                     progress = { currentProgress },
-                    modifier = Modifier.fillMaxWidth().height(6.dp),
+                    modifier = Modifier.fillMaxWidth().height(8.dp),
                     color = progressBarColor,
                     trackColor = LocalAppPalette.current.primaryNeon.copy(alpha = 0.15f),
                     strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
@@ -169,6 +169,52 @@ fun DreamGoalCard(
                     maxLines = 2
                 )
             }
+        }
+    }
+}
+
+/** Компактный CTA «Выбрать цель-мечту», когда цель ещё не задана. */
+@Composable
+fun DreamGoalEmptyCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .glassCard()
+            .clickable(onClick = onClick),
+        shape = GlassCardShape,
+        colors = CardDefaults.cardColors(containerColor = GlassBackground)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CloudBadge(type = CloudIconType.GOAL, size = 40.dp)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.child_dream_choose_title),
+                    color = TextPrimary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = stringResource(R.string.child_dream_choose_subtitle),
+                    color = TextSecondary,
+                    fontSize = 12.sp
+                )
+            }
+            Text(
+                text = "›",
+                color = TextMuted,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }

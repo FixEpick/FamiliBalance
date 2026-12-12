@@ -255,6 +255,26 @@
     <string name="tasks_custom_default_desc">Task from your parent</string>
     <string name="tasks_empty_title">No active tasks yet</string>
     <string name="tasks_empty_subtitle">Ask your parent to add some tasks</string>
+
+    <!-- Child home -->
+    <string name="home_tasks_title">Today\'s tasks</string>
+    <string name="home_tasks_all">All tasks</string>
+    <string name="home_tasks_progress">%1$d of %2$d completed</string>
+    <string name="home_task_claim">Claim</string>
+    <string name="home_task_do">Do</string>
+    <string name="home_task_done">Done</string>
+    <string name="home_task_pending">Under review</string>
+    <string name="home_task_rejected">Rejected</string>
+    <string name="home_no_tasks">No tasks for today</string>
+    <string name="home_goals_title">Goals &amp; time</string>
+    <string name="home_more_title">More</string>
+    <string name="home_gifts_title">Gifts for parents</string>
+    <string name="home_gifts_available">Available: %1$d of %2$d</string>
+    <string name="home_honest_subtitle">Tell the truth and earn a token</string>
+    <string name="home_honest_cooldown">Available in %1$d days</string>
+    <string name="home_streak_days">Streak: %1$d/7</string>
+    <string name="home_streak_checkin">Check in</string>
+    <string name="home_streak_checked">Checked in</string>
     <string name="tasks_diary_report_header">📘 Diary report:</string>
     <string name="tasks_diary_grade5">Grade 5: %1$d pcs (+%2$d ₽)</string>
     <string name="tasks_diary_grade4">Grade 4: %1$d pcs (+%2$d ₽)</string>

@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.5.2] — 2026-12-12
+
+### 🏠 Child Home Redesign
+- **Premium dashboard:** larger balance hero, compact streak strip, today's tasks preview and clear section hierarchy.
+- **Today's tasks on home:** progress, up to three priority tasks and direct reward claim.
+- **Less noise:** empty cashout state and duplicate avatar/bank badge removed; cashout banners only appear for active requests.
+- **Goals, screen time and gifts** are secondary sections; coupons open in a bottom sheet.
+- **More air:** 20 dp screen padding, 16 dp between cards, 24 dp between sections.
+
+### 🔐 Auth Forms
+- **Submit buttons require valid input:** email format validation, 4-digit PIN and minimum password length on registration.
+- **Lock disappears on valid forms**, disabled buttons stay dimmed.
+- **Correct keyboards:** PIN `NumberPassword` + Done, email `Email`, numeric fields `Number`, nicknames `Text`.
+
+### 🧹 Internal
+- Home screen logic split into reusable components; RU/EN strings added; 171 unit tests pass.
+
 ## [2.5.1] — 2026-12-12
 
 ### 🔐 Form Validation

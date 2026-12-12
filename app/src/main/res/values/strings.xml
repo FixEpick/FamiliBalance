@@ -258,6 +258,26 @@
     <string name="tasks_custom_default_desc">Задание от родителя</string>
     <string name="tasks_empty_title">Пока нет активных заданий</string>
     <string name="tasks_empty_subtitle">Обратитесь к родителю, чтобы он добавил задания</string>
+
+    <!-- Child home -->
+    <string name="home_tasks_title">Задания на сегодня</string>
+    <string name="home_tasks_all">Все задания</string>
+    <string name="home_tasks_progress">Выполнено %1$d из %2$d</string>
+    <string name="home_task_claim">Забрать</string>
+    <string name="home_task_do">Выполнить</string>
+    <string name="home_task_done">Готово</string>
+    <string name="home_task_pending">На проверке</string>
+    <string name="home_task_rejected">Отклонено</string>
+    <string name="home_no_tasks">На сегодня заданий нет</string>
+    <string name="home_goals_title">Цели и время</string>
+    <string name="home_more_title">Ещё</string>
+    <string name="home_gifts_title">Подарки родителям</string>
+    <string name="home_gifts_available">Доступно: %1$d из %2$d</string>
+    <string name="home_honest_subtitle">Расскажи правду и получи жетон</string>
+    <string name="home_honest_cooldown">Доступно через %1$d дн.</string>
+    <string name="home_streak_days">Серия: %1$d/7</string>
+    <string name="home_streak_checkin">Отметиться</string>
+    <string name="home_streak_checked">Отмечено</string>
     <string name="tasks_diary_report_header">📘 Отчёт по дневнику:</string>
     <string name="tasks_diary_grade5">Оценка 5: %1$d шт. (+%2$d ₽)</string>
     <string name="tasks_diary_grade4">Оценка 4: %1$d шт. (+%2$d ₽)</string>
