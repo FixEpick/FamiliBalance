@@ -175,7 +175,9 @@ fun ParentGiftCard(
 
 private fun giftEmoji(gift: ParentGiftType): String = when (gift) {
     ParentGiftType.THANK_YOU -> "💌"
-    ParentGiftType.HUGS -> "🤗"
-    ParentGiftType.HELP_CHORES -> "🧹"
     ParentGiftType.MOVIE_NIGHT -> "🎬"
+    ParentGiftType.CAR_MUSIC -> "🎵"
+    ParentGiftType.FAMILY_DESSERT -> "🍰"
+    ParentGiftType.MEAL_CHOICE -> "🍳"
+    ParentGiftType.PARK_WALK -> "🛝"
 }

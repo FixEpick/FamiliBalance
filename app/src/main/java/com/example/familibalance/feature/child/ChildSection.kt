@@ -2,7 +2,9 @@ package com.example.familibalance.feature.child
 
 import com.example.familibalance.data.model.*
 import com.example.familibalance.data.push.PushNavBus
+import com.example.familibalance.data.supabase.SupabaseManager
 import com.example.familibalance.util.*
+import kotlinx.coroutines.launch
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.EnterTransition
@@ -462,15 +464,20 @@ fun ChildSection(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
+                val coroutineScope = rememberCoroutineScope()
+                val context = LocalContext.current
                 PullToRefreshBox(
                     isRefreshing = isRefreshing,
                     onRefresh = {
                         isRefreshing = true
-                        viewModel.forceSync()
-                        // Если после forceSync нечего синхронизировать,
-                        // isSynced не изменится и LaunchedEffect не сработает —
-                        // сбрасываем индикатор сразу.
-                        if (viewModel.isSynced.value) isRefreshing = false
+                        coroutineScope.launch {
+                            try {
+                                SupabaseManager.pullFromCloud(context)
+                                viewModel.forceSync()
+                            } finally {
+                                isRefreshing = false
+                            }
+                        }
                     },
                     modifier = Modifier.fillMaxSize()
                 ) {

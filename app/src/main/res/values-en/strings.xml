@@ -56,6 +56,7 @@
     <!-- Pending request -->
     <string name="pending_title">REQUEST SENT!</string>
     <string name="pending_waiting">%1$s %2$s is waiting for parent approval.</string>
+    <string name="pending_waiting_name">%1$s is waiting for parent approval.</string>
     <string name="pending_hint">Once the parent taps «Approve» in their app, this screen will open automatically.</string>
     <string name="pending_checking">Checking status…</string>
     <string name="pending_sync_error">Could not send the request to the server. Check your internet connection and try again.</string>
@@ -429,12 +430,17 @@
 
     <!-- Parent gifts & honesty tokens -->
     <string name="gift_thank_you">Card: Thanks for caring</string>
-    <string name="gift_hugs">Coupon: Hugs without the queue</string>
-    <string name="gift_help_chores">Coupon: Help with chores off the queue</string>
-    <string name="gift_movie_night">Coupon: Family night of my choice</string>
+    <string name="gift_movie_night">Coupon: Choose movie/cartoon for tonight</string>
+    <string name="gift_car_music">Coupon: Choose music in car or home</string>
+    <string name="gift_family_dessert">Coupon: Favorite dessert for family</string>
+    <string name="gift_meal_choice">Coupon: Choose meal for dinner/breakfast</string>
+    <string name="gift_park_walk">Coupon: Park visit or route walk</string>
     <string name="child_honesty_tokens">Honesty tokens: %1$d</string>
-    <string name="child_parent_gift_title">Gift for parent</string>
-    <string name="child_parent_gift_hint">Thank your parent — buy a card or coupon</string>
+    <string name="child_honesty_tokens_progress">Honesty tokens: %1$d / 3</string>
+    <string name="child_honesty_shields">🛡 Shields: %1$d</string>
+    <string name="child_honesty_shield_desc">Each approved confession gives 1 token. 3 tokens convert into 1 🛡 Shield that completely cancels your next fine and protects your streak!</string>
+    <string name="child_parent_gift_title">Coupons</string>
+    <string name="child_parent_gift_hint">Exchange coins for family perks and privileges</string>
     <string name="child_parent_gift_confirm_text">Send "%1$s" and deduct %2$d %3$s from the balance?</string>
     <string name="child_parent_gift_confirm_send">Gift</string>
     <string name="child_parent_gift_no_funds">Not enough funds</string>
@@ -680,20 +686,22 @@
     <string name="admin_set_security">🔐 Security</string>
     <string name="admin_set_pin_management">🔐 PIN management</string>
     <string name="admin_set_resets_title">Cleanup &amp; resets</string>
-    <string name="admin_set_reset_quests_label">Reset progress of all quests</string>
-    <string name="admin_set_reset_achievements_label">Reset achievements and stats</string>
-    <string name="admin_set_reset_honest_label">Reset honest admission</string>
-    <string name="admin_set_reset_history_label">Clear operation history</string>
-    <string name="admin_set_reset_balance_label">Zero balance</string>
-    <string name="admin_set_reset_streak_label">Reset streak and screen time</string>
-    <string name="admin_set_reset_dream_label">Delete dream goal</string>
-    <string name="admin_set_reset_theme_label">Reset theme</string>
+    <string name="admin_set_reset_quests_label">Active Quests</string>
+    <string name="admin_set_reset_achievements_label">Achievements &amp; Level</string>
+    <string name="admin_set_reset_honest_label">Honest Admission</string>
+    <string name="admin_set_reset_history_label">Operation History</string>
+    <string name="admin_set_reset_balance_label">Current Balance</string>
+    <string name="admin_set_reset_streak_label">Streak Days</string>
+    <string name="admin_set_reset_screentime_label">Purchased Screen Time</string>
+    <string name="admin_set_reset_dream_label">Dream Goal</string>
+    <string name="admin_set_reset_theme_label">Theme &amp; Style</string>
     <string name="admin_set_reset_all">Reset everything</string>
     <string name="admin_set_reset_all_warning">Resets almost all of the child\'s data. This action cannot be undone.</string>
     <string name="admin_set_reset_select">Select what to reset…</string>
     <string name="admin_set_reset_execute">Perform reset</string>
     <string name="admin_set_reset_clear">Clear</string>
     <string name="admin_set_reset_factory">Factory reset</string>
+    <string name="deleted_quest_label">Deleted Quest</string>
     <string name="admin_set_sync">🔄 Sync with server</string>
     <string name="admin_set_language">🌐 Interface language</string>
     <string name="admin_set_language_note">The language applies to the whole app instantly.</string>

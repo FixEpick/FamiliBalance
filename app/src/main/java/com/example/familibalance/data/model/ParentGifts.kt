@@ -4,7 +4,7 @@ import androidx.annotation.StringRes
 import com.example.familibalance.R
 
 /**
- * Каталог подарков-купонов, которые ребёнок покупает за монеты
+ * Каталог купонов, которые ребёнок покупает за монеты
  * и отправляет родителю (см. MainViewModel.sendParentGift).
  * В истории/профиле хранится [ParentGiftType.name].
  */
@@ -13,14 +13,21 @@ enum class ParentGiftType(
     val price: Int
 ) {
     THANK_YOU(R.string.gift_thank_you, 30),
-    HUGS(R.string.gift_hugs, 50),
-    HELP_CHORES(R.string.gift_help_chores, 80),
-    MOVIE_NIGHT(R.string.gift_movie_night, 120)
+    MOVIE_NIGHT(R.string.gift_movie_night, 50),
+    CAR_MUSIC(R.string.gift_car_music, 50),
+    FAMILY_DESSERT(R.string.gift_family_dessert, 80),
+    MEAL_CHOICE(R.string.gift_meal_choice, 80),
+    PARK_WALK(R.string.gift_park_walk, 80)
 }
 
-/** Маппинг сохранённого giftTypeId на тип подарка; неизвестное → null. */
+/** Маппинг сохранённого giftTypeId на тип подарка; неизвестное → fallback. */
 fun parentGiftTypeOfOrNull(giftTypeId: String?): ParentGiftType? {
     val id = giftTypeId?.trim().orEmpty()
     if (id.isEmpty()) return null
     return ParentGiftType.entries.firstOrNull { it.name.equals(id, ignoreCase = true) }
+        ?: when (id.uppercase()) {
+            "HUGS" -> ParentGiftType.MOVIE_NIGHT
+            "HELP_CHORES" -> ParentGiftType.FAMILY_DESSERT
+            else -> null
+        }
 }

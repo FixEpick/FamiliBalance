@@ -147,10 +147,6 @@ object AppStateStorage {
         return jsonFormat.encodeToString(child.toDto())
     }
 
-    /**
-     * Удалённая версия строго новее локальной? По монотонному stateVersion;
-     * при равных версиях (legacy-профили без счётчика) — по stateUpdatedAt.
-     */
     private fun isRemoteStateNewer(dto: ChildProfileDto, local: ChildProfileState): Boolean =
         if (dto.stateVersion > 0 || local.stateVersion > 0) {
             dto.stateVersion > local.stateVersion
@@ -169,65 +165,55 @@ object AppStateStorage {
             // saveLocalOnly внутри withContext(Main) фризил UI на Realtime-обновлениях.
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 val dto = jsonFormat.decodeFromString<ChildProfileDto>(jsonStr)
+                val effectiveRemoteVersion = maxOf(dto.stateVersion, remoteStateVersion)
+
                 // Дубль уже синхронизированной версии (server updated_at не новее
                 // последней применённой) — пропускаем echo собственных push'ей.
                 val lastCloudVer = com.example.familibalance.data.repository.SyncStatus.cloudVersion(userId)
                 if (remoteUpdatedAt != null && lastCloudVer.isNotEmpty() &&
                     !com.example.familibalance.data.repository.SyncStatus.isTsNewer(remoteUpdatedAt, lastCloudVer)
                 ) return@withContext
-                // Dirty-профиль: применяем удалённую версию, только если она
-                // строго новее локальной — иначе Realtime-апдейты админа
-                // (approve/reject) терялись, пока профиль был dirty.
-                // Сравнение по монотонному stateVersion; legacy (0/0) — по ts.
-                // Проверка и запись — под общим write-lock: локальная правка
-                // не может вклиниться между LWW-решением и put.
-                val profile = AppSharedState.write {
+
+                // Dirty-профиль: применяем удалённую версию, если она строго больше локальной state_version.
+                // Игнорируем удаленное обновление ТОЛЬКО если remoteVersion < local.stateVersion ИЛИ (remoteVersion == local.stateVersion И local.ts > remote.ts).
+                val applied = AppSharedState.write {
                     var skip = false
                     if (com.example.familibalance.data.repository.SyncStatus.isChildDirty(userId)) {
                         val local = AppSharedState.children[userId]
-                        if (local != null && !isRemoteStateNewer(dto, local)) {
-                            // local.ts == remote.ts — это эхо собственного push'а
-                            // (в облаке лежит наш же снапшот): не проблема, debug.
-                            // local.ts > remote.ts — реальные локальные правки ещё
-                            // не ушли в облако: пропуск осознанный, warning.
-                            if (local.stateUpdatedAt == dto.stateUpdatedAt) {
-                                android.util.Log.d(
-                                    "AppStateStorage",
-                                    "remote update SKIPPED (dirty+echo): user=$userId ts=${dto.stateUpdatedAt}"
-                                )
-                            } else {
+                        if (local != null) {
+                            if (effectiveRemoteVersion < local.stateVersion) {
+                                skip = true
+                            } else if (effectiveRemoteVersion == local.stateVersion && !isRemoteStateNewer(dto, local)) {
                                 android.util.Log.w(
                                     "AppStateStorage",
                                     "remote update SKIPPED (dirty+LWW): user=$userId " +
                                         "local.ts=${local.stateUpdatedAt} remote.ts=${dto.stateUpdatedAt}"
                                 )
+                                skip = true
                             }
-                            skip = true
                         }
                     }
                     if (skip) {
-                        null
+                        false
                     } else {
                         ChildProfileState.fromDto(dto)
                             .copy(
-                                stateVersion = maxOf(dto.stateVersion, remoteStateVersion),
+                                stateVersion = effectiveRemoteVersion,
                                 parentUserId = parentUserId?.takeIf { it.isNotBlank() } ?: dto.parentUserId,
                                 authUserId = authUserId?.takeIf { it.isNotBlank() } ?: dto.authUserId,
                                 status = status?.takeIf { it.isNotBlank() } ?: dto.status
                             )
                             .also { AppSharedState.putChild(it) }
+                        true
                     }
-                } ?: return@withContext
+                }
+                if (!applied) return@withContext
                 saveLocalOnly(context)
                 android.util.Log.d(
                     "AppStateStorage",
-                    "remote update APPLIED: user=$userId ts=${dto.stateUpdatedAt} " +
-                        "closet=${profile.closetStatus} room=${profile.roomStatus} diary=${profile.diaryStatus}"
+                    "remote update APPLIED: user=$userId ver=$effectiveRemoteVersion ts=${dto.stateUpdatedAt}"
                 )
                 com.example.familibalance.data.repository.SyncStatus.setCloudVersion(userId, remoteUpdatedAt)
-                // См. applyRemoteChildJson: применённая удалённая версия
-                // делает локальные правки устаревшими — dirty снимаем,
-                // иначе старый PENDING перезапишет статус админа.
                 com.example.familibalance.data.repository.SyncStatus.markClean(userId)
                 AppSharedState.remoteStateChanged.tryEmit(Unit)
             }

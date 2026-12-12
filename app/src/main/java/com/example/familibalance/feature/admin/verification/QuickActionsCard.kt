@@ -207,12 +207,7 @@ fun QuickActionsCard(
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.admin_fine_presets_label),
-                    color = TextSecondary,
-                    fontSize = 12.sp
-                )
-                Spacer(modifier = Modifier.height(6.dp))
+                var expandedFines by remember { mutableStateOf(false) }
                 val finePresetReasons = listOf(
                     stringResource(R.string.admin_fine_reason_grade3),
                     stringResource(R.string.admin_fine_reason_grade2),
@@ -225,28 +220,56 @@ fun QuickActionsCard(
                     Triple(R.string.admin_fine_preset_mischief, 30, finePresetReasons[2]),
                     Triple(R.string.admin_fine_preset_lie, 100, finePresetReasons[3])
                 )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(finePresets) { (labelRes, amount, reason) ->
-                        FilterChip(
-                            selected = false,
-                            onClick = {
-                                isFine = true
-                                amountInput = amount.toString()
-                                descInput = reason
-                            },
-                            label = { Text(currencyString(labelRes), fontSize = 12.sp) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = PenaltyRed.copy(alpha = 0.12f),
-                                labelColor = PenaltyRed
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = false,
-                                borderColor = PenaltyRed.copy(alpha = 0.4f),
-                                selectedBorderColor = PenaltyRed
-                            ),
-                            shape = RoundedCornerShape(10.dp)
+
+                OutlinedButton(
+                    onClick = { expandedFines = !expandedFines },
+                    border = BorderStroke(1.dp, PenaltyRed.copy(alpha = 0.6f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = PenaltyRed),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().bounceClick()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.admin_fine_presets_label) + if (descInput.isNotBlank() && isFine) " ($descInput)" else "",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
                         )
+                        Text(text = if (expandedFines) "▲" else "▼", fontSize = 12.sp)
+                    }
+                }
+
+                androidx.compose.animation.AnimatedVisibility(visible = expandedFines) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
+                            .background(GlassBackground, RoundedCornerShape(12.dp))
+                            .border(1.dp, PenaltyRed.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                            .padding(6.dp)
+                    ) {
+                        finePresets.forEach { (_, amount, reason) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        isFine = true
+                                        amountInput = amount.toString()
+                                        descInput = reason
+                                        expandedFines = false
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(reason, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                Text("-$amount ₽", color = PenaltyRed, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
             }

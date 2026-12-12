@@ -46,6 +46,33 @@ fun MainViewModel.applyFine(childId: String, amount: Int, reason: String) {
 /** Тело штрафа без guard'а — вызывается из applyDiaryGrades, который уже держит слот. */
 internal fun MainViewModel.applyFineInternal(childId: String, amount: Int, reason: String) {
     val profile = familyRepository.getChild(childId) ?: return
+
+    if (profile.honestyShields > 0) {
+        // Срабатывает Щит честности: штраф обнуляется, стрик сохраняется
+        val baseReason = reason.trim().ifBlank { "Штраф" }
+        val title = "🛡 Сработал Щит честности — штраф отменён!"
+        updateChildProfile(
+            profile.copy(
+                honestyShields = profile.honestyShields - 1,
+                historyItems = listOf(
+                    HistoryData(
+                        title = title,
+                        time = getCurrentTimeString(),
+                        date = getCurrentDateString(),
+                        amount = "0 ₽",
+                        isIncome = true,
+                        category = "Штрафы",
+                        type = HistoryType.FINE,
+                        amountValue = 0,
+                        arg = baseReason
+                    )
+                ) + profile.historyItems
+            )
+        )
+        PushNotifier.balanceUpdated(childId, 0, "🛡 Щит честности спас от штрафа", RewardCurrency.symbolOf(profile.rewardCurrency))
+        return
+    }
+
     val discounted = profile.honestAdmissionStatus == QuestStatus.APPROVED
     val finalAmount = if (discounted) amount / 2 else amount
     val baseTitle = if (reason.isNotBlank()) "Штраф: ${reason.trim()}" else "Штраф от папы"

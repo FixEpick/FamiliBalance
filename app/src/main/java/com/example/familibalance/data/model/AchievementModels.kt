@@ -18,7 +18,8 @@ data class AchievementConfig(
     val reward: Int,
     val branch: AchievementBranch,
     val isVisible: Boolean = true,
-    val isClaimed: Boolean = false
+    val isClaimed: Boolean = false,
+    val questId: String? = null
 )
 
 fun defaultAchievements(): List<AchievementConfig> = listOf(
@@ -200,9 +201,15 @@ data class AchievementItemData(
  * предыдущие (по targetCount) видимые ачивки той же ветки уже получены.
  */
 fun isAchievementLocked(child: ChildProfileState, achievement: AchievementConfig): Boolean {
-    val branchItems = child.achievements
-        .filter { it.isVisible && it.branch == achievement.branch }
-        .sortedBy { it.targetCount }
+    val branchItems = if (achievement.questId != null) {
+        child.achievements
+            .filter { it.isVisible && it.questId == achievement.questId }
+            .sortedBy { it.targetCount }
+    } else {
+        child.achievements
+            .filter { it.isVisible && it.questId == null && it.branch == achievement.branch }
+            .sortedBy { it.targetCount }
+    }
     val idx = branchItems.indexOfFirst { it.id == achievement.id }
     if (idx <= 0) return false
     return branchItems.subList(0, idx).any { !it.isClaimed }
@@ -210,14 +217,17 @@ fun isAchievementLocked(child: ChildProfileState, achievement: AchievementConfig
 
 fun getAchievements(child: ChildProfileState): List<AchievementItemData> {
     val visible = child.achievements.filter { it.isVisible }
-    val branchCurrentCount = mapOf(
+    val result = mutableListOf<AchievementItemData>()
+
+    // 1. Встроенные ветки (questId == null)
+    val builtInBranches = listOf(
         AchievementBranch.DIARY to child.fivesCount,
         AchievementBranch.WARDROBE to child.wardrobeCount,
         AchievementBranch.ROOM to child.roomCount
     )
-    val result = mutableListOf<AchievementItemData>()
-    for ((branch, currentCount) in branchCurrentCount) {
-        val branchItems = visible.filter { it.branch == branch }.sortedBy { it.targetCount }
+
+    for ((branch, currentCount) in builtInBranches) {
+        val branchItems = visible.filter { it.questId == null && it.branch == branch }.sortedBy { it.targetCount }
         var prevClaimed: Boolean? = null
         branchItems.forEach { ach ->
             val isFirst = prevClaimed == null
@@ -253,5 +263,41 @@ fun getAchievements(child: ChildProfileState): List<AchievementItemData> {
             prevClaimed = ach.isClaimed
         }
     }
+
+    // 2. Пользовательские достижения (questId != null), сгруппированные по questId
+    val customAchGroups = visible.filter { it.questId != null }.groupBy { it.questId }
+    for ((qId, achList) in customAchGroups) {
+        val sortedList = achList.sortedBy { it.targetCount }
+        val customQuest = child.customQuests.firstOrNull { it.id == qId }
+        val qTitle = customQuest?.title ?: "Задание"
+        val currentCount = customQuest?.completionCount ?: 0
+        var prevClaimed: Boolean? = null
+
+        sortedList.forEach { ach ->
+            val isFirst = prevClaimed == null
+            val isLocked = if (isFirst) false else !(prevClaimed == true)
+            val condition = "Выполнить «$qTitle» ${ach.targetCount} раз"
+            val progress = "${currentCount.coerceAtMost(ach.targetCount)}/${ach.targetCount}"
+            val reward = "+${ach.reward} ${com.example.familibalance.util.RewardCurrency.symbolOf(child.rewardCurrency)}"
+            result.add(
+                AchievementItemData(
+                    title = ach.title,
+                    condition = condition,
+                    description = ach.description,
+                    reward = reward,
+                    progress = progress,
+                    isLocked = isLocked,
+                    isCompleted = ach.isClaimed,
+                    id = ach.id,
+                    rewardInt = ach.reward,
+                    isReadyToClaim = !ach.isClaimed && !isLocked && currentCount >= ach.targetCount,
+                    conditionKind = null,
+                    conditionCount = ach.targetCount
+                )
+            )
+            prevClaimed = ach.isClaimed
+        }
+    }
+
     return result
 }

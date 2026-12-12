@@ -2,11 +2,14 @@ package com.example.familibalance.feature.admin
 
 import com.example.familibalance.MainViewModel
 import com.example.familibalance.R
-
 import com.example.familibalance.data.model.*
 import com.example.familibalance.util.*
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,6 +32,13 @@ import com.example.familibalance.ui.components.AppOutlinedField
 import com.example.familibalance.ui.theme.*
 import com.example.familibalance.viewmodel.actions.*
 
+private data class QuestOption(
+    val key: String,
+    val branch: AchievementBranch,
+    val displayName: String,
+    val questId: String? = null
+)
+
 @Composable
 fun AchievementsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val familyState by viewModel.familyState.collectAsStateWithLifecycle()
@@ -47,18 +57,32 @@ fun AchievementsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         }
         return
     }
+
+    val activeQuests = remember(child) {
+        buildList {
+            if (!child.isWardrobeDeleted) add(QuestOption("WARDROBE", AchievementBranch.WARDROBE, child.wardrobeTitle))
+            if (!child.isRoomDeleted) add(QuestOption("ROOM", AchievementBranch.ROOM, child.roomTitle))
+            if (!child.isDiaryDeleted) add(QuestOption("DIARY", AchievementBranch.DIARY, child.diaryTitle))
+            child.customQuests.filter { it.frequency != QuestFrequency.ONCE && it.isVisible }.forEach { q ->
+                add(QuestOption("custom:${q.id}", AchievementBranch.WARDROBE, q.title, q.id))
+            }
+        }
+    }
+
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
     var newTitle by rememberSaveable { mutableStateOf("") }
     var newDesc by rememberSaveable { mutableStateOf("") }
     var newTarget by rememberSaveable { mutableStateOf("5") }
     var newReward by rememberSaveable { mutableStateOf("50") }
-    var newBranch by rememberSaveable { mutableStateOf(AchievementBranch.DIARY) }
+    var newQuestKey by rememberSaveable { mutableStateOf("DIARY") }
+
     var editingAch by remember { mutableStateOf<AchievementConfig?>(null) }
     var editTitle by rememberSaveable { mutableStateOf("") }
     var editDesc by rememberSaveable { mutableStateOf("") }
     var editTarget by rememberSaveable { mutableStateOf("") }
     var editReward by rememberSaveable { mutableStateOf("") }
-    var editBranch by rememberSaveable { mutableStateOf(AchievementBranch.DIARY) }
+    var editQuestKey by rememberSaveable { mutableStateOf("DIARY") }
+
     var deletingAch by remember { mutableStateOf<AchievementConfig?>(null) }
     val switchColors = SwitchDefaults.colors(
         checkedThumbColor = AccentColor,
@@ -90,20 +114,30 @@ fun AchievementsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             ) { Text(stringResource(R.string.achadm_create_btn), fontWeight = FontWeight.Bold, fontSize = 15.sp) }
         }
         items(child.achievements, key = { it.id }, contentType = { "achievement" }) { ach ->
-            val branchLabel = when (ach.branch) {
+            val branchLabel = if (ach.questId != null) {
+                child.customQuests.firstOrNull { it.id == ach.questId }?.title ?: ach.title
+            } else when (ach.branch) {
                 AchievementBranch.DIARY -> stringResource(R.string.achadm_branch_diary)
                 AchievementBranch.WARDROBE -> stringResource(R.string.achadm_branch_wardrobe)
                 AchievementBranch.ROOM -> stringResource(R.string.achadm_branch_room)
             }
             EditorItemRow(
-                title = systemTitle(ach.title), subtitle = currencyString(R.string.achadm_meta, branchLabel, ach.targetCount, ach.reward),
+                title = systemTitle(ach.title), subtitle = currencyString(R.string.achadm_meta, systemTitle(branchLabel), ach.targetCount, ach.reward),
                 checked = ach.isVisible, switchColors = switchColors,
                 onCheckedChange = { viewModel.toggleAchievementVisibility(child.id, ach.id, it) },
-                onEdit = { editingAch = ach; editTitle = ach.title; editDesc = ach.description; editTarget = ach.targetCount.toString(); editReward = ach.reward.toString(); editBranch = ach.branch },
+                onEdit = {
+                    editingAch = ach
+                    editTitle = ach.title
+                    editDesc = ach.description
+                    editTarget = ach.targetCount.toString()
+                    editReward = ach.reward.toString()
+                    editQuestKey = ach.questId?.let { "custom:$it" } ?: ach.branch.name
+                },
                 onDelete = { deletingAch = ach }
             )
         }
     }
+
     if (showCreateDialog) {
         AppDialog(
             onDismissRequest = { showCreateDialog = false },
@@ -117,14 +151,7 @@ fun AchievementsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     AppOutlinedField(value = newDesc, onValueChange = { newDesc = it }, label = { Text(stringResource(R.string.achadm_field_desc), color = TextPrimary) })
                     AppOutlinedField(value = newTarget, onValueChange = { newTarget = it }, label = { Text(stringResource(R.string.achadm_field_target_short), color = TextPrimary) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                     AppOutlinedField(value = newReward, onValueChange = { newReward = it }, label = { Text(currencyString(R.string.achadm_field_reward), color = TextPrimary) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AchievementBranch.entries.forEach { b ->
-                            val label = when (b) { AchievementBranch.DIARY -> stringResource(R.string.achadm_b_diary); AchievementBranch.WARDROBE -> stringResource(R.string.achadm_b_wardrobe); AchievementBranch.ROOM -> stringResource(R.string.achadm_b_room) }
-                            OutlinedButton(onClick = { newBranch = b }, border = BorderStroke(1.dp, if (newBranch == b) AccentColor else GlassStroke), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                                Text(label, fontSize = 12.sp, color = if (newBranch == b) AccentColor else Color.White)
-                            }
-                        }
-                    }
+                    QuestDropdownSelector(activeQuests = activeQuests, selectedKey = newQuestKey, onSelectOption = { newQuestKey = it.key })
                 }
             },
             confirmButton = {
@@ -134,7 +161,16 @@ fun AchievementsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     shape = AccentButtonShape,
                     modifier = Modifier.bounceClick(),
                     onClick = {
-                        viewModel.addAchievement(child.id, newTitle.trim(), newDesc.trim(), newTarget.trim().toIntOrNull() ?: 1, newReward.trim().toIntOrNull() ?: 20, newBranch)
+                        val opt = activeQuests.firstOrNull { it.key == newQuestKey }
+                        viewModel.addAchievement(
+                            child.id,
+                            newTitle.trim(),
+                            newDesc.trim(),
+                            newTarget.trim().toIntOrNull() ?: 1,
+                            newReward.trim().toIntOrNull() ?: 20,
+                            opt?.branch ?: AchievementBranch.DIARY,
+                            opt?.questId
+                        )
                         newTitle = ""; newDesc = ""; newTarget = "5"; newReward = "50"; showCreateDialog = false
                     }
                 ) { Text(stringResource(R.string.admin_set_create), fontWeight = FontWeight.Bold) }
@@ -155,14 +191,7 @@ fun AchievementsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     AppOutlinedField(value = systemDesc(editDesc), onValueChange = { editDesc = it }, label = { Text(stringResource(R.string.achadm_field_desc), color = TextPrimary) })
                     AppOutlinedField(value = editTarget, onValueChange = { editTarget = it }, label = { Text(stringResource(R.string.achadm_field_target_short), color = TextPrimary) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                     AppOutlinedField(value = editReward, onValueChange = { editReward = it }, label = { Text(currencyString(R.string.achadm_field_reward), color = TextPrimary) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AchievementBranch.entries.forEach { b ->
-                            val label = when (b) { AchievementBranch.DIARY -> stringResource(R.string.achadm_b_diary); AchievementBranch.WARDROBE -> stringResource(R.string.achadm_b_wardrobe); AchievementBranch.ROOM -> stringResource(R.string.achadm_b_room) }
-                            OutlinedButton(onClick = { editBranch = b }, border = BorderStroke(1.dp, if (editBranch == b) AccentColor else GlassStroke), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                                Text(label, fontSize = 12.sp, color = if (editBranch == b) AccentColor else Color.White)
-                            }
-                        }
-                    }
+                    QuestDropdownSelector(activeQuests = activeQuests, selectedKey = editQuestKey, onSelectOption = { editQuestKey = it.key })
                 }
             },
             confirmButton = {
@@ -172,7 +201,19 @@ fun AchievementsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     shape = AccentButtonShape,
                     modifier = Modifier.bounceClick(),
                     onClick = {
-                        viewModel.updateAchievement(child.id, ach.id, editTitle.trim(), editDesc.trim(), editTarget.trim().toIntOrNull() ?: ach.targetCount, editReward.trim().toIntOrNull() ?: ach.reward, editBranch)
+                        val opt = activeQuests.firstOrNull { it.key == editQuestKey }
+                        val targetBranch = if (opt != null) opt.branch else ach.branch
+                        val targetQuestId = if (opt != null) opt.questId else ach.questId
+                        viewModel.updateAchievement(
+                            child.id,
+                            ach.id,
+                            editTitle.trim(),
+                            editDesc.trim(),
+                            editTarget.trim().toIntOrNull() ?: ach.targetCount,
+                            editReward.trim().toIntOrNull() ?: ach.reward,
+                            targetBranch,
+                            targetQuestId
+                        )
                         editingAch = null
                     }
                 ) { Text(stringResource(R.string.action_save), fontWeight = FontWeight.Bold) }
@@ -191,5 +232,74 @@ fun AchievementsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { deletingAch = null }) { Text(stringResource(R.string.action_cancel), color = TextSecondary) } }
         )
+    }
+}
+
+@Composable
+private fun QuestDropdownSelector(
+    activeQuests: List<QuestOption>,
+    selectedKey: String,
+    onSelectOption: (QuestOption) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val currentOpt = activeQuests.firstOrNull { it.key == selectedKey }
+    val currentLabel = if (currentOpt != null) systemTitle(currentOpt.displayName) else when (selectedKey) {
+        "DIARY" -> stringResource(R.string.achadm_b_diary)
+        "WARDROBE" -> stringResource(R.string.achadm_b_wardrobe)
+        "ROOM" -> stringResource(R.string.achadm_b_room)
+        else -> stringResource(R.string.deleted_quest_label)
+    }
+
+    Column {
+        OutlinedButton(
+            onClick = { expanded = !expanded },
+            border = BorderStroke(1.dp, AccentColor),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentColor),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().bounceClick()
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Задание: $currentLabel",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(text = if (expanded) "▲" else "▼", fontSize = 12.sp)
+            }
+        }
+        androidx.compose.animation.AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .background(GlassBackground, RoundedCornerShape(12.dp))
+                    .border(1.dp, GlassStroke, RoundedCornerShape(12.dp))
+                    .padding(4.dp)
+            ) {
+                activeQuests.forEach { opt ->
+                    val isSelected = selectedKey == opt.key
+                    val displayName = systemTitle(opt.displayName)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                onSelectOption(opt)
+                                expanded = false
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(displayName, color = if (isSelected) AccentColor else Color.White, fontSize = 13.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal)
+                        if (isSelected) Text("✓", color = AccentColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
     }
 }

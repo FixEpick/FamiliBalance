@@ -252,6 +252,10 @@ internal object ProfileSync {
      * через RPC save_profile_state в последовательной очереди (pushMutex).
      */
     fun pushChildProfile(context: Context, child: ChildProfileState, onResult: ((Boolean) -> Unit)? = null) {
+        if (child.status == "pending") {
+            onResult?.invoke(false)
+            return
+        }
         val supabase = SupabaseManager.client ?: run {
             onResult?.invoke(false)
             return
@@ -328,9 +332,10 @@ internal object ProfileSync {
                     }
 
                     if (uploadFailed) {
+                        AppStateStorage.saveLocalOnly(context)
                         SyncStatus.markDirty(child.id)
                         report(false)
-                        Log.w("SupabaseManager", "Профиль ${child.id}: фото не загружено — push отложен")
+                        Log.w("SupabaseManager", "Профиль ${child.id}: фото не загружено — state сохранен локально (PENDING), push отложен")
                         return@withLock
                     }
 
@@ -431,9 +436,15 @@ internal object ProfileSync {
                         if (resp?.success == true) {
                             success = true
                             val newVersion = resp.currentVersion
+                            val now = System.currentTimeMillis()
                             AppSharedState.write {
                                 AppSharedState.children[child.id]?.let { c ->
-                                    AppSharedState.putChild(c.copy(stateVersion = newVersion))
+                                    AppSharedState.putChild(
+                                        c.copy(
+                                            stateVersion = newVersion,
+                                            stateUpdatedAt = maxOf(c.stateUpdatedAt, now)
+                                        )
+                                    )
                                 }
                             }
                             AppStateStorage.saveLocalOnly(context)
@@ -441,9 +452,9 @@ internal object ProfileSync {
                             report(true)
                             Log.d("SupabaseManager", "Профиль ${child.id}: save_profile_state success, version=$newVersion")
                         } else if (resp != null && !resp.success) {
-                            if (resp.currentVersion == 0L && resp.actualState == null) {
-                                // Строки в базе нет — выполняем первичный upsert/insert
-                                Log.d("SupabaseManager", "Профиль ${child.id}: строка не найдена в БД (currentVersion=0), выполняем первичный upsert")
+                            if (resp.currentVersion == 0L || resp.actualState.isNullOrBlank()) {
+                                Log.d("SupabaseManager", "Профиль ${child.id}: save_profile_state вернул success=false (version=0 или пустой state), выполняем прямой fallback upsert")
+                                val nextVersion = currentChildToPush.stateVersion + 1
                                 supabase.from("family_profiles").upsert(
                                     FamilyProfileRow(
                                         user_id = child.id,
@@ -452,23 +463,24 @@ internal object ProfileSync {
                                         parentEmail = updatedChild.parentEmail.ifBlank { null },
                                         authUserId = authId.ifBlank { null },
                                         status = updatedChild.status.ifBlank { "active" },
-                                        stateVersion = updatedChild.stateVersion
+                                        stateVersion = nextVersion
                                     )
                                 )
-                                runCatching {
-                                    supabase.from("family_profiles")
-                                        .select(columns = Columns.list("updated_at")) {
-                                            filter { eq("user_id", child.id) }
-                                        }
-                                        .decodeList<FamilyProfileRowTs>()
-                                        .firstOrNull()?.updatedAt
-                                }.getOrNull()?.let {
-                                    SyncStatus.setCloudVersion(child.id, it)
+                                AppSharedState.write {
+                                    AppSharedState.children[child.id]?.let { c ->
+                                        AppSharedState.putChild(
+                                            c.copy(
+                                                stateVersion = nextVersion,
+                                                stateUpdatedAt = System.currentTimeMillis()
+                                            )
+                                        )
+                                    }
                                 }
-                                success = true
+                                AppStateStorage.saveLocalOnly(context)
                                 SyncStatus.markClean(child.id)
+                                success = true
                                 report(true)
-                                Log.d("SupabaseManager", "Профиль ${child.id} успешно создан через upsert")
+                                Log.d("SupabaseManager", "Профиль ${child.id} успешно сохранен через fallback upsert (version=$nextVersion)")
                                 break
                             } else {
                                 // Реальный конфликт версий (resp.currentVersion > 0)

@@ -1146,7 +1146,7 @@ class MainViewModelTest {
     // ---------- Жетоны честности и подарки родителю ----------
 
     @Test
-    fun `submitHonestAdmission grants token and 15 XP with level-up invariant`() {
+    fun `submitHonestAdmission grants 15 XP with level-up invariant without adding token on submit`() {
         repository.children["user_1"] = createChild().copy(
             balance = 100,
             xp = 100,
@@ -1157,7 +1157,7 @@ class MainViewModelTest {
         viewModel.submitHonestAdmission("user_1", "Я разбил вазу")
 
         val updated = repository.children["user_1"]!!
-        assertEquals(1, updated.honestyTokens)
+        assertEquals(0, updated.honestyTokens)
         assertEquals(QuestStatus.PENDING, updated.honestAdmissionStatus)
         // xp 100 + 15 = 115 ≥ 109 → level 2, остаток 6, coinBonus 56 (40+2*8).
         assertEquals(2, updated.level)
@@ -1171,47 +1171,62 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `submitHonestAdmission without level-up keeps balance and grants 15 XP`() {
+    fun `adminApproveHonestAdmission grants 1 token and 3 tokens convert to 1 shield`() {
         repository.children["user_1"] = createChild().copy(
-            balance = 100,
-            xp = 0,
-            level = 1
+            honestyTokens = 2,
+            honestyShields = 0,
+            honestAdmissionStatus = QuestStatus.PENDING
         )
 
-        viewModel.submitHonestAdmission("user_1", "Признание")
+        viewModel.adminApproveHonestAdmission("user_1")
 
         val updated = repository.children["user_1"]!!
-        assertEquals(1, updated.honestyTokens)
-        assertEquals(15L, updated.xp)
-        assertEquals(1, updated.level)
-        assertEquals(100, updated.balance) // без level-up баланс не меняется
-        assertFalse(updated.historyItems.any { it.type == HistoryType.LEVEL_UP })
+        assertEquals(QuestStatus.APPROVED, updated.honestAdmissionStatus)
+        assertEquals(0, updated.honestyTokens)
+        assertEquals(1, updated.honestyShields)
+    }
+
+    @Test
+    fun `applyFine with honestyShields cancels fine, preserves streak, and decrements shield`() {
+        repository.children["user_1"] = createChild().copy(
+            balance = 100,
+            streakDays = 5,
+            honestyShields = 1
+        )
+
+        viewModel.applyFine("user_1", amount = 50, reason = "Баловство")
+
+        val updated = repository.children["user_1"]!!
+        assertEquals(0, updated.honestyShields)
+        assertEquals(100, updated.balance) // 0 penalty
+        assertEquals(5, updated.streakDays) // streak preserved
+        assertTrue(updated.historyItems.any { it.title.contains("Щит честности") })
     }
 
     @Test
     fun `sendParentGift deducts coins adds pending gift and keeps invariant`() {
         repository.children["user_1"] = createChild().copy(balance = 100)
 
-        val ok = viewModel.sendParentGift("user_1", "HUGS")
+        val ok = viewModel.sendParentGift("user_1", "MOVIE_NIGHT")
 
         assertTrue(ok)
         val updated = repository.children["user_1"]!!
-        assertEquals(50, updated.balance) // 100 - 50 (HUGS)
+        assertEquals(50, updated.balance) // 100 - 50 (MOVIE_NIGHT)
         assertEquals(1, updated.pendingParentGifts.size)
-        assertEquals("HUGS", updated.pendingParentGifts[0].giftTypeId)
+        assertEquals("MOVIE_NIGHT", updated.pendingParentGifts[0].giftTypeId)
         val entry = updated.historyItems.first { it.type == HistoryType.PARENT_GIFT }
         assertEquals(-50, entry.amountValue)
         // Инвариант: дельта баланса (-50) = сумма записей истории.
         val historySum = updated.historyItems.sumOf { it.amountValue ?: 0 }
         assertEquals(-50, historySum)
-        assertEquals("HUGS", viewModel.parentGiftEvent.value)
+        assertEquals("MOVIE_NIGHT", viewModel.parentGiftEvent.value)
     }
 
     @Test
     fun `sendParentGift rejected when balance is insufficient`() {
         repository.children["user_1"] = createChild().copy(balance = 30)
 
-        val ok = viewModel.sendParentGift("user_1", "MOVIE_NIGHT") // 120 ₽
+        val ok = viewModel.sendParentGift("user_1", "FAMILY_DESSERT") // 80 ₽
 
         assertFalse(ok)
         val updated = repository.children["user_1"]!!
@@ -1255,6 +1270,68 @@ class MainViewModelTest {
             historyItems = listOf(moneyEntry(30), moneyEntry(-20), moneyEntry(40))
         )
         assertEquals(150, child.derivedBalance)
+    }
+
+    @Test
+    fun `resetBalance sets derivedBalance to 0 with single compensating entry`() {
+        repository.children["user_1"] = createChild().copy(
+            balance = 150,
+            balanceBase = 100,
+            historyItems = listOf(moneyEntry(30), moneyEntry(20))
+        )
+        val initialHistoryCount = repository.children["user_1"]!!.historyItems.size
+
+        viewModel.resetBalance("user_1")
+
+        val updated = repository.children["user_1"]!!
+        assertEquals(0, updated.derivedBalance)
+        assertEquals(0, updated.balance)
+        assertEquals(initialHistoryCount + 1, updated.historyItems.size)
+        val lastEntry = updated.historyItems.first()
+        assertEquals(-150, lastEntry.amountValue)
+        assertEquals("-150 ₽", lastEntry.amount)
+    }
+
+    @Test
+    fun `achievements with questId track specific custom quest progress independently`() {
+        val quest1 = CustomQuest(id = "q1", title = "Квест 1", reward = 30, frequency = QuestFrequency.DAILY)
+        val quest2 = CustomQuest(id = "q2", title = "Квест 2", reward = 40, frequency = QuestFrequency.DAILY)
+        val ach1 = AchievementConfig(id = "ach1", title = "Ачивка 1", description = "d1", targetCount = 1, reward = 50, branch = AchievementBranch.WARDROBE, questId = "q1")
+        val ach2 = AchievementConfig(id = "ach2", title = "Ачивка 2", description = "d2", targetCount = 1, reward = 60, branch = AchievementBranch.WARDROBE, questId = "q2")
+
+        repository.children["user_1"] = createChild().copy(
+            customQuests = listOf(quest1, quest2),
+            achievements = listOf(ach1, ach2)
+        )
+
+        // Подтверждаем и забираем награду за Квест 1 -> completionCount = 1
+        val updatedQ1 = quest1.copy(status = QuestStatus.READY_TO_CLAIM)
+        repository.children["user_1"] = repository.children["user_1"]!!.copy(
+            customQuests = listOf(updatedQ1, quest2)
+        )
+        viewModel.claimCustomQuestReward("user_1", "q1")
+
+        val childAfterQ1 = repository.children["user_1"]!!
+        val q1After = childAfterQ1.customQuests.first { it.id == "q1" }
+        val q2After = childAfterQ1.customQuests.first { it.id == "q2" }
+        assertEquals(1, q1After.completionCount)
+        assertEquals(0, q2After.completionCount)
+
+        // Проверяем список ачивок через getAchievements
+        val items = getAchievements(childAfterQ1)
+        val item1 = items.first { it.id == "ach1" }
+        val item2 = items.first { it.id == "ach2" }
+
+        assertTrue(item1.isReadyToClaim)
+        assertFalse(item2.isReadyToClaim)
+        assertFalse(item1.isLocked)
+        assertFalse(item2.isLocked)
+
+        // Забираем награду за Ачивку 1
+        viewModel.claimAchievementReward("user_1", "ach1")
+        val childFinal = repository.children["user_1"]!!
+        assertTrue(childFinal.achievements.first { it.id == "ach1" }.isClaimed)
+        assertFalse(childFinal.achievements.first { it.id == "ach2" }.isClaimed)
     }
 
     @Test

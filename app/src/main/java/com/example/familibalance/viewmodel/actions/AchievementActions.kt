@@ -63,7 +63,15 @@ fun MainViewModel.checkInStreak(userId: String) {
 
 fun MainViewModel.resetStreak(userId: String) {
     val profile = familyRepository.getChild(userId) ?: return
-    updateChildProfile(profile.copy(streakDays = 0, lastStreakDate = ""))
+    updateChildProfile(
+        profile.copy(
+            streakDays = 0,
+            lastStreakDate = "",
+            perfectDaysStreak = 0,
+            lastPerfectDayDate = null,
+            streakBonusMessage = ""
+        )
+    )
 }
 
 fun MainViewModel.clearHistory(userId: String) {
@@ -78,31 +86,31 @@ fun MainViewModel.resetAchievements(userId: String) {
     val profile = familyRepository.getChild(userId) ?: return
     updateChildProfile(
         profile.copy(
-            boughtMinutesToday = 0,
-            dreamTitle = "",
-            dreamTarget = 0,
-            dreamSetDate = "",
+            level = 1,
+            xp = 0L,
             fivesCount = 0,
             wardrobeCount = 0,
             roomCount = 0,
+            customQuests = profile.customQuests.map { it.copy(completionCount = 0) },
             achievements = profile.achievements.map { it.copy(isClaimed = false) }
         )
     )
 }
 
-fun MainViewModel.addAchievement(userId: String, title: String, description: String, targetCount: Int, reward: Int, branch: AchievementBranch) {
+fun MainViewModel.addAchievement(userId: String, title: String, description: String, targetCount: Int, reward: Int, branch: AchievementBranch, questId: String? = null) {
     val profile = familyRepository.getChild(userId) ?: return
     val newAchievement = AchievementConfig(
         title = title,
         description = description,
         targetCount = targetCount,
         reward = reward,
-        branch = branch
+        branch = branch,
+        questId = questId
     )
     updateChildProfile(profile.copy(achievements = profile.achievements + newAchievement))
 }
 
-fun MainViewModel.updateAchievement(userId: String, achievementId: String, title: String, description: String, targetCount: Int, reward: Int, branch: AchievementBranch) {
+fun MainViewModel.updateAchievement(userId: String, achievementId: String, title: String, description: String, targetCount: Int, reward: Int, branch: AchievementBranch, questId: String? = null) {
     val profile = familyRepository.getChild(userId) ?: return
     val updatedAchievements = profile.achievements.map { ach ->
         if (ach.id == achievementId) {
@@ -111,7 +119,8 @@ fun MainViewModel.updateAchievement(userId: String, achievementId: String, title
                 description = description,
                 targetCount = targetCount,
                 reward = reward,
-                branch = branch
+                branch = branch,
+                questId = questId
             )
         } else ach
     }
@@ -312,10 +321,14 @@ fun MainViewModel.claimAchievementReward(userId: String, achievementId: String) 
     val profile = familyRepository.getChild(userId) ?: return
     val target = profile.achievements.firstOrNull { it.id == achievementId } ?: return
     // Защита от прямого вызова в обход UI: награда только при достигнутом targetCount.
-    val progress = when (target.branch) {
-        AchievementBranch.DIARY -> profile.fivesCount
-        AchievementBranch.WARDROBE -> profile.wardrobeCount
-        AchievementBranch.ROOM -> profile.roomCount
+    val progress = if (target.questId != null) {
+        profile.customQuests.firstOrNull { it.id == target.questId }?.completionCount ?: 0
+    } else {
+        when (target.branch) {
+            AchievementBranch.DIARY -> profile.fivesCount
+            AchievementBranch.WARDROBE -> profile.wardrobeCount
+            AchievementBranch.ROOM -> profile.roomCount
+        }
     }
     if (progress < target.targetCount) return
     if (!target.isClaimed && !isAchievementLocked(profile, target)) {
@@ -426,7 +439,9 @@ fun MainViewModel.resetHonestAdmission(userId: String) {
         profile.copy(
             honestAdmissionStatus = QuestStatus.AVAILABLE,
             honestAdmissionText = "",
-            lastHonestAdmissionDate = ""
+            lastHonestAdmissionDate = "",
+            honestyTokens = 0,
+            honestyShields = 0
         )
     )
 }
@@ -436,40 +451,36 @@ fun MainViewModel.resetTheme(userId: String) {
     updateChildProfile(
         profile.copy(
             selectedThemeId = "COSMIC_BLUE",
-            unlockedThemes = DefaultUnlockedThemeIds
-        )
-    )
-}
-
-fun MainViewModel.resetStreakAndTime(userId: String) {
-    val profile = familyRepository.getChild(userId) ?: return
-    updateChildProfile(
-        profile.copy(
-            streakDays = 0,
-            lastStreakDate = "",
-            streakBonusMessage = "",
-            boughtMinutesToday = 0
+            selectedFrameId = "NONE",
+            unlockedThemes = DefaultUnlockedThemeIds,
+            unlockedAvatars = DefaultUnlockedAvatarIds,
+            unlockedFrames = DefaultUnlockedFrameIds
         )
     )
 }
 
 fun MainViewModel.resetBalance(userId: String) {
     val profile = familyRepository.getChild(userId) ?: return
-    // Derived-баланс: обнуление без записи в истории сломало бы инвариант
-    // «дельта = Σ amountValue» — добавляем компенсирующую запись.
+    val currentBalance = profile.derivedBalance
+    if (currentBalance == 0) {
+        updateChildProfile(profile.copy(cashoutRequests = emptyList()))
+        return
+    }
+    val amountStr = if (currentBalance > 0) "-$currentBalance ₽" else "+${-currentBalance} ₽"
     updateChildProfile(
         profile.copy(
             balance = 0,
+            cashoutRequests = emptyList(),
             historyItems = listOf(
                 HistoryData(
                     title = "Сброс баланса",
                     time = getCurrentTimeString(),
                     date = getCurrentDateString(),
-                    amount = "-${profile.balance} ₽",
-                    isIncome = false,
+                    amount = amountStr,
+                    isIncome = currentBalance < 0,
                     category = "Штрафы",
                     type = HistoryType.ADMIN_WITHDRAW,
-                    amountValue = -profile.balance,
+                    amountValue = -currentBalance,
                     arg = "Сброс баланса"
                 )
             ) + profile.historyItems
@@ -501,6 +512,7 @@ fun MainViewModel.resetAllChildData(userId: String) {
             unlockedFrames = DefaultUnlockedFrameIds,
             selectedFrameId = "NONE",
             honestyTokens = 0,
+            honestyShields = 0,
             pendingParentGifts = emptyList(),
             isWardrobeDeleted = false,
             isRoomDeleted = false,

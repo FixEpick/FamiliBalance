@@ -63,6 +63,7 @@ private fun ResetsContent(
         ResetKind.HISTORY to stringResource(R.string.admin_set_reset_history_label),
         ResetKind.BALANCE to stringResource(R.string.admin_set_reset_balance_label),
         ResetKind.STREAK to stringResource(R.string.admin_set_reset_streak_label),
+        ResetKind.SCREEN_TIME to stringResource(R.string.admin_set_reset_screentime_label),
         ResetKind.DREAM to stringResource(R.string.admin_set_reset_dream_label),
         ResetKind.THEME to stringResource(R.string.admin_set_reset_theme_label)
     )

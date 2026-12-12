@@ -134,6 +134,8 @@ fun TasksScreen(
             questName = target.displayName,
             rewardText = target.rewardText,
             photoRequired = target.requiresPhoto,
+            initialPhotoUrl = target.initialPhotoUrl,
+            initialComment = target.initialComment,
             onSendClick = { comment, photoUri ->
                 val photoUrlStr = photoUri?.toString()
                 when (target.key) {
@@ -445,7 +447,9 @@ internal data class QuestDeliveryTarget(
     val rewardText: String,
     val key: String,
     /** true — фото обязательно; false — квест отправляется на проверку без фото. */
-    val requiresPhoto: Boolean = true
+    val requiresPhoto: Boolean = true,
+    val initialPhotoUrl: String? = null,
+    val initialComment: String = ""
 )
 
 /**
@@ -462,15 +466,24 @@ internal fun rememberQuestDeliveryTarget(
 ): QuestDeliveryTarget? {
     if (key == null) return null
     return when {
-        key == "closet" -> QuestDeliveryTarget(systemTitle(child.wardrobeTitle), "+${child.wardrobeReward} ${rewardCurrencySymbol()}", key, child.wardrobeRequiresPhoto)
-        key == "room" -> QuestDeliveryTarget(systemTitle(child.roomTitle), "+${child.roomReward} ${rewardCurrencySymbol()}", key, child.roomRequiresPhoto)
-        key == "diary" -> QuestDeliveryTarget(systemTitle(child.diaryTitle), currencyString(R.string.tasks_diary_reward), key, child.diaryRequiresPhoto)
+        key == "closet" -> QuestDeliveryTarget(
+            systemTitle(child.wardrobeTitle), "+${child.wardrobeReward} ${rewardCurrencySymbol()}", key, child.wardrobeRequiresPhoto,
+            initialPhotoUrl = child.closetPhotoUrl, initialComment = child.closetComment
+        )
+        key == "room" -> QuestDeliveryTarget(
+            systemTitle(child.roomTitle), "+${child.roomReward} ${rewardCurrencySymbol()}", key, child.roomRequiresPhoto,
+            initialPhotoUrl = child.roomPhotoUrl, initialComment = child.roomComment
+        )
+        key == "diary" -> QuestDeliveryTarget(
+            systemTitle(child.diaryTitle), currencyString(R.string.tasks_diary_reward), key, child.diaryRequiresPhoto,
+            initialPhotoUrl = child.diaryPhotoUrl, initialComment = child.diaryComment
+        )
         key.startsWith("bonus:") -> child.bonusQuests
             .firstOrNull { "bonus:${it.id}" == key }
-            ?.let { QuestDeliveryTarget(it.title, "+${it.reward} ${rewardCurrencySymbol()}", key, it.requiresPhoto) }
+            ?.let { QuestDeliveryTarget(it.title, "+${it.reward} ${rewardCurrencySymbol()}", key, it.requiresPhoto, initialPhotoUrl = it.photoUrl, initialComment = it.comment) }
         key.startsWith("custom:") -> child.customQuests
             .firstOrNull { "custom:${it.id}" == key }
-            ?.let { QuestDeliveryTarget(it.title, "+${it.reward} ${rewardCurrencySymbol()}", key, it.requiresPhoto) }
+            ?.let { QuestDeliveryTarget(it.title, "+${it.reward} ${rewardCurrencySymbol()}", key, it.requiresPhoto, initialPhotoUrl = it.photoUrl, initialComment = it.description) }
         else -> null
     }
 }

@@ -51,7 +51,9 @@ data class CustomQuest(
     val submittedDate: String = "",
     val comment: String = "",
     /** true — ребёнок обязан приложить фото; false — достаточно отправить на проверку. */
-    val requiresPhoto: Boolean = true
+    val requiresPhoto: Boolean = true,
+    /** Количество выполнений квеста за всё время (для прогресса достижений). */
+    val completionCount: Int = 0
 )
 
 @Serializable

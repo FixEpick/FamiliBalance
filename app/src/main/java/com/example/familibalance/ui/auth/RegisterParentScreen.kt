@@ -320,37 +320,39 @@ fun PlayerRegisterForm(
 
     Spacer(modifier = Modifier.height(16.dp))
 
-    // Никнейм и ПИН в ряд
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedTextField(
-            value = state.nickname,
-            onValueChange = viewModel::onNicknameChange,
-            label = { Text(stringResource(R.string.reg_nickname)) },
-            singleLine = true,
-            colors = cyberFieldColors(),
-            modifier = Modifier.weight(1f)
-        )
-        OutlinedSecureTextField(
-            state = pinFieldState,
-            label = { Text(stringResource(R.string.reg_pin)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-            inputTransformation = InputTransformation.byValue { _, proposed ->
-                proposed.filter { it.isDigit() }.take(4)
-            },
-            textObfuscationMode = if (pinVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
-            colors = cyberFieldColors(),
-            trailingIcon = {
-                IconButton(onClick = { pinVisible = !pinVisible }) {
-                    GameIcon(
-                        icon = if (pinVisible) GameIconType.EyeOff else GameIconType.Eye,
-                        tint = CyberTextSecondary,
-                        size = 20.dp
-                    )
-                }
-            },
-            modifier = Modifier.weight(1f)
-        )
-    }
+    // Никнейм на отдельной полной строке
+    OutlinedTextField(
+        value = state.nickname,
+        onValueChange = viewModel::onNicknameChange,
+        label = { Text(stringResource(R.string.reg_nickname)) },
+        singleLine = true,
+        colors = cyberFieldColors(),
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    Spacer(modifier = Modifier.height(12.dp))
+
+    // ПИН-код на отдельной полной строке
+    OutlinedSecureTextField(
+        state = pinFieldState,
+        label = { Text(stringResource(R.string.reg_pin)) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        inputTransformation = InputTransformation.byValue { _, proposed ->
+            proposed.filter { it.isDigit() }.take(4)
+        },
+        textObfuscationMode = if (pinVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+        colors = cyberFieldColors(),
+        trailingIcon = {
+            IconButton(onClick = { pinVisible = !pinVisible }) {
+                GameIcon(
+                    icon = if (pinVisible) GameIconType.EyeOff else GameIconType.Eye,
+                    tint = CyberTextSecondary,
+                    size = 20.dp
+                )
+            }
+        },
+        modifier = Modifier.fillMaxWidth()
+    )
     Text(
         text = stringResource(R.string.reg_pin_hint),
         color = CyberTextSecondary,
@@ -673,8 +675,10 @@ fun PendingRequestScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        GameIcon(icon = GameIconType.Hourglass, tint = CyberLime, size = 64.dp)
-        Spacer(modifier = Modifier.height(20.dp))
+        CloudAvatar(avatarId = child.avatar, size = 64.dp)
+        Spacer(modifier = Modifier.height(16.dp))
+        GameIcon(icon = GameIconType.Hourglass, tint = CyberLime, size = 40.dp)
+        Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = stringResource(R.string.pending_title),
             color = CyberLime,
@@ -685,7 +689,7 @@ fun PendingRequestScreen(
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = stringResource(R.string.pending_waiting, child.avatar, childDisplayName(child)),
+            text = stringResource(R.string.pending_waiting_name, child.name),
             color = CyberTextPrimary,
             fontSize = 15.sp,
             textAlign = TextAlign.Center

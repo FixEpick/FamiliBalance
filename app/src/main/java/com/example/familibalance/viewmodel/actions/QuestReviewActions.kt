@@ -269,24 +269,32 @@ fun MainViewModel.adminRejectCustomQuest(userId: String, questId: String, reason
 fun MainViewModel.adminApproveHonestAdmission(userId: String) {
     if (!tryStartProcessingAction()) return
     try {
-    val profile = familyRepository.getChild(userId) ?: return
-    updateChildProfile(
-        profile.copy(
-            honestAdmissionStatus = QuestStatus.APPROVED,
-            historyItems = listOf(
-                HistoryData(
-                    title = "Честное признание одобрено",
-                    time = getCurrentTimeString(),
-                    date = getCurrentDateString(),
-                    amount = "Скидка 50%",
-                    isIncome = true,
-                    category = "Достижения",
-                    type = HistoryType.HONEST_APPROVED,
-                    amountValue = null
-                )
-            ) + profile.historyItems
+        val profile = familyRepository.getChild(userId) ?: return
+        val rawTokens = profile.honestyTokens + 1
+        val addedShields = rawTokens / 3
+        val newTokens = rawTokens % 3
+        val newShields = profile.honestyShields + addedShields
+
+        val shieldNotice = if (addedShields > 0) " (+1 🛡 Щит честности!)" else ""
+        updateChildProfile(
+            profile.copy(
+                honestAdmissionStatus = QuestStatus.APPROVED,
+                honestyTokens = newTokens,
+                honestyShields = newShields,
+                historyItems = listOf(
+                    HistoryData(
+                        title = "Честное признание одобрено$shieldNotice",
+                        time = getCurrentTimeString(),
+                        date = getCurrentDateString(),
+                        amount = "Скидка 50%",
+                        isIncome = true,
+                        category = "Достижения",
+                        type = HistoryType.HONEST_APPROVED,
+                        amountValue = null
+                    )
+                ) + profile.historyItems
+            )
         )
-    )
     } finally {
         endProcessingAction()
     }

@@ -11,6 +11,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -240,7 +244,19 @@ fun MainChildScreen(
         activeCoinFlights = activeCoinFlights + flight
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                detectTapGestures {
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                }
+            }
+    ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -501,12 +517,13 @@ fun MainChildScreen(
             // На кулдауне и после применения скидки кнопка не занимает место —
             // показываем её только когда функция доступна, есть что забрать
             // или уже заработаны жетоны честности (счётчик виден всегда).
-            if (honestCooldownDaysLeft <= 0 || honestAdmissionStatus == QuestStatus.READY_TO_CLAIM || child.honestyTokens > 0) {
+            if (honestCooldownDaysLeft <= 0 || honestAdmissionStatus == QuestStatus.READY_TO_CLAIM || child.honestyTokens > 0 || child.honestyShields > 0) {
                 item {
                     HonestCatEntry(
                         status = honestAdmissionStatus,
                         cooldownDaysLeft = honestCooldownDaysLeft,
                         honestyTokens = child.honestyTokens,
+                        honestyShields = child.honestyShields,
                         onOpen = { showHonestCatScreen = true }
                     )
                 }

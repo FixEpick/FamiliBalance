@@ -9,6 +9,10 @@ import com.example.familibalance.MainViewModel
 import com.example.familibalance.data.PinHasher
 import com.example.familibalance.data.SecurePrefs
 import com.example.familibalance.data.auth.AuthRepository
+import com.example.familibalance.data.repository.SyncStatus
+import com.example.familibalance.data.storage.AppStateStorage
+import com.example.familibalance.data.supabase.FamilyProfileRow
+import com.example.familibalance.data.model.ChildProfileDto
 import com.example.familibalance.data.model.ChildProfileState
 import com.example.familibalance.data.storage.AppSharedState
 import com.example.familibalance.data.supabase.ProfileSync
@@ -99,9 +103,14 @@ fun MainViewModel.createChildProfile(
             parentEmail = email,
             status = status
         )
-        // updateChildProfile кладёт профиль в AppSharedState и пушит в Supabase
-        updateChildProfile(profile)
-        selectChild(childId)
+        if (status == "pending") {
+            AppSharedState.putChild(profile)
+            AppStateStorage.saveLocalOnly(getApplication())
+            selectChild(childId)
+        } else {
+            updateChildProfile(profile)
+            selectChild(childId)
+        }
 
         // Для pending-заявки (анонимная сессия ребёнка) регистрируем строку
         // в family_profiles через RPC register_child_profile: прямой upsert
@@ -109,7 +118,17 @@ fun MainViewModel.createChildProfile(
         // cloudOk=false -> UI покажет ошибку и кнопку «Повторить отправку».
         val cloudOk = if (status == "pending") {
             val fresh = AppSharedState.children[childId] ?: profile
-            ProfileSync.registerPendingProfile(fresh)
+            val registered = ProfileSync.registerPendingProfile(fresh)
+            if (registered) {
+                SyncStatus.markClean(childId)
+                AppSharedState.write {
+                    AppSharedState.children[childId]?.let { c ->
+                        AppSharedState.putChild(c.copy(stateVersion = maxOf(1L, c.stateVersion)))
+                    }
+                }
+                AppStateStorage.saveLocalOnly(getApplication())
+            }
+            registered
         } else {
             true
         }
@@ -142,8 +161,50 @@ fun MainViewModel.retryPendingRegistration(
 ) {
     viewModelScope.launch {
         val fresh = AppSharedState.children[child.id] ?: child
-        onResult(ProfileSync.registerPendingProfile(fresh))
+        val registered = ProfileSync.registerPendingProfile(fresh)
+        if (registered) {
+            SyncStatus.markClean(child.id)
+            AppSharedState.write {
+                AppSharedState.children[child.id]?.let { c ->
+                    AppSharedState.putChild(c.copy(stateVersion = maxOf(1L, c.stateVersion)))
+                }
+            }
+            AppStateStorage.saveLocalOnly(getApplication())
+        }
+        onResult(registered)
     }
+}
+
+fun MainViewModel.forceActivateChildProfile(childId: String, row: FamilyProfileRow) {
+    AppSharedState.write {
+        val fresh = AppSharedState.children[childId] ?: ChildProfileState(id = childId, name = "Игрок", avatar = "🧒")
+        val parsed = runCatching {
+            val dto = AppStateStorage.jsonFormat.decodeFromString<ChildProfileDto>(row.state_json)
+            ChildProfileState.fromDto(dto).copy(
+                status = "active",
+                parentUserId = row.parentUserId ?: fresh.parentUserId,
+                authUserId = row.authUserId ?: fresh.authUserId,
+                stateVersion = maxOf(row.stateVersion, dto.stateVersion)
+            )
+        }.getOrElse {
+            fresh.copy(
+                status = "active",
+                parentUserId = row.parentUserId ?: fresh.parentUserId,
+                authUserId = row.authUserId ?: fresh.authUserId,
+                stateVersion = row.stateVersion
+            )
+        }
+        AppSharedState.putChild(parsed)
+    }
+    SyncStatus.markClean(childId)
+    AppStateStorage.saveLocalOnly(getApplication())
+    getApplication<Application>()
+        .let { SecurePrefs.get(it, "app_prefs") }
+        .edit {
+            putBoolean("is_logged_in", true)
+            putString("logged_in_child_id", childId)
+            putBoolean("is_admin_logged_in", false)
+        }
 }
 
 /**

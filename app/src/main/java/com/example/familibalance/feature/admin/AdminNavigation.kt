@@ -39,7 +39,8 @@ fun AdminTopBar(
     visibleChildren: List<ChildProfileState>,
     selectedChildId: String,
     onSelectChild: (String) -> Unit,
-    onEnterChildMode: () -> Unit = {}
+    onEnterChildMode: () -> Unit = {},
+    showEnterChildButton: Boolean = true
 ) {
     val parentPanelDesc = stringResource(R.string.a11y_parent_panel)
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -133,7 +134,7 @@ fun AdminTopBar(
 
         // Вход под выбранным ребёнком без PIN — родитель остаётся
         // в сессии и может вернуться в админку одной кнопкой.
-        if (visibleChildren.isNotEmpty()) {
+        if (visibleChildren.isNotEmpty() && showEnterChildButton) {
             OutlinedButton(
                 onClick = onEnterChildMode,
                 border = BorderStroke(1.dp, AccentColor.copy(alpha = 0.6f)),

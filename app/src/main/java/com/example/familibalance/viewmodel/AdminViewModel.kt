@@ -3,7 +3,11 @@ package com.example.familibalance.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.familibalance.data.model.ChildProfileDto
+import com.example.familibalance.data.model.ChildProfileState
+import com.example.familibalance.data.repository.SyncStatus
 import com.example.familibalance.data.storage.AppSharedState
+import com.example.familibalance.data.storage.AppStateStorage
 import com.example.familibalance.data.supabase.FamilyProfileRow
 import com.example.familibalance.MainViewModel
 import com.example.familibalance.R
@@ -26,7 +30,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -93,26 +99,77 @@ class AdminViewModel(
                 _events.emit(AdminEvent.ShowMessage(UiText.Res(R.string.admin_err_no_session)))
                 return@launch
             }
-            val updateResult = runCatching {
-                supabase.postgrest.rpc(
+            val success = runCatching {
+                val result = supabase.postgrest.rpc(
                     "approve_child_profile",
                     buildJsonObject {
                         put("p_target_user_id", JsonPrimitive(id))
                     }
                 )
+                val raw = result.data.trim().removeSurrounding("\"").lowercase()
+                if (raw == "true" || raw == "1") return@runCatching true
+                if (raw == "false" || raw == "0" || raw.isBlank() || raw == "null") return@runCatching false
+
+                val element = runCatching { Json.parseToJsonElement(result.data) }.getOrNull()
+                when (element) {
+                    is JsonPrimitive -> element.booleanOrNull == true || element.contentOrNull?.lowercase() == "true"
+                    is JsonObject -> element["success"]?.jsonPrimitive?.booleanOrNull == true
+                        || element["success"]?.jsonPrimitive?.contentOrNull?.lowercase() == "true"
+                    else -> false
+                }
+            }.getOrElse { e ->
+                Log.e("AdminViewModel", "approveRequest failed", e)
+                false
             }
-            if (updateResult.isFailure) {
-                Log.e("AdminViewModel", "approveRequest failed", updateResult.exceptionOrNull())
+
+            if (!success) {
+                Log.e("AdminViewModel", "approve_child_profile returned false or failed for $id")
                 _events.emit(AdminEvent.ShowMessage(UiText.Res(R.string.admin_err_approve)))
                 return@launch
             }
-            // Если профиль уже есть локально — сразу помечаем активным и привязываем
-            AppSharedState.children[id]?.let { child ->
-                mainViewModel.updateChildProfile(
-                    child.copy(parentUserId = me.id, status = "active")
-                )
+
+            // Загружаем актуальный row из family_profiles или берем из памяти,
+            // сразу помечаем активным и clean ДО вызова refreshFromCloud,
+            // чтобы фоновый push ни в коем случае не отправил обратно pending.
+            val row = runCatching {
+                supabase.from("family_profiles")
+                    .select { filter { eq("user_id", id) } }
+                    .decodeList<FamilyProfileRow>()
+                    .firstOrNull()
+            }.getOrNull()
+
+            val targetRequest = _pendingRequests.value.firstOrNull { it.id == id }
+            AppSharedState.write {
+                val fresh = AppSharedState.children[id]
+                val parsed = if (row?.state_json != null) {
+                    runCatching {
+                        val dto = AppStateStorage.jsonFormat.decodeFromString<ChildProfileDto>(row.state_json)
+                        ChildProfileState.fromDto(dto).copy(
+                            status = "active",
+                            parentUserId = me.id,
+                            stateVersion = maxOf(row.stateVersion, dto.stateVersion) + 1
+                        )
+                    }.getOrElse {
+                        (fresh ?: ChildProfileState(id = id, name = targetRequest?.name ?: "Игрок", avatar = targetRequest?.avatar ?: "🧒")).copy(
+                            status = "active",
+                            parentUserId = me.id
+                        )
+                    }
+                } else {
+                    (fresh ?: ChildProfileState(id = id, name = targetRequest?.name ?: "Игрок", avatar = targetRequest?.avatar ?: "🧒")).copy(
+                        status = "active",
+                        parentUserId = me.id
+                    )
+                }
+                AppSharedState.putChild(parsed)
             }
+            SyncStatus.markClean(id)
+            AppStateStorage.saveLocalOnly(mainViewModel.getApplication())
+
+            // Удаляем из списка заявок все дубли с тем же user_id
             _pendingRequests.update { list -> list.filterNot { it.id == id } }
+            // Обновляем список детей из облака
+            SupabaseManager.refreshFromCloud(mainViewModel.getApplication())
             _events.emit(AdminEvent.ShowMessage(UiText.Res(R.string.admin_req_approved)))
         }
     }
@@ -133,9 +190,17 @@ class AdminViewModel(
                 Log.e("AdminViewModel", "loadPendingRequests failed", e)
                 return
             }
+
+            val activeChildIds = AppSharedState.children.values
+                .filter { it.status == "active" && !it.isSandbox }
+                .map { it.id }
+                .toSet()
+
             _pendingRequests.value = rows
-                .filter {
-                    it.status == "pending" && it.parentEmail.equals(myEmail, ignoreCase = true)
+                .filter { row ->
+                    val isPending = row.status.orEmpty().equals("pending", ignoreCase = true)
+                    val notYetActive = !activeChildIds.contains(row.user_id)
+                    isPending && notYetActive && row.parentEmail.equals(myEmail, ignoreCase = true)
                 }
                 .map { row ->
                     PendingRequestUi(

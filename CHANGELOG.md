@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.4.9] — 2026-12-10
+
+### 🚀 Sync, Honest Shields & Admin Rework
+- **Versioned state synchronization** via `state_version` and atomic RPCs avoiding clock drift and race conditions.
+- **🛡 Honesty Shields** — every 3 approved confessions convert into 1 Shield protecting against the next fine and preserving streaks.
+- **Coupons & keyboard** — family coupons grid (2×3), comment auto-scroll above keyboard and numeric keypad for cashout.
+- **Admin & resets** — child login button restricted to verification tab, drop-down quick fines and quest selectors in achievement editor, reset section expanded to 10 granular items.
+
 ## [2.4.8] — 2026-12-09
 
 ### 🐛 Child Registration & Sync Resilience

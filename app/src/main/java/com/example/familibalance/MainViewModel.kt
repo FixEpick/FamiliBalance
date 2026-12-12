@@ -404,7 +404,6 @@ class MainViewModel(
                 honestAdmissionStatus = QuestStatus.PENDING,
                 honestAdmissionText = text.trim(),
                 lastHonestAdmissionDate = today.toString(),
-                honestyTokens = child.honestyTokens + 1,
                 xp = levelUp.newXp,
                 level = levelUp.newLevel,
                 balance = balance,

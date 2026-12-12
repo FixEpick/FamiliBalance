@@ -125,16 +125,21 @@ fun MainViewModel.claimCustomQuestReward(userId: String, questId: String) {
         val finalStatus = postClaimStatus(target.frequency, target.submittedDate)
         val updatedQuests = profile.customQuests.map { quest ->
             if (quest.id == questId) {
+                val nextCount = quest.completionCount + 1
                 if (finalStatus == QuestStatus.AVAILABLE) {
                     quest.copy(
                         status = QuestStatus.AVAILABLE,
                         photoUrl = null,
                         rejectReason = null,
                         comment = "",
-                        submittedDate = ""
+                        submittedDate = "",
+                        completionCount = nextCount
                     )
                 } else {
-                    quest.copy(status = QuestStatus.CLAIMED)
+                    quest.copy(
+                        status = QuestStatus.CLAIMED,
+                        completionCount = nextCount
+                    )
                 }
             } else quest
         }

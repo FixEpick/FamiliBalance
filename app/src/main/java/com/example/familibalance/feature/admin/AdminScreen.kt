@@ -36,6 +36,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 import com.example.familibalance.R
 import com.example.familibalance.MainViewModel
@@ -81,7 +82,7 @@ fun AdminScreen(
     // Гость (uid == null) видит всех — как раньше.
     // Режим бенчмарка: Supabase-сессии родителя нет, показываем
     // всех тестовых детей независимо от uid.
-    val visibleChildren = if (
+    val rawVisibleChildren = if (
         com.example.familibalance.util.BenchmarkSession.adminRequested || currentUid == null
     ) {
         familyState.children.values.toList()
@@ -92,6 +93,7 @@ fun AdminScreen(
             it.parentUserId == currentUid || it.isSandbox
         }
     }
+    val visibleChildren = rawVisibleChildren.filter { it.status != "pending" }
 
     val child = visibleChildren.firstOrNull { it.id == familyState.selectedChildId }
         ?: visibleChildren.firstOrNull()
@@ -331,7 +333,8 @@ fun AdminScreen(
                         val target = visibleChildren.firstOrNull { it.id == familyState.selectedChildId }
                             ?: visibleChildren.firstOrNull()
                         target?.let { onEnterChildMode(it.id) }
-                    }
+                    },
+                    showEnterChildButton = selectedTabRoute is AdminVerificationRoute
                 )
             },
             bottomBar = {
@@ -348,15 +351,19 @@ fun AdminScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
+                val coroutineScope = rememberCoroutineScope()
                 PullToRefreshBox(
                     isRefreshing = isRefreshing,
                     onRefresh = {
                         isRefreshing = true
-                        viewModel.forceSync()
-                        // Если после forceSync нечего синхронизировать,
-                        // isSynced не изменится и LaunchedEffect не сработает —
-                        // сбрасываем индикатор сразу.
-                        if (viewModel.isSynced.value) isRefreshing = false
+                        coroutineScope.launch {
+                            try {
+                                SupabaseManager.pullFromCloud(context)
+                                viewModel.forceSync()
+                            } finally {
+                                isRefreshing = false
+                            }
+                        }
                     },
                     modifier = Modifier.fillMaxSize()
                 ) {

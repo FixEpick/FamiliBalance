@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.familibalance.data.model.ChildProfileState
 import com.example.familibalance.data.supabase.FamilyProfileRow
 import com.example.familibalance.MainViewModel
+import com.example.familibalance.viewmodel.actions.forceActivateChildProfile
 import com.example.familibalance.data.supabase.SupabaseManager
 import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.Job
@@ -66,17 +67,7 @@ class PendingRequestsViewModel(
                 }
 
                 if (row?.status == "active") {
-                    // Копируем статус на СВЕЖИЙ локальный профиль: за время
-                    // ожидания ребёнок мог изменить данные — устаревший
-                    // снапшот child затёр бы их при updateChildProfile.
-                    val fresh = com.example.familibalance.data.storage.AppSharedState
-                        .children[child.id] ?: child
-                    mainViewModel.updateChildProfile(
-                        fresh.copy(
-                            status = "active",
-                            parentUserId = row.parentUserId ?: fresh.parentUserId
-                        )
-                    )
+                    mainViewModel.forceActivateChildProfile(child.id, row)
                     _state.value = PendingState.Approved
                     break
                 }

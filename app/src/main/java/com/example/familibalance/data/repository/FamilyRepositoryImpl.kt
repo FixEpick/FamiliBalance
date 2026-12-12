@@ -170,6 +170,7 @@ class FamilyRepositoryImpl(context: Context) : FamilyRepository {
     internal val pushAttemptCount = java.util.concurrent.atomic.AtomicInteger(0)
 
     override fun pushChildProfile(child: ChildProfileState) {
+        if (child.status == "pending") return
         // Песочница (isSandbox) — локальный тестовый профиль:
         // в облако не отправляем, dirty-метку не ставим.
         if (child.isSandbox) return

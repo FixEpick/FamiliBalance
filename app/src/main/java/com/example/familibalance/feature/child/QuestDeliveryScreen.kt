@@ -21,6 +21,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -44,6 +46,13 @@ import com.example.familibalance.data.model.*
 import com.example.familibalance.data.push.rememberPushPermissionRequester
 import com.example.familibalance.data.storage.*
 import com.example.familibalance.util.*
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import kotlinx.coroutines.launch
+import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import com.example.familibalance.R
 import com.example.familibalance.ui.theme.*
 import com.example.familibalance.ui.components.EmojiIcon
@@ -57,6 +66,8 @@ fun QuestDeliveryScreen(
     rewardText: String,
     modifier: Modifier = Modifier,
     photoRequired: Boolean = true,
+    initialPhotoUrl: String? = null,
+    initialComment: String = "",
     onSendClick: (comment: String, photoUri: Uri?) -> Unit,
     onBackClick: () -> Unit
 ) {
@@ -71,6 +82,8 @@ fun QuestDeliveryScreen(
                 questName = questName,
                 rewardText = rewardText,
                 photoRequired = photoRequired,
+                initialPhotoUrl = initialPhotoUrl,
+                initialComment = initialComment,
                 onSendClick = onSendClick,
                 onBackClick = onBackClick,
                 modifier = modifier
@@ -81,6 +94,8 @@ fun QuestDeliveryScreen(
             questName = questName,
             rewardText = rewardText,
             photoRequired = photoRequired,
+            initialPhotoUrl = initialPhotoUrl,
+            initialComment = initialComment,
             onSendClick = onSendClick,
             onBackClick = onBackClick,
             modifier = modifier
@@ -97,15 +112,19 @@ private fun QuestDeliveryScreenContent(
     rewardText: String,
     modifier: Modifier = Modifier,
     photoRequired: Boolean = true,
+    initialPhotoUrl: String? = null,
+    initialComment: String = "",
     onSendClick: (comment: String, photoUri: Uri?) -> Unit,
     onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    var commentText by rememberSaveable { mutableStateOf("") }
+    val coroutineScope = rememberCoroutineScope()
+    val bringIntoViewRequester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    var commentText by rememberSaveable { mutableStateOf(initialComment) }
     // URI храним строкой: rememberSaveable + String гарантированно
     // переживают process death (камера — отдельная Activity).
-    var capturedImageUriString by rememberSaveable { mutableStateOf<String?>(null) }
+    var capturedImageUriString by rememberSaveable { mutableStateOf<String?>(initialPhotoUrl) }
     val capturedImageUri = capturedImageUriString?.let {
         runCatching { it.toUri() }.getOrNull()
     }
@@ -162,11 +181,13 @@ private fun QuestDeliveryScreenContent(
         }
     }
 
+    val scrollState = rememberScrollState()
     Box(modifier = modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp)
+            .verticalScroll(scrollState)
             .imePadding()
     ) {
         Spacer(modifier = Modifier.height(16.dp))
@@ -270,6 +291,7 @@ private fun QuestDeliveryScreenContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        val keyboardController = LocalSoftwareKeyboardController.current
         // Поле ввода комментария
         OutlinedTextField(
             value = commentText,
@@ -282,7 +304,19 @@ private fun QuestDeliveryScreenContent(
                 )
             },
             minLines = 2,
-            modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
+            modifier = Modifier
+                .fillMaxWidth()
+                .bringIntoViewRequester(bringIntoViewRequester)
+                .onFocusEvent { focusState ->
+                    if (focusState.isFocused) {
+                        coroutineScope.launch {
+                            kotlinx.coroutines.delay(300)
+                            bringIntoViewRequester.bringIntoView()
+                        }
+                    }
+                },
             shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = GlassBackground,
@@ -294,7 +328,7 @@ private fun QuestDeliveryScreenContent(
             )
         )
 
-        Spacer(modifier = Modifier.weight(1f))
+        Spacer(modifier = Modifier.height(24.dp))
 
         // Нижняя бирюзовая кнопка (активируется при наличии фото)
         Button(

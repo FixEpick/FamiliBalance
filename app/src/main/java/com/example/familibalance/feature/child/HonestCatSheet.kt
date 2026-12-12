@@ -105,6 +105,14 @@ fun HonestCatSheet(
                             lineHeight = 20.sp,
                             textAlign = TextAlign.Center
                         )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = stringResource(R.string.child_honesty_shield_desc),
+                            color = StatusYellow,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
 

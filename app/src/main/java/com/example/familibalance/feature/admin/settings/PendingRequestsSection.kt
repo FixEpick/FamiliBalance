@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.ui.theme.AccentButtonShape
 import com.example.familibalance.ui.theme.AccentColor
+import com.example.familibalance.ui.theme.CloudAvatar
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.IconBadge
 import com.example.familibalance.ui.theme.StatusYellow
@@ -66,7 +67,7 @@ fun LazyListScope.pendingRequestsSection(
     } else {
         items(requests, key = { it.id }) { row ->
             PendingRequestRow(row = row, onApprove = onApprove)
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
         }
         item { Spacer(modifier = Modifier.height(12.dp)) }
     }
@@ -78,28 +79,23 @@ private fun PendingRequestRow(
     onApprove: (String) -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = GlassBackground,
         border = BorderStroke(1.dp, StatusYellow.copy(alpha = 0.5f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(row.avatar, fontSize = 28.sp)
-            Spacer(modifier = Modifier.width(12.dp))
+            CloudAvatar(avatarId = row.avatar, size = 38.dp)
+            Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.admin_set_request_join, row.name),
                     color = TextPrimary,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = stringResource(R.string.admin_set_request_email, row.email),
-                    color = TextSecondary,
-                    fontSize = 11.sp
                 )
             }
             Button(
@@ -108,7 +104,7 @@ private fun PendingRequestRow(
                 shape = AccentButtonShape,
                 modifier = Modifier.bounceClick()
             ) {
-                Text(stringResource(R.string.admin_set_approve), color = Color.Black, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.admin_set_approve), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
         }
     }

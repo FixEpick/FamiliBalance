@@ -22,6 +22,7 @@ fun HonestCatEntry(
     status: QuestStatus,
     cooldownDaysLeft: Int,
     honestyTokens: Int = 0,
+    honestyShields: Int = 0,
     onOpen: () -> Unit
 ) {
     when (status) {
@@ -154,16 +155,29 @@ fun HonestCatEntry(
             }
         }
     }
-    // Счётчик заработанных жетонов честности — виден, когда > 0.
-    if (honestyTokens > 0) {
+    // Счётчики жетонов и щитов честности
+    if (honestyTokens > 0 || honestyShields > 0) {
         Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.child_honesty_tokens, honestyTokens),
-            color = AccentColor,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.child_honesty_tokens_progress, honestyTokens),
+                color = AccentColor,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            if (honestyShields > 0) {
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = stringResource(R.string.child_honesty_shields, honestyShields),
+                    color = StatusYellow,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
     }
 }

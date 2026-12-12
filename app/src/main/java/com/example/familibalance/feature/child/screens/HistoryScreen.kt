@@ -385,6 +385,8 @@ fun HistoryScreen(
             questName = activeEdit.displayName,
             rewardText = activeEdit.rewardText,
             photoRequired = activeEdit.requiresPhoto,
+            initialPhotoUrl = activeEdit.initialPhotoUrl,
+            initialComment = activeEdit.initialComment,
             onSendClick = { comment, photoUri ->
                 val photoUrlStr = photoUri?.toString()
                 when {

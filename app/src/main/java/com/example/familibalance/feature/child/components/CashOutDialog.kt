@@ -55,6 +55,7 @@ fun CashOutDialog(
                     onValueChange = { amountText = it },
                     label = { Text(currencyString(R.string.child_cashout_amount_label)) },
                     singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
                     colors = appOutlinedFieldColorsNeon(),
                     shape = RoundedCornerShape(12.dp)
                 )

@@ -147,8 +147,10 @@ data class ChildProfileState(
     val bonusChestChancePercent: Int = 15,
     /** Недельный лимит заработка монет за задания; 0 — без лимита. */
     val weeklyEarnLimit: Int = 0,
-    /** Жетоны честности: +1 за каждое отправленное честное признание. */
+    /** Жетоны честности: +1 за каждое одобренное честное признание. */
     val honestyTokens: Int = 0,
+    /** Щиты честности: каждые 3 жетона автоматически дают 1 Щит. */
+    val honestyShields: Int = 0,
     /** Активные (непогашенные) подарки-купоны, отправленные родителю. */
     val pendingParentGifts: List<ParentGiftItem> = emptyList(),
     /**
@@ -274,6 +276,7 @@ data class ChildProfileState(
             bonusChestChancePercent = dto.bonusChestChancePercent,
             weeklyEarnLimit = dto.weeklyEarnLimit,
             honestyTokens = dto.honestyTokens,
+            honestyShields = dto.honestyShields,
             pendingParentGifts = dto.pendingParentGifts,
             balanceBase = dto.balanceBase,
             isSandbox = dto.isSandbox
@@ -403,8 +406,10 @@ data class ChildProfileDto(
     val bonusChestChancePercent: Int = 15,
     /** Недельный лимит заработка монет за задания; 0 — без лимита. */
     val weeklyEarnLimit: Int = 0,
-    /** Жетоны честности: +1 за каждое отправленное честное признание. */
+    /** Жетоны честности: +1 за каждое одобренное честное признание. */
     val honestyTokens: Int = 0,
+    /** Щиты честности: каждые 3 жетона автоматически дают 1 Щит. */
+    val honestyShields: Int = 0,
     /** Активные (непогашенные) подарки-купоны, отправленные родителю. */
     val pendingParentGifts: List<ParentGiftItem> = emptyList(),
     /** База derived-баланса (см. ChildProfileState.balanceBase). */
@@ -515,6 +520,7 @@ fun ChildProfileState.toDto(): ChildProfileDto {
     bonusChestChancePercent = bonusChestChancePercent,
     weeklyEarnLimit = weeklyEarnLimit,
     honestyTokens = honestyTokens,
+    honestyShields = honestyShields,
     pendingParentGifts = pendingParentGifts,
     balanceBase = effectiveBase + droppedSum,
     isSandbox = isSandbox

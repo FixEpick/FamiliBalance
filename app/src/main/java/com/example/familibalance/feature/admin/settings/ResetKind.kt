@@ -18,6 +18,7 @@ enum class ResetKind {
     HISTORY,
     BALANCE,
     STREAK,
+    SCREEN_TIME,
     DREAM,
     THEME,
     ALL;
@@ -29,7 +30,8 @@ enum class ResetKind {
             HONEST -> viewModel.resetHonestAdmission(childId)
             HISTORY -> viewModel.clearHistory(childId)
             BALANCE -> viewModel.resetBalance(childId)
-            STREAK -> viewModel.resetStreakAndTime(childId)
+            STREAK -> viewModel.resetStreak(childId)
+            SCREEN_TIME -> viewModel.resetDailyScreenTime(childId)
             DREAM -> viewModel.resetDream(childId)
             THEME -> viewModel.resetTheme(childId)
             ALL -> viewModel.resetAllChildData(childId)

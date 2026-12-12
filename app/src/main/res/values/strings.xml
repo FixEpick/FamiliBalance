@@ -57,6 +57,7 @@
     <!-- Pending request -->
     <string name="pending_title">ЗАПРОС ОТПРАВЛЕН!</string>
     <string name="pending_waiting">%1$s %2$s ждёт подтверждения родителя.</string>
+    <string name="pending_waiting_name">%1$s ждёт подтверждения родителя.</string>
     <string name="pending_hint">Как только родитель нажмёт «Одобрить» в своём приложении, этот экран откроется автоматически.</string>
     <string name="pending_checking">Проверяем статус…</string>
     <string name="pending_sync_error">Не удалось отправить заявку на сервер. Проверьте интернет и попробуйте ещё раз.</string>
@@ -442,12 +443,17 @@
 
     <!-- Parent gifts & honesty tokens -->
     <string name="gift_thank_you">Открытка: Спасибо за заботу</string>
-    <string name="gift_hugs">Купон: Обнимашки без очереди</string>
-    <string name="gift_help_chores">Купон: Помощь по дому вне очереди</string>
-    <string name="gift_movie_night">Купон: Семейный вечер на мой выбор</string>
+    <string name="gift_movie_night">Купон: Выбор фильма или мультика на вечер</string>
+    <string name="gift_car_music">Купон: Выбор музыки в машине или дома</string>
+    <string name="gift_family_dessert">Купон: Любимый десерт или вкусняшка для семьи</string>
+    <string name="gift_meal_choice">Купон: Выбор блюда на ужин или завтрак</string>
+    <string name="gift_park_walk">Купон: Поход в парк или на прогулку по моему маршруту</string>
     <string name="child_honesty_tokens">Жетонов честности: %1$d</string>
-    <string name="child_parent_gift_title">Подарок родителю</string>
-    <string name="child_parent_gift_hint">Поблагодари родителя — купи открытку или купон</string>
+    <string name="child_honesty_tokens_progress">Жетоны честности: %1$d / 3</string>
+    <string name="child_honesty_shields">🛡 Щитов: %1$d</string>
+    <string name="child_honesty_shield_desc">За каждое одобренное признание ты получаешь 1 жетон. 3 жетона превращаются в 🛡 Щит, который полностью защитит от следующего штрафа и сохранит серию!</string>
+    <string name="child_parent_gift_title">Купоны</string>
+    <string name="child_parent_gift_hint">Обменяй монеты на приятные семейные привилегии</string>
     <string name="child_parent_gift_confirm_text">Отправить «%1$s» и списать %2$d %3$s с баланса?</string>
     <string name="child_parent_gift_confirm_send">Подарить</string>
     <string name="child_parent_gift_no_funds">Недостаточно средств</string>
@@ -695,20 +701,22 @@
     <string name="admin_set_security">🔐 Безопасность</string>
     <string name="admin_set_pin_management">🔐 Управление ПИН-кодами</string>
     <string name="admin_set_resets_title">Очистка и сбросы</string>
-    <string name="admin_set_reset_quests_label">Сбросить прогресс всех заданий</string>
-    <string name="admin_set_reset_achievements_label">Сбросить достижения и статистику</string>
-    <string name="admin_set_reset_honest_label">Сбросить честное признание</string>
-    <string name="admin_set_reset_history_label">Очистить историю операций</string>
-    <string name="admin_set_reset_balance_label">Обнулить баланс</string>
-    <string name="admin_set_reset_streak_label">Сбросить стрик и экранное время</string>
-    <string name="admin_set_reset_dream_label">Удалить цель-мечту</string>
-    <string name="admin_set_reset_theme_label">Сбросить тему оформления</string>
+    <string name="admin_set_reset_quests_label">Активные задания</string>
+    <string name="admin_set_reset_achievements_label">Достижения и уровень</string>
+    <string name="admin_set_reset_honest_label">Честное признание</string>
+    <string name="admin_set_reset_history_label">История операций</string>
+    <string name="admin_set_reset_balance_label">Текущий баланс</string>
+    <string name="admin_set_reset_streak_label">Серия дней (Стрик)</string>
+    <string name="admin_set_reset_screentime_label">Купленное экранное время</string>
+    <string name="admin_set_reset_dream_label">Цель-мечта</string>
+    <string name="admin_set_reset_theme_label">Оформление и стиль</string>
     <string name="admin_set_reset_all">Обнулить всё</string>
     <string name="admin_set_reset_all_warning">Сбросит почти все данные ребёнка. Это действие нельзя отменить.</string>
     <string name="admin_set_reset_select">Выберите, что сбросить…</string>
     <string name="admin_set_reset_execute">Выполнить сброс</string>
     <string name="admin_set_reset_clear">Очистить</string>
     <string name="admin_set_reset_factory">Сбросить до заводских настроек</string>
+    <string name="deleted_quest_label">Удалённое задание</string>
     <string name="admin_set_sync">🔄 Синхронизировать с сервером</string>
     <string name="admin_set_language">🌐 Язык интерфейса</string>
     <string name="admin_set_language_note">Язык применяется ко всему приложению сразу.</string>
