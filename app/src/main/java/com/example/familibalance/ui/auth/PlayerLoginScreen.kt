@@ -41,8 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -116,9 +116,12 @@ fun PlayerLoginScreen(
     var showExitDialog by remember { mutableStateOf(false) }
     BackHandler { showExitDialog = true }
 
+    /** Форма валидна: email не пуст, имя не пуст, PIN ровно 4 цифры. */
+    val loginFormValid = parentEmail.isNotBlank() && childName.isNotBlank() && pin.length == 4
+
     fun submitLogin() {
         if (isLoading) return
-        if (parentEmail.isBlank() || childName.isBlank() || pin.length != 4) {
+        if (!loginFormValid) {
             loginError = LoginResult.InvalidCredentials
             return
         }
@@ -293,7 +296,10 @@ fun PlayerLoginScreen(
                         OutlinedSecureTextField(
                             state = pinFieldState,
                             label = { Text(stringResource(R.string.login_field_pin)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.NumberPassword,
+                                imeAction = ImeAction.Done
+                            ),
                             inputTransformation = InputTransformation.byValue { _, proposed ->
                                 proposed.filter { it.isDigit() }.take(4)
                             },
@@ -335,7 +341,8 @@ fun PlayerLoginScreen(
                             text = if (isLoading) stringResource(R.string.login_loading) else stringResource(R.string.login_submit),
                             icon = GameIconType.Lock,
                             variant = GameButtonVariant.Electric,
-                            enabled = !isLoading,
+                            enabled = loginFormValid && !isLoading,
+                            showLock = !loginFormValid,
                             onClick = { submitLogin() }
                         )
                     }

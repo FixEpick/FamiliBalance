@@ -1,6 +1,14 @@
 package com.example.familibalance.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,17 +16,24 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +58,10 @@ enum class GameButtonVariant(
 /**
  * Киберпанк-кнопка с 3D-эффектом: при нажатии «вдавливается»
  * (смещается вниз, нижняя тень уменьшает толщину).
+ *
+ * Если [showLock] = true и кнопка неактивна ([enabled] = false),
+ * слева от текста отображается анимированная иконка замочка.
+ * Неактивная кнопка приглушена (пониженная прозрачность), активная — яркая.
  */
 @Composable
 fun GameButton(
@@ -53,12 +72,20 @@ fun GameButton(
     icon: GameIconType? = null,
     variant: GameButtonVariant = GameButtonVariant.Lime,
     enabled: Boolean = true,
+    showLock: Boolean = false,
     height: Dp = 56.dp,
     cornerRadius: Dp = 12.dp
 ) {
     val shape = RoundedCornerShape(cornerRadius)
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+
+    // Анимация прозрачности контента при отключении/включении кнопки
+    val contentAlpha by animateFloatAsState(
+        targetValue = if (enabled) 1f else 0.5f,
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+        label = "buttonContentAlpha"
+    )
 
     val faceOffset by animateDpAsState(
         targetValue = if (pressed && enabled) 4.dp else 0.dp,
@@ -106,8 +133,26 @@ fun GameButton(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (icon != null) {
+            Row(
+                modifier = Modifier.alpha(contentAlpha),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Иконка замочка — только в неактивном состоянии
+                if (showLock && !enabled) {
+                    AnimatedVisibility(
+                        visible = true,
+                        enter = expandVertically(animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)) + fadeIn(animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)),
+                        exit = shrinkVertically(animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)) + fadeOut(animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = null,
+                            tint = variant.text.copy(alpha = 0.7f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(6.dp))
+                } else if (icon != null) {
                     GameIcon(
                         icon = icon,
                         tint = if (enabled) variant.text else variant.text.copy(alpha = 0.6f),
@@ -123,7 +168,8 @@ fun GameButton(
                     color = if (enabled) variant.text else variant.text.copy(alpha = 0.6f),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.width(0.dp).weight(1f)
                 )
             }
         }

@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.5.1] — 2026-12-12
+
+### 🔐 Form Validation
+- Auth submit buttons are now enabled only for valid input: parent email + child name + 4-digit PIN; parent email + password.
+- Password reset requires a confirmed recovery session, a 6+ character password and matching confirmation.
+- PIN fields use `NumberPassword` with `ImeAction.Done`; nickname uses an explicit text keyboard.
+
+### 🔒 UI
+- Animated lock icon and dimmed content for a disabled `GameButton` (`showLock`).
+
+### 🎨 Onboarding
+- Larger slide icon (160 dp) and title (30 sp).
+
+### 🧹 Chore
+- Removed unused code; documented the release process in AGENTS.md.
+
 ## [2.5.0] — 2026-12-12
 
 ### 🔄 Sync

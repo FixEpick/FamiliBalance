@@ -439,7 +439,7 @@ private fun SlidePage(modifier: Modifier = Modifier, slide: OnboardingSlide) {
     ) {
         Box(
             modifier = Modifier
-                .size(150.dp)
+                .size(160.dp)
                 .shadow(24.dp, CircleShape, ambientColor = slide.accent, spotColor = slide.accent)
                 .clip(CircleShape)
                 .background(
@@ -464,7 +464,7 @@ private fun SlidePage(modifier: Modifier = Modifier, slide: OnboardingSlide) {
         Text(
             text = stringResource(slide.titleRes),
             color = slide.accent,
-            fontSize = 26.sp,
+            fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             modifier = Modifier

@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -85,6 +86,7 @@ fun ResetPasswordScreen(
     var isLoading by remember { mutableStateOf(false) }
     @StringRes var errorRes by remember { mutableStateOf<Int?>(null) }
     var errorDetail by remember { mutableStateOf<String?>(null) }
+    val keyboardController = LocalSoftwareKeyboardController.current
     val newPasswordFieldState = rememberBoundTextFieldState(newPassword) {
         newPassword = it; errorRes = null
     }
@@ -105,20 +107,14 @@ fun ResetPasswordScreen(
     val sessionFailed = sessionStatus is SessionStatus.NotAuthenticated ||
         (sessionStatus is SessionStatus.Authenticated && !hasSession)
 
+    /** Форма валидна: сессия есть, пароль не короче 6 символов, пароли совпадают. */
+    val resetFormValid = hasSession && newPassword.length >= 6 && newPassword == confirmPassword
+
     BackHandler { onCancel() }
 
     fun submit() {
         if (isLoading) return
-        when {
-            newPassword.length < 6 -> {
-                errorRes = R.string.reset_password_short
-                return
-            }
-            newPassword != confirmPassword -> {
-                errorRes = R.string.reset_password_mismatch
-                return
-            }
-        }
+        if (!resetFormValid) return
         isLoading = true
         errorRes = null
         errorDetail = null
@@ -234,7 +230,8 @@ fun ResetPasswordScreen(
                         text = if (isLoading) stringResource(R.string.login_loading) else stringResource(R.string.reset_password_submit),
                         icon = GameIconType.Lock,
                         variant = GameButtonVariant.Electric,
-                        enabled = !isLoading && hasSession,
+                        enabled = resetFormValid && !isLoading,
+                        showLock = !resetFormValid,
                         onClick = { submit() }
                     )
                 }

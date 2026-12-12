@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -326,6 +327,7 @@ fun PlayerRegisterForm(
         onValueChange = viewModel::onNicknameChange,
         label = { Text(stringResource(R.string.reg_nickname)) },
         singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
         colors = cyberFieldColors(),
         modifier = Modifier.fillMaxWidth()
     )
@@ -336,7 +338,10 @@ fun PlayerRegisterForm(
     OutlinedSecureTextField(
         state = pinFieldState,
         label = { Text(stringResource(R.string.reg_pin)) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.NumberPassword,
+            imeAction = ImeAction.Done
+        ),
         inputTransformation = InputTransformation.byValue { _, proposed ->
             proposed.filter { it.isDigit() }.take(4)
         },
@@ -398,6 +403,7 @@ fun PlayerRegisterForm(
         icon = GameIconType.Rocket,
         variant = GameButtonVariant.Lime,
         enabled = isPlayerFormValid(state),
+        showLock = !isPlayerFormValid(state),
         onClick = onSubmit,
         modifier = Modifier.shadow(
             elevation = 12.dp,
@@ -615,6 +621,7 @@ private fun ParentLoginForm(
                 icon = GameIconType.Lock,
                 variant = GameButtonVariant.Electric,
                 enabled = isParentFormEnabled(state) && (!state.isParentRegisterMode || consent),
+                showLock = !isParentFormEnabled(state) || (state.isParentRegisterMode && !consent),
                 onClick = {
                     if (state.isParentRegisterMode) viewModel.signUpParent() else viewModel.signIn()
                 }

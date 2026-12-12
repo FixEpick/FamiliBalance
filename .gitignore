@@ -32,3 +32,6 @@ ci_build_log.txt
 lint_output.txt
 
 .artifacts/
+
+# Локальные сессии ИИ-агента (не коммитим историю диалогов)
+.fast-agent/
