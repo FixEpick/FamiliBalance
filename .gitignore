@@ -30,3 +30,5 @@ release_notes_*.md
 # Логи сборки/линта
 ci_build_log.txt
 lint_output.txt
+
+.artifacts/
