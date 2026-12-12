@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.5.0] — 2026-12-12
+
+### 🔄 Sync
+- Fixed Pull-to-Refresh data update: child client now correctly pulls latest state from server when parent adds/removes quests.
+
+### 📝 Custom Quests
+- Fixed quest description display on photo report screen (now above camera, standard hint in comment field).
+
+### 🎨 Design & Light Theme
+- New gamified "No-Fine Streak" block with reward multiplier and 7-day scale.
+- Light theme reworked: all cards, top and bottom bars are now solid white for maximum readability, transparency effects removed.
+
 ## [2.4.9] — 2026-12-10
 
 ### 🚀 Sync, Honest Shields & Admin Rework

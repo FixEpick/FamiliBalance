@@ -13,12 +13,11 @@ val SpaceBgEnd: Color
     @Composable get() = LocalAppTheme.current.backgroundGradientEnd
 val GlassBackground: Color
     @Composable get() =
-        // Светлые темы: карточки плотные и непрозрачные — иначе
-        // полупрозрачность «смешивает» их с фоном (рябь).
+        // Светлые темы: плотный белый фон без альфы (как у «Купонов»).
         if (LocalAppTheme.current.isDark) {
             LocalAppTheme.current.cardBackground.copy(alpha = 0.90f)
         } else {
-            LocalAppTheme.current.cardBackground
+            Color.White
         }
 val GlassStroke: Color
     @Composable get() = LocalAppTheme.current.cardBorder

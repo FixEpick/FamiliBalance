@@ -291,6 +291,20 @@ fun MainChildScreen(
                 )
             }
 
+            // ================= ЕДИНАЯ КАРТОЧКА СЕРИИ И ИДЕАЛЬНЫХ ДНЕЙ (РАНГ) =================
+            item {
+                UnifiedStreakCard(
+                    streakDays = child.streakDays,
+                    lastStreakDate = child.lastStreakDate,
+                    perfectDaysStreak = child.perfectDaysStreak,
+                    onCheckIn = {
+                        FeedbackManager.playCoin(context, haptic)
+                        confettiTrigger++
+                        viewModel.checkInStreak(child.id)
+                    }
+                )
+            }
+
             // ================= БЛОК ВЫВОДА СРЕДСТВ И АКТИВНЫХ ЗАЯВОК (ПОД БАЛАНСОМ) =================
             item {
                 CashoutSection(
@@ -371,7 +385,7 @@ fun MainChildScreen(
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = stringResource(R.string.child_dream_choose_title),
-                                color = LocalAppPalette.current.primaryNeon,
+                                color = TextPrimary,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -499,19 +513,7 @@ fun MainChildScreen(
                 }
             }
 
-            // ================= БЛОК 4+4.1: ДНИ БЕЗ ШТРАФОВ + ИДЕАЛЬНЫЕ ДНИ =================
-            item {
-                CombinedStreaksCard(
-                    streakDays = child.streakDays,
-                    lastStreakDate = child.lastStreakDate,
-                    perfectDaysStreak = child.perfectDaysStreak,
-                    onCheckIn = {
-                        FeedbackManager.playCoin(context, haptic)
-                        confettiTrigger++
-                        viewModel.checkInStreak(child.id)
-                    }
-                )
-            }
+
 
             // ================= БЛОК 5: ЧЕСТНОЕ ПРИЗНАНИЕ (только когда активно) =================
             // На кулдауне и после применения скидки кнопка не занимает место —

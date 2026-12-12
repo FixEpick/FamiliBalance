@@ -197,4 +197,23 @@ class ProfileSyncTest {
 
         assertEquals(10, AppSharedState.children["lww_echo"]!!.balance)
     }
+
+    @Test
+    fun `server version 6 applied over local version 5 even if dirty`() = runBlocking {
+        val local = child("ver_test", ts = 10_000, balance = 10).copy(stateVersion = 5)
+        AppSharedState.putChild(local)
+        SyncStatus.markDirty("ver_test")
+
+        val remote = child("ver_test", ts = 1_000, balance = 500).copy(stateVersion = 6)
+        val json = AppStateStorage.serializeSingleChild(remote)
+        AppStateStorage.applyRemoteChildJsonAsync(
+            context, "ver_test", json,
+            remoteUpdatedAt = "2026-01-06T00:00:00+00:00",
+            remoteStateVersion = 6
+        )
+
+        assertEquals(500, AppSharedState.children["ver_test"]!!.balance)
+        assertEquals(6L, AppSharedState.children["ver_test"]!!.stateVersion)
+        assertFalse(SyncStatus.isChildDirty("ver_test"))
+    }
 }

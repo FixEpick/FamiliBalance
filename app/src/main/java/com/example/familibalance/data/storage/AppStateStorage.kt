@@ -167,12 +167,17 @@ object AppStateStorage {
                 val dto = jsonFormat.decodeFromString<ChildProfileDto>(jsonStr)
                 val effectiveRemoteVersion = maxOf(dto.stateVersion, remoteStateVersion)
 
-                // Дубль уже синхронизированной версии (server updated_at не новее
-                // последней применённой) — пропускаем echo собственных push'ей.
-                val lastCloudVer = com.example.familibalance.data.repository.SyncStatus.cloudVersion(userId)
-                if (remoteUpdatedAt != null && lastCloudVer.isNotEmpty() &&
-                    !com.example.familibalance.data.repository.SyncStatus.isTsNewer(remoteUpdatedAt, lastCloudVer)
-                ) return@withContext
+                val local = AppSharedState.children[userId]
+                val localVersion = local?.stateVersion ?: 0L
+
+                // Если серверная версия строго больше локальной, это гарантированно новое обновление с сервера —
+                // не пропускаем по старой метке времени (lastCloudVer).
+                if (effectiveRemoteVersion <= localVersion) {
+                    val lastCloudVer = com.example.familibalance.data.repository.SyncStatus.cloudVersion(userId)
+                    if (remoteUpdatedAt != null && lastCloudVer.isNotEmpty() &&
+                        !com.example.familibalance.data.repository.SyncStatus.isTsNewer(remoteUpdatedAt, lastCloudVer)
+                    ) return@withContext
+                }
 
                 // Dirty-профиль: применяем удалённую версию, если она строго больше локальной state_version.
                 // Игнорируем удаленное обновление ТОЛЬКО если remoteVersion < local.stateVersion ИЛИ (remoteVersion == local.stateVersion И local.ts > remote.ts).

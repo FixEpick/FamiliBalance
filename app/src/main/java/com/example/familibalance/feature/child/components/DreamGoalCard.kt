@@ -86,7 +86,7 @@ fun DreamGoalCard(
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = title,
-                        color = if (isGoalReached) StatusYellow else LocalAppPalette.current.primaryNeon,
+                        color = if (isGoalReached) StatusYellow else TextPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -123,7 +123,7 @@ fun DreamGoalCard(
                 )
                 Text(
                     text = stringResource(R.string.dream_progress_percent, (progressFraction * 100).toInt()),
-                    color = if (isGoalReached) StatusYellow else LocalAppPalette.current.primaryNeon,
+                    color = if (isGoalReached) StatusYellow else TextPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )

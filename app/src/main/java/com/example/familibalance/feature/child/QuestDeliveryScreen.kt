@@ -68,6 +68,7 @@ fun QuestDeliveryScreen(
     photoRequired: Boolean = true,
     initialPhotoUrl: String? = null,
     initialComment: String = "",
+    questDescription: String? = null,
     onSendClick: (comment: String, photoUri: Uri?) -> Unit,
     onBackClick: () -> Unit
 ) {
@@ -84,6 +85,7 @@ fun QuestDeliveryScreen(
                 photoRequired = photoRequired,
                 initialPhotoUrl = initialPhotoUrl,
                 initialComment = initialComment,
+                questDescription = questDescription,
                 onSendClick = onSendClick,
                 onBackClick = onBackClick,
                 modifier = modifier
@@ -96,6 +98,7 @@ fun QuestDeliveryScreen(
             photoRequired = photoRequired,
             initialPhotoUrl = initialPhotoUrl,
             initialComment = initialComment,
+            questDescription = questDescription,
             onSendClick = onSendClick,
             onBackClick = onBackClick,
             modifier = modifier
@@ -114,6 +117,7 @@ private fun QuestDeliveryScreenContent(
     photoRequired: Boolean = true,
     initialPhotoUrl: String? = null,
     initialComment: String = "",
+    questDescription: String? = null,
     onSendClick: (comment: String, photoUri: Uri?) -> Unit,
     onBackClick: () -> Unit
 ) {
@@ -227,6 +231,24 @@ private fun QuestDeliveryScreenContent(
                 maxLines = 1,
                 modifier = Modifier.weight(1f)
             )
+        }
+
+        if (!questDescription.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = GlassBackground),
+                border = BorderStroke(1.dp, GlassStroke)
+            ) {
+                Text(
+                    text = questDescription,
+                    color = TextPrimary,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
+                    modifier = Modifier.padding(14.dp)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))

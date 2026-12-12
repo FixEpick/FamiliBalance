@@ -1,6 +1,7 @@
-package com.example.familibalance.feature.child.components
+﻿package com.example.familibalance.feature.child.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -16,7 +17,7 @@ import com.example.familibalance.R
 import com.example.familibalance.data.model.QuestStatus
 import com.example.familibalance.ui.theme.*
 
-/** Кнопка/статус «Честного признания» по статусу квеста и кулдауну. */
+/** Карточка «Честного признания» — сплошной белый фон (как у «Купонов») в любой теме. */
 @Composable
 fun HonestCatEntry(
     status: QuestStatus,
@@ -25,47 +26,43 @@ fun HonestCatEntry(
     honestyShields: Int = 0,
     onOpen: () -> Unit
 ) {
+    // Общий модификатор карточки: белый фон + стеклянная обводка.
+    val baseModifier = Modifier
+        .fillMaxWidth()
+        .height(50.dp)
+        .glassCard()
+
     when (status) {
         QuestStatus.AVAILABLE, QuestStatus.APPROVED -> {
             if (cooldownDaysLeft > 0) {
-                OutlinedButton(
-                    onClick = { },
-                    enabled = false,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
+                Card(
+                    modifier = baseModifier,
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, GlassStroke),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        disabledContentColor = TextSecondary,
-                        disabledContainerColor = GlassBackground
-                    )
+                    colors = CardDefaults.cardColors(containerColor = GlassBackground)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CloudStyleIcon(type = CloudIconType.HONEST_CAT, size = 20.dp)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             stringResource(R.string.child_honest_cooldown, cooldownDaysLeft),
+                            color = TextSecondary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
             } else {
-                OutlinedButton(
-                    onClick = onOpen,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
+                Card(
+                    modifier = baseModifier.clickable { onOpen() },
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, LocalAppPalette.current.primaryNeon),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalAppPalette.current.primaryNeon)
+                    colors = CardDefaults.cardColors(containerColor = GlassBackground)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CloudStyleIcon(type = CloudIconType.HONEST_CAT, size = 20.dp)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             stringResource(R.string.child_honest_btn),
+                            color = TextPrimary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -96,61 +93,47 @@ fun HonestCatEntry(
             }
         }
         QuestStatus.PENDING -> {
-            OutlinedButton(
-                onClick = { },
-                enabled = false,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
+            Card(
+                modifier = baseModifier,
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, GlassStroke),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    disabledContentColor = StatusYellow,
-                    disabledContainerColor = GlassBackground
-                )
+                colors = CardDefaults.cardColors(containerColor = GlassBackground)
             ) {
-                Text(stringResource(R.string.child_honest_pending), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    stringResource(R.string.child_honest_pending),
+                    color = TextSecondary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
         QuestStatus.CLAIMED -> {
-            OutlinedButton(
-                onClick = { },
-                enabled = false,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
+            Card(
+                modifier = baseModifier,
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, GlassStroke),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    disabledContentColor = TextSecondary,
-                    disabledContainerColor = GlassBackground
-                )
+                colors = CardDefaults.cardColors(containerColor = GlassBackground)
             ) {
                 Text(
                     stringResource(R.string.child_honest_claimed),
+                    color = TextSecondary,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
         QuestStatus.READY_TO_CLAIM -> {
-            OutlinedButton(
-                onClick = { },
-                enabled = false,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
+            Card(
+                modifier = baseModifier,
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, StatusGreen),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    disabledContentColor = StatusGreen,
-                    disabledContainerColor = GlassBackground
-                )
+                colors = CardDefaults.cardColors(containerColor = GlassBackground)
             ) {
                 Text(
                     stringResource(R.string.child_honest_ready),
+                    color = TextSecondary,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
@@ -181,3 +164,6 @@ fun HonestCatEntry(
         }
     }
 }
+
+
+

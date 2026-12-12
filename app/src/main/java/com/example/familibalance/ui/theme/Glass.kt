@@ -67,25 +67,32 @@ fun Modifier.glassCard(): Modifier {
         // Тёмные темы: стеклянный блик-обводка + мягкая цветная тень.
         val sheen = Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.16f),
+                Color.White.copy(alpha = 0.22f),
                 Color.Transparent
             )
         )
         this
+            .shadow(
+                elevation = 6.dp,
+                shape = GlassCardShape,
+                spotColor = Color.Black.copy(alpha = 0.4f),
+                ambientColor = Color.Black.copy(alpha = 0.2f)
+            )
             .border(1.dp, sheen, GlassCardShape)
     } else {
-        // Светлые темы: плотная карточка с чёткой тонкой обводкой
-        // и лёгкой тенью — карточки явно отделены от фона.
+        // Светлые темы: плотная карточка с белым фоном, чёткой тонкой обводкой
+        // и заметной мягкой тенью — карточки явно отделены от фона.
         this
             .shadow(
-                elevation = 3.dp,
+                elevation = 4.dp,
                 shape = GlassCardShape,
-                spotColor = theme.accent.copy(alpha = 0.10f),
-                ambientColor = theme.accent.copy(alpha = 0.06f)
+                spotColor = theme.accent.copy(alpha = 0.15f),
+                ambientColor = theme.accent.copy(alpha = 0.08f)
             )
+            .background(Color.White, GlassCardShape)
             .border(
                 1.dp,
-                theme.primaryText.copy(alpha = 0.14f),
+                theme.primaryText.copy(alpha = 0.10f),
                 GlassCardShape
             )
     }

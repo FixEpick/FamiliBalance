@@ -226,12 +226,14 @@ fun ChildSection(
             modifier = Modifier.fillMaxSize(),
             containerColor = Color.Transparent,
             topBar = {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(TopBarBg.copy(alpha = 0.85f))
-                        .statusBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                Surface(
+                    color = if (LocalAppTheme.current.isDark) Color(0xFF131B33) else Color.White,
+                    modifier = Modifier.fillMaxWidth().statusBarsPadding()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -370,7 +372,8 @@ fun ChildSection(
                         }
                     }
                 }
-            },
+            }
+        },
             bottomBar = {
                 Column {
                 // Плавающая плашка предпросмотра: шторка закрыта,
@@ -399,12 +402,19 @@ fun ChildSection(
                 val navInactiveColor = if (LocalAppTheme.current.isDark) {
                     Color(0xFF94A3B8)
                 } else {
-                    Color(0xFF475569)
+                    Color(0xFF334155)
                 }
-                NavigationBar(
-                    containerColor = TopBarBg.copy(alpha = 0.92f),
-                    tonalElevation = 0.dp
-                ) {
+                Column {
+                    if (!LocalAppTheme.current.isDark) {
+                        HorizontalDivider(
+                            color = LocalAppTheme.current.cardBorder,
+                            thickness = 1.dp
+                        )
+                    }
+                    NavigationBar(
+                        containerColor = if (LocalAppTheme.current.isDark) Color(0xFF131B33) else Color.White,
+                        tonalElevation = 0.dp
+                    ) {
                     val items = tabs
                     items.forEach { tab ->
                         val tabSelected = tab.route == selectedTabRoute
@@ -457,6 +467,7 @@ fun ChildSection(
                 }
                 }
                 }
+              }
             }
         ) { innerPadding ->
             Box(
