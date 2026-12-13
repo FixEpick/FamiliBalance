@@ -271,6 +271,9 @@
     <string name="home_task_done">Done</string>
     <string name="home_task_pending">Under review</string>
     <string name="home_task_rejected">Rejected</string>
+    <string name="home_task_rejected_title">Task rejected</string>
+    <string name="home_task_rejected_no_reason">The parent left no comment.</string>
+    <string name="home_task_resubmit">Retake</string>
     <string name="home_no_tasks">No tasks for today</string>
     <string name="home_goals_title">Goals &amp; time</string>
     <string name="home_more_title">More</string>

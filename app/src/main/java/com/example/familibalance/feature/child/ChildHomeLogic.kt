@@ -32,30 +32,42 @@ fun countTodayTasksDone(tasks: List<TodayTaskItem>): Int = tasks.count {
 }
 
 /**
- * Превью «Задания на сегодня»: не больше [limit] самых важных задач.
- * Порядок: READY_TO_CLAIM → AVAILABLE → PENDING → CLAIMED/APPROVED.
+ * Задача ещё актуальна для главной: её не забрали и не подтвердили.
+ * Выполненные (`CLAIMED`/`APPROVED`) на главной не показываем —
+ * засчитываем их только в статистике «выполнено N из M».
+ */
+fun isTodayTaskActive(task: TodayTaskItem): Boolean =
+    task.status != QuestStatus.CLAIMED && task.status != QuestStatus.APPROVED
+
+/**
+ * Превью «Задания на сегодня»: не больше [limit] самых важных ещё не закрытых задач.
+ * Порядок: READY_TO_CLAIM → AVAILABLE → PENDING.
  */
 fun selectTodayTasksPreview(
     tasks: List<TodayTaskItem>,
     limit: Int = TODAY_TASKS_PREVIEW_LIMIT
 ): List<TodayTaskItem> = tasks
+    .filter(::isTodayTaskActive)
     .sortedBy { taskStatusPriority(it.status) }
     .take(limit.coerceAtLeast(0))
 
 /**
- * Превью достижений: только доступные и незавершённые.
- * Сначала — готовые к получению награды, затем — ближайшие к цели.
+ * Достижения, за которые уже можно забрать награду.
+ * На главной показываем только их: незавершённые цели — шум.
+ */
+fun claimableAchievements(achievements: List<AchievementItemData>): List<AchievementItemData> =
+    achievements
+        .filter { it.isReadyToClaim && !it.isCompleted && !it.isLocked }
+        .sortedByDescending { achievementProgressFraction(it) }
+
+/**
+ * Превью достижений: только те, где награда уже доступна.
+ * Пустой список — блок на главной не показывается вообще.
  */
 fun selectAchievementsPreview(
     achievements: List<AchievementItemData>,
     limit: Int = ACHIEVEMENTS_PREVIEW_LIMIT
-): List<AchievementItemData> = achievements
-    .filter { !it.isCompleted && !it.isLocked }
-    .sortedWith(
-        compareByDescending<AchievementItemData> { it.isReadyToClaim }
-            .thenByDescending { achievementProgressFraction(it) }
-            .thenBy { it.conditionCount }
-    )
+): List<AchievementItemData> = claimableAchievements(achievements)
     .take(limit.coerceAtLeast(0))
 
 /** Доля выполнения достижения 0..1. */

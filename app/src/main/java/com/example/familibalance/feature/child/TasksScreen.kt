@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.familibalance.MainViewModel
 import com.example.familibalance.R
+import com.example.familibalance.data.model.QuestStatus
 import com.example.familibalance.feature.child.components.BonusChestDialog
 import com.example.familibalance.feature.child.components.CoinFlightOverlay
 import com.example.familibalance.ui.components.ConfettiOverlay
@@ -37,6 +40,10 @@ import com.example.familibalance.viewmodel.actions.*
 fun TasksScreen(
     modifier: Modifier = Modifier,
     onScrollToRules: () -> Unit = {},
+    /** Ключ задания из превью на главной — к нему нужно сразу перейти. */
+    pendingTaskKey: String? = null,
+    /** Вызывается после того, как переход выполнен (ключ можно сбросить). */
+    onPendingTaskHandled: () -> Unit = {},
     viewModel: MainViewModel
 ) {
     val familyState by viewModel.familyState.collectAsStateWithLifecycle()
@@ -116,6 +123,21 @@ fun TasksScreen(
         }
     }
 
+    val listState = rememberLazyListState()
+
+    // Переход с главной в конкретное задание:
+    // доступное — сразу открываем экран отправки, остальные —
+    // прокручиваем список к нужной карточке.
+    LaunchedEffect(pendingTaskKey) {
+        val key = pendingTaskKey ?: return@LaunchedEffect
+        if (questStatusForKey(child, key) == QuestStatus.AVAILABLE) {
+            executeQuest(key)
+        } else {
+            tasksListIndexOf(child, key)?.let { listState.animateScrollToItem(it) }
+        }
+        onPendingTaskHandled()
+    }
+
     if (activeDeliveryQuest != null) {
         val target = activeDeliveryQuest
         QuestDeliveryScreen(
@@ -165,6 +187,7 @@ fun TasksScreen(
             TasksList(
                 child = child,
                 isProcessingAction = isProcessingAction,
+                listState = listState,
                 onExecuteQuest = { executeQuest(it) },
                 onClaimQuest = { key, offset -> claimQuest(key, offset) },
                 modifier = Modifier.fillMaxSize()

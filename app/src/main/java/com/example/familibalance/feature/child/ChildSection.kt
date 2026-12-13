@@ -165,7 +165,10 @@ fun ChildSection(
                 topBar = {
                     ChildTopBar(
                         child = child,
-                        showProfile = selectedTabRoute != ChildMainRoute,
+                        // Ник и уровень живут в шапке на всех вкладках, включая
+                        // «Главную»: в hero-карточке имя убрано, чтобы баланс
+                        // поднялся выше и блок стал компактнее.
+                        showProfile = true,
                         isSynced = isSynced,
                         onInfoClick = { showInfoSheet = true },
                         onSettingsClick = { showSettingsSheet = true },

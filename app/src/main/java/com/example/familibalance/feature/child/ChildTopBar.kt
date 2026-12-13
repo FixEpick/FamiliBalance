@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,7 +38,7 @@ import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.LocalAppPalette
 import com.example.familibalance.ui.theme.LocalAppTheme
-import com.example.familibalance.ui.theme.StatusYellow
+import com.example.familibalance.ui.theme.StatusYellowText
 import com.example.familibalance.ui.theme.TextMuted
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
@@ -66,12 +67,18 @@ internal fun ChildTopBar(
     val settingsDesc = stringResource(R.string.a11y_nav_settings)
     val isDark = LocalAppTheme.current.isDark
 
+    val theme = LocalAppTheme.current
+
     Surface(
-        color = if (isDark) Color(0xFF131B33) else Color.White,
+        // В светлых темах белая шапка без тени сливалась с таким же фоном —
+        // добавляем подъём и разделитель, чтобы бар читался.
+        color = if (isDark) Color(0xFF131B33) else theme.cardBackground,
+        shadowElevation = if (isDark) 0.dp else 3.dp,
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
     ) {
+        Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -84,7 +91,7 @@ internal fun ChildTopBar(
                     EmojiIcon(
                         emoji = "📴",
                         size = 16.dp,
-                        color = StatusYellow,
+                        color = StatusYellowText,
                         contentDescription = offlineDesc
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -113,6 +120,11 @@ internal fun ChildTopBar(
                         onAvatarClick()
                     }
                 )
+            }
+        }
+            // В светлых темах шапку отделяем от контента тонкой линией.
+            if (!isDark) {
+                HorizontalDivider(color = theme.cardBorder, thickness = 1.dp)
             }
         }
     }
@@ -165,7 +177,7 @@ private fun ChildTopProfile(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.child_reward_mult, headerMult),
-                        color = StatusYellow,
+                        color = StatusYellowText,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )

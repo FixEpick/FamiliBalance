@@ -24,7 +24,8 @@ fun buildTodayTasks(child: ChildProfileState): List<TodayTaskItem> {
             emoji = "👕",
             status = child.closetStatus,
             frequencyBadge = questFrequencyLabel(child.wardrobeFrequency),
-            isRejected = !child.closetRejectReason.isNullOrBlank()
+            isRejected = !child.closetRejectReason.isNullOrBlank(),
+            rejectReason = child.closetRejectReason
         )
     }
     if (child.isRoomVisible && !child.isRoomDeleted) {
@@ -35,7 +36,8 @@ fun buildTodayTasks(child: ChildProfileState): List<TodayTaskItem> {
             emoji = "🧹",
             status = child.roomStatus,
             frequencyBadge = questFrequencyLabel(child.roomFrequency),
-            isRejected = !child.roomRejectReason.isNullOrBlank()
+            isRejected = !child.roomRejectReason.isNullOrBlank(),
+            rejectReason = child.roomRejectReason
         )
     }
     if (child.isDiaryVisible && !child.isDiaryDeleted) {
@@ -46,7 +48,8 @@ fun buildTodayTasks(child: ChildProfileState): List<TodayTaskItem> {
             emoji = "📚",
             status = child.diaryStatus,
             frequencyBadge = questFrequencyLabel(child.diaryFrequency),
-            isRejected = !child.diaryRejectReason.isNullOrBlank()
+            isRejected = !child.diaryRejectReason.isNullOrBlank(),
+            rejectReason = child.diaryRejectReason
         )
     }
     child.bonusQuests
@@ -58,7 +61,8 @@ fun buildTodayTasks(child: ChildProfileState): List<TodayTaskItem> {
                 reward = "+${quest.reward} $currency",
                 emoji = "🎁",
                 status = quest.status,
-                isRejected = !quest.rejectReason.isNullOrBlank()
+                isRejected = !quest.rejectReason.isNullOrBlank(),
+                rejectReason = quest.rejectReason
             )
         }
     child.customQuests
@@ -71,7 +75,8 @@ fun buildTodayTasks(child: ChildProfileState): List<TodayTaskItem> {
                 emoji = "📋",
                 status = quest.status,
                 frequencyBadge = questFrequencyLabel(quest.frequency),
-                isRejected = !quest.rejectReason.isNullOrBlank()
+                isRejected = !quest.rejectReason.isNullOrBlank(),
+                rejectReason = quest.rejectReason
             )
         }
 

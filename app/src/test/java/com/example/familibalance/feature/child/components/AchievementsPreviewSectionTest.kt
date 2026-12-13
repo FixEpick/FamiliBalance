@@ -17,7 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Блок достижений на главной: две ближайшие цели и действия. */
+/** Блок достижений на главной: только награды, которые можно забрать. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class AchievementsPreviewSectionTest {
@@ -55,7 +55,7 @@ class AchievementsPreviewSectionTest {
     )
 
     @Test
-    fun `shows two closest achievements and claim action`() {
+    fun `shows only claimable achievements and claim action`() {
         var allClicked = false
         var claimedId: String? = null
         val achievements = listOf(
@@ -76,7 +76,8 @@ class AchievementsPreviewSectionTest {
         }
 
         composeRule.onNodeWithText("Ready").assertExists()
-        composeRule.onNodeWithText("Near").assertExists()
+        // Незавершённые цели на главной не показываем — только готовые к награде.
+        composeRule.onNodeWithText("Near").assertDoesNotExist()
         composeRule.onNodeWithText("Completed").assertDoesNotExist()
         composeRule.onNodeWithText("Locked").assertDoesNotExist()
 

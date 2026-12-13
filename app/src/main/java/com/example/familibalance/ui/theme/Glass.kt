@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -128,12 +129,44 @@ fun Modifier.accentButtonChrome(enabled: Boolean = true): Modifier {
         .background(accentBrush(), AccentButtonShape)
 }
 
-/** Контрастный текст на акцентном градиенте (для hero-карточек). */
-@Composable
-fun heroContentColor(): Color {
-    val theme = LocalAppTheme.current
-    return if (theme.accent.luminance() > 0.42f) Color(0xFF101828) else Color.White
+/** Тёмный «чернильный» цвет текста на акцентных hero-поверхностях. */
+val HeroInkText = Color(0xFF101828)
+
+/** Минимальный контраст обычного текста по WCAG AA. */
+private const val HERO_MIN_CONTRAST = 4.5f
+
+/**
+ * Цвет текста/иконок на hero-поверхности темы.
+ *
+ * Тёмные темы — прежнее правило (по яркости акцента), чтобы не менять
+ * привычный вид карточек. Светлые — по реальному контрасту: яркие акценты
+ * (`#10B981`, `#EC4899`, `#EA580C`) белым текстом не читаются.
+ */
+fun AppThemeConfig.heroTextColor(): Color = if (isDark) {
+    if (accent.luminance() > 0.42f) HeroInkText else Color.White
+} else {
+    if (contrastRatio(accent, Color.White) >= HERO_MIN_CONTRAST) Color.White else HeroInkText
 }
+
+/**
+ * Пара цветов для градиента hero-карточки.
+ *
+ * Тёмные темы: прежний градиент `акцент → фон темы`.
+ *
+ * Светлые темы: `backgroundGradientEnd` почти белый (`#DBEAFE`, `#FEF3C7`,
+ * `#D1FAE5`) — белый текст на нём был нечитаем. Поэтому второй конец
+ * градиента выводится из акцента и уводится ПРОТИВ цвета текста:
+ * контраст на градиенте только растёт, а не падает.
+ */
+fun AppThemeConfig.heroGradientColors(): List<Color> {
+    if (isDark) return listOf(accent, backgroundGradientEnd)
+    val awayFromText = if (heroTextColor() == Color.White) Color.Black else Color.White
+    return listOf(accent, lerp(accent, awayFromText, 0.28f))
+}
+
+/** Цвет текста на hero-градиенте текущей темы. */
+@Composable
+fun heroContentColor(): Color = LocalAppTheme.current.heroTextColor()
 
 /**
  * Пружинящее нажатие: плавно сжимает элемент до [scaleDown] при касании

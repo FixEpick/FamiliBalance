@@ -50,7 +50,6 @@ import com.example.familibalance.feature.child.components.TodayTasksSection
 import com.example.familibalance.feature.child.components.buildTodayTasks
 import com.example.familibalance.ui.components.ConfettiOverlay
 import com.example.familibalance.ui.components.StyleShopTab
-import com.example.familibalance.ui.components.childDisplayName
 import com.example.familibalance.ui.theme.AllAppThemes
 import com.example.familibalance.ui.theme.TextSecondary
 import com.example.familibalance.util.FeedbackManager
@@ -75,6 +74,8 @@ import com.example.familibalance.viewmodel.actions.setDreamGoal
 fun MainChildScreen(
     modifier: Modifier = Modifier,
     onNavigateToTasks: () -> Unit = {},
+    /** Переход сразу к конкретному заданию (ключ из TodayTaskItem.key). */
+    onOpenTask: (String) -> Unit = {},
     onNavigateToAchievements: () -> Unit = {},
     onOpenStyleShop: (StyleShopTab) -> Unit = {},
     viewModel: MainViewModel
@@ -104,9 +105,6 @@ fun MainChildScreen(
     // Правило: одна активная заявка на вывод. Отклонённые не блокируют новую.
     val hasPendingCashout = child.cashoutRequests.any { it.status == CashoutStatus.PENDING }
 
-    val rankName = stringResource(
-        GamificationEngine.rankTitleRes(GamificationEngine.rankForLevel(child.level))
-    )
     val xpForNextLevel = GamificationEngine.xpToNextLevel(child.level)
     val rewardMultiplier = GamificationEngine.totalMultiplier(child.level, child.streakDays)
 
@@ -176,6 +174,8 @@ fun MainChildScreen(
 
     val todayTasks = buildTodayTasks(child)
     val achievements = remember(child) { getAchievements(child) }
+    // Блок достижений на главной показываем только когда есть что забрать.
+    val claimableAchievementItems = remember(achievements) { claimableAchievements(achievements) }
     val selectedTheme = remember(child.selectedThemeId) {
         AllAppThemes.firstOrNull { it.id == child.selectedThemeId } ?: AllAppThemes.first()
     }
@@ -213,16 +213,12 @@ fun MainChildScreen(
                     onCashOutClick = { showCashOutDialog = true },
                     cashoutEnabled = !hasPendingCashout,
                     cashoutPending = hasPendingCashout,
-                    childName = childDisplayName(child),
                     avatarId = child.avatar,
                     frameId = child.selectedFrameId,
-                    onAvatarClick = { onOpenStyleShop(StyleShopTab.AVATARS) },
                     level = child.level,
-                    rankName = rankName,
                     xpIntoLevel = child.xp,
                     xpForNext = xpForNextLevel,
                     multiplier = rewardMultiplier,
-                    streakDays = child.streakDays,
                     onLevelClick = { showXpHistory = true }
                 )
             }
@@ -265,7 +261,7 @@ fun MainChildScreen(
             item {
                 TodayTasksSection(
                     tasks = todayTasks,
-                    onTaskClick = { onNavigateToTasks() },
+                    onTaskClick = { task -> onOpenTask(task.key) },
                     onClaim = { task ->
                         when {
                             task.key == "closet" -> effects.triggerCoinFlight(Offset.Zero) {
@@ -308,24 +304,24 @@ fun MainChildScreen(
                 )
             }
 
-            item {
-                AchievementsPreviewSection(
-                    achievements = achievements,
-                    onOpenAll = onNavigateToAchievements,
-                    onClaim = { item ->
-                        if (item.id.isNotBlank()) {
-                            effects.triggerCoinFlight(Offset.Zero) {
-                                viewModel.claimAchievementReward(child.id, item.id)
+            if (claimableAchievementItems.isNotEmpty()) {
+                item {
+                    AchievementsPreviewSection(
+                        achievements = claimableAchievementItems,
+                        onOpenAll = onNavigateToAchievements,
+                        onClaim = { item ->
+                            if (item.id.isNotBlank()) {
+                                effects.triggerCoinFlight(Offset.Zero) {
+                                    viewModel.claimAchievementReward(child.id, item.id)
+                                }
                             }
                         }
-                    }
-                )
+                    )
+                }
             }
 
             item {
                 StyleShopShortcut(
-                    avatarId = child.avatar,
-                    frameId = child.selectedFrameId,
                     themeTitle = if (selectedTheme.titleRes != 0) {
                         stringResource(selectedTheme.titleRes)
                     } else {
@@ -336,8 +332,7 @@ fun MainChildScreen(
                         selectedTheme.backgroundGradientEnd,
                         selectedTheme.cardBackground
                     ),
-                    onOpenThemes = { onOpenStyleShop(StyleShopTab.THEMES) },
-                    onOpenAvatars = { onOpenStyleShop(StyleShopTab.AVATARS) }
+                    onOpenThemes = { onOpenStyleShop(StyleShopTab.THEMES) }
                 )
             }
 

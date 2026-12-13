@@ -23,7 +23,12 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,13 +41,14 @@ import com.example.familibalance.R
 import com.example.familibalance.data.model.QuestStatus
 import com.example.familibalance.feature.child.countTodayTasksDone
 import com.example.familibalance.feature.child.selectTodayTasksPreview
+import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.AccentOnColor
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
-import com.example.familibalance.ui.theme.PenaltyRed
-import com.example.familibalance.ui.theme.StatusGreen
-import com.example.familibalance.ui.theme.StatusYellow
+import com.example.familibalance.ui.theme.DangerText
+import com.example.familibalance.ui.theme.StatusGreenText
+import com.example.familibalance.ui.theme.StatusYellowText
 import com.example.familibalance.ui.theme.TextMuted
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
@@ -57,7 +63,9 @@ data class TodayTaskItem(
     val status: QuestStatus,
     val frequencyBadge: String? = null,
     /** true — квест вернулся с причиной отклонения. */
-    val isRejected: Boolean = false
+    val isRejected: Boolean = false,
+    /** Комментарий родителя, почему задание отклонено. */
+    val rejectReason: String? = null
 )
 
 /**
@@ -76,6 +84,62 @@ fun TodayTasksSection(
     val total = tasks.size
     val done = countTodayTasksDone(tasks)
     val progress = if (total > 0) done.toFloat() / total.toFloat() else 0f
+    // Отклонённое задание: сначала показываем причину от родителя,
+    // а пересъёмка — только по кнопке «Переснять». Раньше тап сразу
+    // открывал отправку, и было непонятно, что именно не так.
+    var rejectedTask by remember { mutableStateOf<TodayTaskItem?>(null) }
+
+    rejectedTask?.let { rejected ->
+        AppDialog(
+            onDismissRequest = { rejectedTask = null },
+            title = {
+                Text(
+                    text = stringResource(R.string.home_task_rejected_title),
+                    color = DangerText,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column {
+                    Text(
+                        text = rejected.title,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = rejected.rejectReason?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.home_task_rejected_no_reason),
+                        color = TextSecondary,
+                        fontSize = 14.sp
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        rejectedTask = null
+                        onTaskClick(rejected)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AccentColor,
+                        contentColor = AccentOnColor
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_task_resubmit),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { rejectedTask = null }) {
+                    Text(stringResource(R.string.action_cancel), color = TextSecondary)
+                }
+            }
+        )
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -142,33 +206,40 @@ fun TodayTasksSection(
                 color = AccentColor,
                 trackColor = TextMuted.copy(alpha = 0.2f)
             )
-            preview.forEach { task ->
-                TodayTaskRow(
-                    task = task,
-                    onClick = { onTaskClick(task) },
-                    onClaim = { onClaim(task) }
-                )
-            }
+            if (preview.isEmpty()) {
+                // Все актуальные задачи закрыты — список не разворачиваем,
+                // чтобы на главной не висели выполненные задания.
+                AllTasksDoneRow(onClick = onAllTasksClick)
+            } else {
+                preview.forEach { task ->
+                    TodayTaskRow(
+                        task = task,
+                        onClick = { onTaskClick(task) },
+                        onClaim = { onClaim(task) },
+                        onRejectInfo = { rejectedTask = task }
+                    )
+                }
 
-            OutlinedButton(
-                onClick = onAllTasksClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, AccentColor.copy(alpha = 0.45f)),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = AccentColor.copy(alpha = 0.08f),
-                    contentColor = AccentColor
-                )
-            ) {
-                Text(
-                    text = stringResource(R.string.home_tasks_all),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = "→", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                OutlinedButton(
+                    onClick = onAllTasksClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, AccentColor.copy(alpha = 0.45f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = AccentColor.copy(alpha = 0.08f),
+                        contentColor = AccentColor
+                    )
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_tasks_all),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = "→", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
@@ -178,7 +249,9 @@ fun TodayTasksSection(
 private fun TodayTaskRow(
     task: TodayTaskItem,
     onClick: () -> Unit,
-    onClaim: () -> Unit
+    onClaim: () -> Unit,
+    /** Отклонённое задание: сначала показываем причину, потом пересъёмку. */
+    onRejectInfo: () -> Unit = onClick
 ) {
     Card(
         modifier = Modifier
@@ -259,21 +332,73 @@ private fun TodayTaskRow(
 
                 QuestStatus.PENDING -> StatusChip(
                     text = stringResource(R.string.home_task_pending),
-                    color = StatusYellow
+                    color = StatusYellowText
                 )
 
                 QuestStatus.CLAIMED, QuestStatus.APPROVED -> StatusChip(
                     text = stringResource(R.string.home_task_done),
-                    color = StatusGreen
+                    color = StatusGreenText
                 )
 
-                QuestStatus.AVAILABLE -> StatusChip(
-                    text = stringResource(
-                        if (task.isRejected) R.string.home_task_rejected else R.string.home_task_do
+                // «Выполнить» — полноценная кнопка: тап открывает именно это
+                // задание (экран отправки), а не просто вкладку «Задания».
+                QuestStatus.AVAILABLE -> Button(
+                    onClick = { if (task.isRejected) onRejectInfo() else onClick() },
+                    modifier = Modifier.height(40.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                        horizontal = 12.dp,
+                        vertical = 0.dp
                     ),
-                    color = if (task.isRejected) PenaltyRed else AccentColor
-                )
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (task.isRejected) DangerText else AccentColor,
+                        contentColor = AccentOnColor
+                    )
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (task.isRejected) R.string.home_task_rejected else R.string.home_task_do
+                        ),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
+        }
+    }
+}
+
+/**
+ * Компактная плашка «всё выполнено»: заменяет список задач, когда
+ * забирать и делать на сегодня больше нечего.
+ */
+@Composable
+private fun AllTasksDoneRow(onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glassCard()
+            .clickable(onClick = onClick),
+        shape = GlassCardShape,
+        colors = CardDefaults.cardColors(containerColor = GlassBackground)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("🎉", fontSize = 20.sp)
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = stringResource(R.string.home_tasks_all_done),
+                color = TextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f)
+            )
+            Text("›", color = TextMuted, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -219,9 +219,12 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
-            }
 
-            SystemStatusBarScrim()
+                // Полоса статус-бара — ВНУТРИ темы: иначе она берёт
+                // COSMIC-палитру по умолчанию и на светлой теме остаётся
+                // тёмной — чёрные часы и сеть на тёмном фоне не видны.
+                SystemStatusBarScrim()
+            }
             }
             }
         }

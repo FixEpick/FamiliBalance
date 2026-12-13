@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -61,18 +62,20 @@ internal fun ChildBottomBar(
         }
 
         if (!CameraCaptureVisibility.isCameraOpen) {
-            val isDark = LocalAppTheme.current.isDark
-            val navInactiveColor = if (isDark) Color(0xFF94A3B8) else Color(0xFF334155)
+            val theme = LocalAppTheme.current
+            val isDark = theme.isDark
+            // В светлых темах неактивные подписи делаем заметнее.
+            val navInactiveColor = if (isDark) Color(0xFFB6C2D4) else Color(0xFF1E293B)
 
             Column {
-                if (!isDark) {
-                    HorizontalDivider(
-                        color = LocalAppTheme.current.cardBorder,
-                        thickness = 1.dp
-                    )
-                }
+                HorizontalDivider(
+                    color = if (isDark) theme.cardBorder.copy(alpha = 0.7f) else theme.cardBorder,
+                    thickness = 1.dp
+                )
                 NavigationBar(
-                    containerColor = if (isDark) Color(0xFF131B33) else Color.White,
+                    // Белый бар на светлом фоне без тени сливался с контентом.
+                    modifier = if (isDark) Modifier else Modifier.shadow(8.dp),
+                    containerColor = if (isDark) Color(0xFF131B33) else theme.cardBackground,
                     tonalElevation = 0.dp
                 ) {
                     tabs.forEach { tab ->
@@ -89,7 +92,7 @@ internal fun ChildBottomBar(
                             onClick = { onNavigateToTab(tab.route) },
                             icon = {
                                 val a11y = stringResource(tab.a11yRes)
-                                val iconModifier = Modifier.alpha(if (selected) 1f else 0.65f)
+                                val iconModifier = Modifier.alpha(if (selected) 1f else 0.82f)
                                 if (showBadge) {
                                     BadgedBox(badge = { PulseBadge() }) {
                                         CloudStyleIcon(

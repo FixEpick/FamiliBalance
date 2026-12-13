@@ -3,10 +3,25 @@ package com.example.familibalance.feature.child.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,13 +40,23 @@ import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.data.model.CashoutRequest
 import com.example.familibalance.ui.components.LockIconSlot
-import com.example.familibalance.util.*
-import com.example.familibalance.ui.theme.*
+import com.example.familibalance.ui.theme.AnimatedAmountText
+import com.example.familibalance.ui.theme.CloudAvatar
+import com.example.familibalance.ui.theme.LocalAppTheme
+import com.example.familibalance.ui.theme.StatusYellowText
+import com.example.familibalance.ui.theme.ThemeArtIcon
+import com.example.familibalance.ui.theme.heroContentColor
+import com.example.familibalance.ui.theme.heroGradientColors
+import com.example.familibalance.util.FeedbackManager
+import com.example.familibalance.util.rewardCurrencySymbol
 
 /**
- * Hero-карточка баланса: единственный акцентный градиент на главной.
- * Крупная сумма, компактная геймификация и кнопка «Вывести наличные».
- * onBadgePositioned — для CoinFlightOverlay.
+ * Компактная hero-карточка баланса: единственный акцентный градиент на главной.
+ *
+ * Уровень показывается ТОЛЬКО здесь (в блоке XP) — в строке профиля его
+ * больше нет, чтобы не дублировать одно и то же значение дважды.
+ * Градиент строится из акцента темы (см. [heroGradientColors]) — иначе
+ * в светлых темах белый текст оказывался на почти белом фоне.
  */
 @Composable
 fun BalanceCard(
@@ -41,18 +66,13 @@ fun BalanceCard(
     cashoutEnabled: Boolean = true,
     /** true — уже есть заявка на проверке: кнопка показывает статус и замок. */
     cashoutPending: Boolean = false,
-    /** Имя ребёнка для hero-блока; пусто — строка профиля не показывается. */
-    childName: String = "",
-    /** Аватар и рамка ребёнка — перенесены в hero-блок. */
+    /** Аватар и рамка ребёнка — у правого края карточки, без клика. */
     avatarId: String = "",
     frameId: String = "NONE",
-    onAvatarClick: (() -> Unit)? = null,
     level: Int = 1,
-    rankName: String = "",
     xpIntoLevel: Long = 0,
     xpForNext: Long = 1,
     multiplier: Double = 1.0,
-    streakDays: Int = 0,
     /** Клик по блоку уровня/XP — открывает «Историю уровня и опыта». */
     onLevelClick: (() -> Unit)? = null
 ) {
@@ -62,7 +82,7 @@ fun BalanceCard(
     val contentColor = heroContentColor()
     val heroShape = RoundedCornerShape(24.dp)
     val heroBrush = Brush.linearGradient(
-        colors = listOf(theme.accent, theme.backgroundGradientEnd),
+        colors = theme.heroGradientColors(),
         start = Offset.Zero,
         end = Offset.Infinite
     )
@@ -80,21 +100,35 @@ fun BalanceCard(
                 .background(heroBrush)
         ) {
             // Крупный тематический арт-символ справа, уходит за край карточки.
+            // Держим ниже и бледнее, чтобы не спорить с текстом.
             ThemeArtIcon(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .size(170.dp)
-                    .offset(x = 46.dp),
-                alpha = 0.5f
+                    .size(132.dp)
+                    .offset(x = 50.dp),
+                alpha = 0.28f
             )
+            // Аватар — у правого края с небольшим отступом. Имя ребёнка
+            // переехало в верхнюю панель, поэтому строка профиля в карточке
+            // больше не нужна и баланс поднялся выше.
+            if (avatarId.isNotBlank()) {
+                CloudAvatar(
+                    avatarId = avatarId,
+                    size = 44.dp,
+                    frameId = frameId,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 12.dp, end = 12.dp)
+                )
+            }
             // Мягкий световой блик сверху-слева.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(120.dp)
+                    .height(100.dp)
                     .background(
                         Brush.radialGradient(
-                            colors = listOf(Color.White.copy(alpha = 0.22f), Color.Transparent),
+                            colors = listOf(Color.White.copy(alpha = 0.18f), Color.Transparent),
                             center = Offset(0f, 0f),
                             radius = 500f
                         )
@@ -104,72 +138,38 @@ fun BalanceCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp)
+                    .padding(horizontal = 18.dp, vertical = 16.dp)
                     .onGloballyPositioned { coordinates ->
                         val pos = coordinates.positionInRoot()
-                        onBadgePositioned(Offset(pos.x + coordinates.size.width - 80f, pos.y + coordinates.size.height / 2f))
+                        onBadgePositioned(
+                            Offset(
+                                pos.x + coordinates.size.width - 80f,
+                                pos.y + coordinates.size.height / 2f
+                            )
+                        )
                     }
             ) {
-                // Профиль героя: аватар с рамкой, имя и ранг.
-                if (childName.isNotBlank() || avatarId.isNotBlank()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CloudAvatar(
-                            avatarId = avatarId,
-                            size = 56.dp,
-                            frameId = frameId,
-                            modifier = Modifier.clickable(enabled = onAvatarClick != null) {
-                                onAvatarClick?.invoke()
-                            }
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = childName,
-                                color = contentColor,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1
-                            )
-                            if (rankName.isNotBlank()) {
-                                Text(
-                                    text = stringResource(R.string.child_level_badge, level) +
-                                        " • " + rankName,
-                                    color = contentColor.copy(alpha = 0.82f),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
+                Text(
+                    text = stringResource(R.string.child_balance).uppercase(),
+                    color = contentColor.copy(alpha = 0.75f),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.2.sp
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                AnimatedAmountText(
+                    text = "$animatedBalance ${rewardCurrencySymbol()}",
+                    color = contentColor,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false
+                )
 
-                Column {
-                    Text(
-                        text = stringResource(R.string.child_balance).uppercase(),
-                        color = contentColor.copy(alpha = 0.75f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 1.4.sp
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    AnimatedAmountText(
-                        text = "$animatedBalance ${rewardCurrencySymbol()}",
-                        color = contentColor,
-                        fontSize = 40.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
+                Spacer(modifier = Modifier.height(10.dp))
 
-                // Геймификация: уровень, ранг, XP-прогресс и множитель наград.
+                // Геймификация одной строкой: уровень, множитель и XP.
                 // Блок кликабелен (обводка + стрелка) — открывает историю XP.
-                Spacer(modifier = Modifier.height(12.dp))
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -178,98 +178,92 @@ fun BalanceCard(
                     shape = RoundedCornerShape(14.dp),
                     color = Color.Transparent,
                     border = if (onLevelClick != null) {
-                        BorderStroke(1.dp, contentColor.copy(alpha = 0.28f))
+                        BorderStroke(1.dp, contentColor.copy(alpha = 0.26f))
                     } else null
                 ) {
-                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        color = contentColor.copy(alpha = 0.22f),
-                        border = BorderStroke(1.dp, contentColor.copy(alpha = 0.55f)),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.child_level_badge, level),
-                            color = contentColor,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                    if (multiplier > 1.0) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Surface(
-                            color = StatusYellow.copy(alpha = 0.25f),
-                            border = BorderStroke(1.dp, StatusYellow.copy(alpha = 0.6f)),
-                            shape = RoundedCornerShape(10.dp)
+                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Surface(
+                                color = contentColor.copy(alpha = 0.20f),
+                                border = BorderStroke(1.dp, contentColor.copy(alpha = 0.50f)),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.child_level_badge, level),
+                                    color = contentColor,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                            if (multiplier > 1.0) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Surface(
+                                    color = StatusYellowText.copy(alpha = 0.20f),
+                                    border = BorderStroke(1.dp, StatusYellowText.copy(alpha = 0.55f)),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.child_reward_mult, multiplier),
+                                        color = contentColor,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(
+                                            horizontal = 8.dp,
+                                            vertical = 2.dp
+                                        )
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.weight(1f))
                             Text(
-                                text = stringResource(R.string.child_reward_mult, multiplier),
-                                color = StatusYellow,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                text = stringResource(R.string.child_xp_progress, xpIntoLevel, xpForNext),
+                                color = contentColor.copy(alpha = 0.8f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1
                             )
+                            if (onLevelClick != null) {
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "›",
+                                    color = contentColor.copy(alpha = 0.75f),
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
-                    }
-                    if (onLevelClick != null) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "›",
-                            color = contentColor.copy(alpha = 0.75f),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                val xpFraction = if (xpForNext > 0) (xpIntoLevel.toFloat() / xpForNext).coerceIn(0f, 1f) else 0f
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(5.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(contentColor.copy(alpha = 0.25f))
-                ) {
-                    if (xpFraction > 0.001f) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        val xpFraction = if (xpForNext > 0) {
+                            (xpIntoLevel.toFloat() / xpForNext).coerceIn(0f, 1f)
+                        } else {
+                            0f
+                        }
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(xpFraction)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(contentColor)
-                        )
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(contentColor.copy(alpha = 0.25f))
+                        ) {
+                            if (xpFraction > 0.001f) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(xpFraction)
+                                        .fillMaxHeight()
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(contentColor)
+                                )
+                            }
+                        }
                     }
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.child_xp_progress, xpIntoLevel, xpForNext),
-                    color = contentColor.copy(alpha = 0.75f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                // Расшифровка множителя: «×1.25 (Уровень ×1.14 + Серия ×1.10)».
-                if (multiplier > 1.0) {
-                    Text(
-                        text = stringResource(
-                            R.string.mult_breakdown,
-                            multiplier,
-                            GamificationEngine.levelMultiplier(level),
-                            GamificationEngine.streakMultiplier(streakDays)
-                        ),
-                        color = contentColor.copy(alpha = 0.7f),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                }
                 }
 
                 if (onCashOutClick != null) {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
                     val cashoutContentColor = if (theme.isDark) theme.background else theme.primaryText
                     Button(
                         onClick = {
@@ -279,13 +273,13 @@ fun BalanceCard(
                         enabled = cashoutEnabled,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .height(44.dp)
                             .shadow(
-                                elevation = 8.dp,
-                                shape = RoundedCornerShape(18.dp),
-                                spotColor = theme.accent.copy(alpha = 0.5f)
+                                elevation = 6.dp,
+                                shape = RoundedCornerShape(16.dp),
+                                spotColor = theme.accent.copy(alpha = 0.45f)
                             ),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.White,
                             contentColor = cashoutContentColor,

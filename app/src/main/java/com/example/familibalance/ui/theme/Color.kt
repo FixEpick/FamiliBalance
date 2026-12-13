@@ -49,6 +49,24 @@ val TextMuted: Color
 val StatusGreen = Color(0xFF4CAF50)
 val StatusYellow = Color(0xFFFFC107)
 val PenaltyRed = Color(0xFFFF5252)
+
+// --- Текстовые варианты статусных цветов -------------------------------
+// Яркие StatusYellow (#FFC107) и PenaltyRed (#FF5252) на белых карточках
+// дают контраст ~1.6:1 и ~3.3:1 — мелкий текст не читается. Для текста
+// и иконок используем затемнённые оттенки, фоны и обводки — по-прежнему
+// яркие константы.
+
+/** Жёлтый текст статуса «внимание» (множитель награды, «на проверке»). */
+val StatusYellowText: Color
+    @Composable get() = if (LocalAppTheme.current.isDark) StatusYellow else Color(0xFFB45309)
+
+/** Зелёный текст статуса «выполнено». */
+val StatusGreenText: Color
+    @Composable get() = if (LocalAppTheme.current.isDark) StatusGreen else Color(0xFF15803D)
+
+/** Красный текст ошибки/штрафа/отклонения. */
+val DangerText: Color
+    @Composable get() = if (LocalAppTheme.current.isDark) PenaltyRed else Color(0xFFDC2626)
 val SpaceBgOverlay: Color
     @Composable get() = LocalAppTheme.current.backgroundGradientEnd
 val TopBarBg: Color

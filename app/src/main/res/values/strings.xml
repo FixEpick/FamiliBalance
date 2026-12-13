@@ -274,6 +274,9 @@
     <string name="home_task_done">Готово</string>
     <string name="home_task_pending">На проверке</string>
     <string name="home_task_rejected">Отклонено</string>
+    <string name="home_task_rejected_title">Задание отклонено</string>
+    <string name="home_task_rejected_no_reason">Родитель не оставил комментарий.</string>
+    <string name="home_task_resubmit">Переснять</string>
     <string name="home_no_tasks">На сегодня заданий нет</string>
     <string name="home_goals_title">Цели и время</string>
     <string name="home_more_title">Ещё</string>

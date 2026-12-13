@@ -1,5 +1,39 @@
 # Changelog
 
+## [2.5.8] — 2026-12-13
+
+### 🎬 Animations & transitions
+- **Tab switching** now uses a directional slide + fade (220 ms) instead of overlapping cross-fade.
+- **Quest card** slides in from the right and slides out on the way back.
+- **Style shop:** tabs cross-fade and the sheet height animates; the block no longer jumps.
+- **Confetti** fades in and dissolves, particles scatter from the centre.
+- **Task progress bar** is animated.
+- **Predictive back disabled** — the floating screenshot card no longer appears over the app.
+
+### 🪟 Bottom sheets
+- All 7 sheets now share one wrapper: same theme background, drag handle, scrim and paddings.
+- The keyboard no longer covers buttons and fields — IME padding is built into dialogs and sheets.
+
+### 🏠 Home & tasks
+- **Compact balance card:** amount moved up, avatar pinned to the right edge, nickname and level moved into the top bar.
+- **Rejected task:** tapping “Rejected” shows the parent’s comment with a “Retake” action instead of jumping straight to re-shooting.
+- Tasks tab gained a compact progress header with an “under review” counter.
+
+### 🎨 Appearance
+- Every row in “Rates & rewards” has a matching icon; “Gifts for parent” renamed to “Coupons”; achievements collapsed into a single “from … to …” range.
+- Avatars tab: “Done” button moved to the top, matching Themes and Frames.
+- Status bar fixed: on light themes the clock and network icons are readable again.
+- Disabled buttons got better contrast.
+
+### 🐞 Fixed
+- Wrong “Invalid email, nickname or PIN” message on an empty child sign-in form.
+- Light flash on cold start and the abrupt splash → role-select transition.
+- Black frame when opening the camera.
+- Truncated push-notification title for photo reports.
+
+### ✅ Tests
+- **313 unit tests** (+7): task progress and child sign-in form validation.
+
 ## [2.5.7] — 2026-12-13
 
 ### 🔐 Account security

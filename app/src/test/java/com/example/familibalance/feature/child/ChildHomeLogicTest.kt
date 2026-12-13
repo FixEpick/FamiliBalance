@@ -64,6 +64,29 @@ class ChildHomeLogicTest {
     }
 
     @Test
+    fun `tasks preview hides claimed and approved tasks`() {
+        val tasks = listOf(
+            task("claimed", QuestStatus.CLAIMED),
+            task("approved", QuestStatus.APPROVED),
+            task("available", QuestStatus.AVAILABLE)
+        )
+
+        val preview = selectTodayTasksPreview(tasks)
+
+        assertEquals(listOf("available"), preview.map { it.key })
+    }
+
+    @Test
+    fun `tasks preview is empty when everything is closed`() {
+        val tasks = listOf(
+            task("claimed", QuestStatus.CLAIMED),
+            task("approved", QuestStatus.APPROVED)
+        )
+
+        assertTrue(selectTodayTasksPreview(tasks).isEmpty())
+    }
+
+    @Test
     fun `tasks preview respects explicit limit`() {
         val tasks = (1..5).map { task("task-$it", QuestStatus.AVAILABLE) }
         assertEquals(2, selectTodayTasksPreview(tasks, limit = 2).size)
@@ -83,7 +106,7 @@ class ChildHomeLogicTest {
     }
 
     @Test
-    fun `achievements preview prefers claimable and closest goals`() {
+    fun `achievements preview shows only claimable items`() {
         val achievements = listOf(
             achievement("far", target = 5, current = 1),
             achievement("near", target = 5, current = 3),
@@ -94,8 +117,28 @@ class ChildHomeLogicTest {
 
         val preview = selectAchievementsPreview(achievements)
 
-        assertEquals(2, preview.size)
-        assertEquals(listOf("ready", "near"), preview.map { it.id })
+        assertEquals(listOf("ready"), preview.map { it.id })
+    }
+
+    @Test
+    fun `achievements preview is empty when nothing can be claimed`() {
+        val achievements = listOf(
+            achievement("near", target = 5, current = 3),
+            achievement("completed", target = 5, current = 5, isCompleted = true)
+        )
+
+        assertTrue(selectAchievementsPreview(achievements).isEmpty())
+        assertTrue(claimableAchievements(achievements).isEmpty())
+    }
+
+    @Test
+    fun `claimable achievements are capped by preview limit`() {
+        val achievements = (1..5).map {
+            achievement("ready-$it", target = 5, current = 5, isReadyToClaim = true)
+        }
+
+        assertEquals(2, selectAchievementsPreview(achievements).size)
+        assertEquals(5, claimableAchievements(achievements).size)
     }
 
     @Test
