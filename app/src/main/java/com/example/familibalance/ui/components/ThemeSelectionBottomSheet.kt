@@ -1,5 +1,12 @@
 package com.example.familibalance.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -122,6 +129,9 @@ fun ThemeSelectionBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    // Высота вкладок разная (темы/аватары/рамки) — без этой
+                    // анимации шторка «прыгала» при переключении.
+                    .animateContentSize()
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 20.dp)
             ) {
@@ -167,7 +177,17 @@ fun ThemeSelectionBottomSheet(
                     )
                 }
 
-                when (tab) {
+                // Контент вкладок меняется кроссфейдом: раньше он
+                // подменялся мгновенно и вёрстка дёргалась.
+                AnimatedContent(
+                    targetState = tab,
+                    transitionSpec = {
+                        fadeIn(tween(180, easing = FastOutSlowInEasing)) togetherWith
+                            fadeOut(tween(140, easing = FastOutSlowInEasing))
+                    },
+                    label = "styleShopTab"
+                ) { activeTab ->
+                when (activeTab) {
                     StyleShopTab.FRAMES -> FrameShopContent(
                         currentAvatar = currentAvatar,
                         selectedFrameId = selectedFrameId,
@@ -202,6 +222,7 @@ fun ThemeSelectionBottomSheet(
                         onCelebrate = { celebrate() },
                         onDone = onDismissRequest
                     )
+                }
                 }
             }
 

@@ -89,12 +89,25 @@ fun ConfettiOverlay(modifier: Modifier = Modifier, trigger: Int = 0) {
         val t = progress.value
         val w = size.width
         val h = size.height
+        // Общее появление/затухание роя: частицы не «выпрыгивают» разом
+        // и не обрываются в конце, а мягко растворяются.
+        val globalAlpha = when {
+            t <= 0f -> 0f
+            t < 0.06f -> t / 0.06f
+            t > 0.88f -> ((1f - t) / 0.12f).coerceIn(0f, 1f)
+            else -> 1f
+        }
         particles.forEach { p ->
             val localT = ((t - p.delay) / (1f - p.delay)).coerceIn(0f, 1f)
             if (localT <= 0f) return@forEach
-            val x = (p.startX + sin(localT * p.swayFreq * Math.PI.toFloat() + p.phase) * p.swayAmp) * w
+            // Лёгкий разброс: частицы разлетаются от центра к краям
+            // по мере падения, а не идут ровными колоннами.
+            val spread = (p.startX - 0.5f) * 0.35f * localT * localT
+            val x = (p.startX + spread +
+                sin(localT * p.swayFreq * Math.PI.toFloat() + p.phase) * p.swayAmp) * w
             val y = (p.startY + localT * p.speed) * h
-            val alpha = if (localT > 0.85f) ((1f - localT) / 0.15f).coerceIn(0f, 1f) else 1f
+            val fadeOut = if (localT > 0.85f) ((1f - localT) / 0.15f).coerceIn(0f, 1f) else 1f
+            val alpha = minOf(fadeOut, globalAlpha)
             rotate(degrees = p.rotation * localT * 360f, pivot = Offset(x, y)) {
                 drawRect(
                     color = p.color.copy(alpha = alpha * PARTICLE_ALPHA),

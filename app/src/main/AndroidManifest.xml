@@ -10,10 +10,14 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- Predictive back (Android 13+) отключён намеренно: во время жеста система
+         показывает снимок экрана, который «плывёт» уменьшенной карточкой поверх
+         приложения. В детском разделе это читалось как артефакт (пункт 19 разбора).
+         Колбэки Compose (BackHandler) продолжают работать через legacy-путь. -->
     <application
         android:allowBackup="false"
         android:attributionTags="@string/attribution_tag"
-        android:enableOnBackInvokedCallback="true"
+        android:enableOnBackInvokedCallback="false"
         tools:targetApi="33"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"

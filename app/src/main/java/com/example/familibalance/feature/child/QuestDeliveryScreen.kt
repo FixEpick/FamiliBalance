@@ -12,6 +12,14 @@ import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.core.content.FileProvider
 import androidx.core.content.ContextCompat
 import coil3.compose.AsyncImage
@@ -151,13 +159,25 @@ private fun QuestDeliveryScreenContent(
     // ребёнок уже понял, зачем они нужны («узнать о проверке родителем»).
     val requestNotifPermission = rememberPushPermissionRequester()
 
+    // Вход/выход экрана — слайд справа + фейд, а не мгновенная подмена
+    // списка заданий. Закрытие ждёт окончания анимации, поэтому
+    // onBackClick() вызывается уже после неё.
+    val visibleState = remember { MutableTransitionState(false).apply { targetState = true } }
+    var closeRequested by remember { mutableStateOf(false) }
+    LaunchedEffect(visibleState.isIdle, visibleState.currentState) {
+        if (closeRequested && visibleState.isIdle && !visibleState.currentState) {
+            onBackClick()
+        }
+    }
+
     // Единая логика «Назад»: удаляем файл фото (квест не отправлен) и
     // закрываем экран. Во время отправки игнорируем — как disabled-кнопка.
     val handleBack = {
         if (!isSubmitting) {
             capturedPhotoFile?.delete()
             capturedPhotoFile = null
-            onBackClick()
+            closeRequested = true
+            visibleState.targetState = false
         }
     }
     // Системный «Назад» = стрелка «Назад»: без BackHandler он уводил бы
@@ -187,7 +207,15 @@ private fun QuestDeliveryScreenContent(
     }
 
     val scrollState = rememberScrollState()
-    Box(modifier = modifier.fillMaxSize()) {
+    AnimatedVisibility(
+        visibleState = visibleState,
+        enter = slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it } +
+            fadeIn(tween(200, easing = FastOutSlowInEasing)),
+        exit = slideOutHorizontally(tween(240, easing = FastOutSlowInEasing)) { it } +
+            fadeOut(tween(180, easing = FastOutSlowInEasing)),
+        modifier = modifier.fillMaxSize()
+    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -437,6 +465,7 @@ private fun QuestDeliveryScreenContent(
                 )
             }
         }
+    }
     }
     }
 }
