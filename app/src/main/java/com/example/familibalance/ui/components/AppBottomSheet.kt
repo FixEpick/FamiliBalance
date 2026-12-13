@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +17,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -50,7 +52,12 @@ fun AppBottomSheet(
     modifier: Modifier = Modifier,
     /** Включает вертикальную прокрутку контента (по умолчанию включена). */
     scrollable: Boolean = true,
+    /** Поднимает контент над клавиатурой — нужно шторкам с полями ввода. */
+    imeAware: Boolean = false,
+    /** Отступ под системную навигацию; выключают шторки со своим Box-контейнером. */
+    applyNavigationBarsPadding: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val theme = LocalAppTheme.current
@@ -77,9 +84,17 @@ fun AppBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .then(
+                        if (applyNavigationBarsPadding) {
+                            Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .then(if (imeAware) Modifier.imePadding() else Modifier)
                     .then(if (scrollable) Modifier.verticalScroll(scrollState) else Modifier)
-                    .padding(contentPadding)
+                    .padding(contentPadding),
+                horizontalAlignment = horizontalAlignment
             ) {
                 columnScope.content()
             }

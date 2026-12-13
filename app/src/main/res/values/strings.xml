@@ -228,13 +228,15 @@
     <string name="economy2_bonuses_section">Бонусы и множители</string>
     <string name="economy2_spend_section">На что потратить</string>
     <string name="economy2_fines_section">Штрафы и честное признание</string>
-    <string name="economy2_shop_section">Достижения и магазин</string>
+    <string name="economy2_shop_section">Достижения</string>
+    <string name="eco_achievements_row">За достижение</string>
+    <string name="eco_achievements_range">от %1$s до %2$s</string>
     <string name="economy_frames_section">🖼 Рамки аватара</string>
     <string name="eco_perfect_day">Идеальный день</string>
     <string name="eco_perfect_day_value">+25 ₽ и +15 XP</string>
     <string name="eco_chest">Бонусный сундук</string>
     <string name="eco_chest_value">15%%: 20–60 ₽ или 10–15 XP</string>
-    <string name="eco_parent_gifts">Подарки родителю</string>
+    <string name="eco_parent_gifts">Купоны</string>
     <string name="eco_parent_gifts_value">30–120 ₽</string>
 
     <!-- Pending quests sheet -->

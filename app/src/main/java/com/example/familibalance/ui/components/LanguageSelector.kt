@@ -135,18 +135,7 @@ fun LanguageSelectionBottomSheet(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = SpaceBgStart,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
-    ) {
-        AppLocaleContent {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp)
-        ) {
+    AppBottomSheet(onDismissRequest = onDismiss) {
             Text(
                 text = stringResource(R.string.language_sheet_title),
                 color = TextPrimary,
@@ -180,7 +169,5 @@ fun LanguageSelectionBottomSheet(
                 }
                 HorizontalDivider(color = GlassStroke)
             }
-        }
-        }
     }
 }

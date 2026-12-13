@@ -3,7 +3,6 @@ package com.example.familibalance.feature.child.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -18,9 +17,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.familibalance.AppLocaleContent
 import com.example.familibalance.AppLocaleState
 import com.example.familibalance.R
+import com.example.familibalance.ui.components.AppBottomSheet
 import com.example.familibalance.ui.theme.*
 
 /**
@@ -49,23 +48,10 @@ fun ChildSettingsBottomSheet(
     val langRu = stringResource(R.string.language_ru)
     val langEn = stringResource(R.string.language_en)
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismissRequest,
-        sheetState = sheetState,
-        containerColor = theme.background,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 28.dp)
     ) {
-        AppLocaleContent {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 28.dp)
-            ) {
             // Заголовок
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CloudStyleIcon(type = CloudIconType.SETTINGS, size = 26.dp)
@@ -146,8 +132,6 @@ fun ChildSettingsBottomSheet(
             ) {
                 Text(logoutLabel, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
-        }
-        }
     }
 }
 

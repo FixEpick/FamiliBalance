@@ -29,16 +29,20 @@ import com.example.familibalance.ui.theme.*
 internal fun EconomySheetContent(
     child: ChildProfileState
 ) {
-    val achievements = remember(child) { getAchievements(child) }
     val claimedTitles = remember(child) {
         child.achievements.filter { it.isClaimed }.map { it.title }.toSet()
     }
     val curSym = RewardCurrency.symbolOf(child.rewardCurrency)
-    val branchTitles = mapOf(
-        AchievementBranch.DIARY to stringResource(R.string.eco_branch_diary),
-        AchievementBranch.WARDROBE to stringResource(R.string.eco_branch_wardrobe),
-        AchievementBranch.ROOM to stringResource(R.string.eco_branch_room)
-    )
+    // Диапазон наград за достижения — для одной строки «от X до Y»
+    // вместо полного списка на десятки строк.
+    val achievementRewardRange = remember(child.achievements) {
+        val rewards = child.achievements.filter { it.isVisible }.map { it.reward }
+        if (rewards.isEmpty()) {
+            null
+        } else {
+            (rewards.minOrNull() ?: 0) to (rewards.maxOrNull() ?: 0)
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -128,32 +132,24 @@ internal fun EconomySheetContent(
             item {
                 EconomySectionTitle(stringResource(R.string.economy2_shop_section))
             }
-            AchievementBranch.entries.forEach { branch ->
-                val branchItems = child.achievements
-                    .filter { it.isVisible && it.branch == branch }
-                    .sortedBy { it.targetCount }
-                if (branchItems.isNotEmpty()) {
-                    item {
-                        Text(
-                            text = branchTitles[branch] ?: branch.name,
-                            color = LocalAppPalette.current.primaryNeon,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+            // Достижения — одной строкой-диапазоном: раньше здесь был
+            // полный список на десятки строк, и шторка тарифов превращалась
+            // в бесконечную прокрутку.
+            item {
+                EconomyRow(
+                    title = stringResource(R.string.eco_achievements_row),
+                    value = when {
+                        achievementRewardRange == null -> "—"
+                        achievementRewardRange.first == achievementRewardRange.second ->
+                            "+${achievementRewardRange.first} $curSym"
+                        else -> stringResource(
+                            R.string.eco_achievements_range,
+                            "+${achievementRewardRange.first} $curSym",
+                            "+${achievementRewardRange.second} $curSym"
                         )
-                    }
-                    branchItems.forEach { config ->
-                        val display = achievements.firstOrNull { it.id == config.id }
-                        val isLocked = display?.isLocked == true
-                        item {
-                            EconomyRow(
-                                title = systemTitle(config.title),
-                                value = if (isLocked) "??? $curSym" else "+${config.reward} $curSym",
-                                valueColor = if (isLocked) TextSecondary else StatusGreen
-                            )
-                        }
-                    }
-                }
+                    },
+                    valueColor = StatusGreen
+                )
             }
 
             // ===== Секция 5: Темы оформления =====

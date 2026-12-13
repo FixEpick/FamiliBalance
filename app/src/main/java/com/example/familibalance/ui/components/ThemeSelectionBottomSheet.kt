@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,11 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import com.example.familibalance.AppLocaleContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -66,7 +64,6 @@ enum class StyleShopTab { THEMES, AVATARS, FRAMES }
  * Шторка «Магазин стиля»: живой предпросмотр темы, темы/аватары/рамки
  * и лёгкий Canvas-эффект частиц при выборе и покупке.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThemeSelectionBottomSheet(
     currentThemeId: String,
@@ -109,15 +106,14 @@ fun ThemeSelectionBottomSheet(
         burstTrigger++
     }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
+    // Шторка со своим Box-контейнером (частицы рисуются поверх контента),
+    // поэтому внутренние отступы и прокрутку она задаёт сама.
+    AppBottomSheet(
         onDismissRequest = onDismissRequest,
-        sheetState = sheetState,
-        containerColor = SpaceBgStart,
-        dragHandle = { androidx.compose.material3.BottomSheetDefaults.DragHandle() }
+        scrollable = false,
+        applyNavigationBarsPadding = false,
+        contentPadding = PaddingValues(0.dp)
     ) {
-        AppLocaleContent {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -261,7 +257,6 @@ fun ThemeSelectionBottomSheet(
                     onDismiss = { framePurchaseTarget = null }
                 )
             }
-        }
         }
     }
 }

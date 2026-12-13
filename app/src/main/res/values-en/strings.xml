@@ -225,13 +225,15 @@
     <string name="economy2_bonuses_section">Bonuses and multipliers</string>
     <string name="economy2_spend_section">What to spend on</string>
     <string name="economy2_fines_section">Fines and honest admission</string>
-    <string name="economy2_shop_section">Achievements and shop</string>
+    <string name="economy2_shop_section">Achievements</string>
+    <string name="eco_achievements_row">Per achievement</string>
+    <string name="eco_achievements_range">from %1$s to %2$s</string>
     <string name="economy_frames_section">🖼 Avatar frames</string>
     <string name="eco_perfect_day">Perfect day</string>
     <string name="eco_perfect_day_value">+25 ₽ and +15 XP</string>
     <string name="eco_chest">Bonus chest</string>
     <string name="eco_chest_value">15%%: 20–60 ₽ or 10–15 XP</string>
-    <string name="eco_parent_gifts">Gifts for parent</string>
+    <string name="eco_parent_gifts">Coupons</string>
     <string name="eco_parent_gifts_value">30–120 ₽</string>
 
     <!-- Pending quests sheet -->

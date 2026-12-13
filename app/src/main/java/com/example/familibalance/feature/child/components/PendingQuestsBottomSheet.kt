@@ -3,8 +3,6 @@ package com.example.familibalance.feature.child.components
 import com.example.familibalance.ui.components.PhotoAsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -23,6 +21,7 @@ import com.example.familibalance.*
 import com.example.familibalance.data.model.*
 import com.example.familibalance.util.*
 import com.example.familibalance.R
+import com.example.familibalance.ui.components.AppBottomSheet
 import com.example.familibalance.ui.theme.*
 import com.example.familibalance.viewmodel.actions.*
 
@@ -59,7 +58,6 @@ private fun collectPendingQuests(child: ChildProfileState, diaryRewardText: Stri
     return items
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PendingQuestsBottomSheet(
     child: ChildProfileState,
@@ -74,23 +72,10 @@ internal fun PendingQuestsBottomSheet(
     val editDesc = stringResource(R.string.a11y_edit_button)
     val deleteDesc = stringResource(R.string.a11y_delete_button)
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = SpaceBgStart,
-        contentColor = TextPrimary
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)
     ) {
-        AppLocaleContent {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 32.dp)
-            ) {
             Text(
                 text = stringResource(R.string.child_pending_title),
                 color = TextPrimary,
@@ -207,7 +192,5 @@ internal fun PendingQuestsBottomSheet(
             ) {
                 Text(stringResource(R.string.rules_understood), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
-        }
-        }
     }
 }

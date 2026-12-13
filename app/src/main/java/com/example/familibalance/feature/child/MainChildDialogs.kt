@@ -2,9 +2,6 @@ package com.example.familibalance.feature.child
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -16,7 +13,7 @@ import com.example.familibalance.feature.child.components.CashOutDialog
 import com.example.familibalance.feature.child.components.DreamGoalDialog
 import com.example.familibalance.feature.child.components.ParentGiftCard
 import com.example.familibalance.feature.child.components.XpLevelHistoryDialog
-import com.example.familibalance.ui.theme.GlassBackground
+import com.example.familibalance.ui.components.AppBottomSheet
 
 /** Верхние диалоги и шторки главного экрана ребёнка. */
 @Composable
@@ -76,7 +73,6 @@ fun MainChildTopDialogs(
 }
 
 /** Нижние диалоги и шторки главного экрана ребёнка. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainChildBottomDialogs(
     child: ChildProfileState,
@@ -102,15 +98,11 @@ fun MainChildBottomDialogs(
     }
 
     if (showGiftsSheet) {
-        ModalBottomSheet(
-            onDismissRequest = onGiftsDismiss,
-            containerColor = GlassBackground
-        ) {
+        AppBottomSheet(onDismissRequest = onGiftsDismiss) {
             ParentGiftCard(
                 balance = child.balance,
                 onSendGift = onSendGift,
-                onInsufficientFunds = onInsufficientFunds,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                onInsufficientFunds = onInsufficientFunds
             )
             Spacer(modifier = Modifier.height(24.dp))
         }
