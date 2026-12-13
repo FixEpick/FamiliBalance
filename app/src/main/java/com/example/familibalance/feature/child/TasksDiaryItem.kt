@@ -61,6 +61,7 @@ internal fun DiaryTaskCard(
     }
 
     TaskCard(
+        icon = com.example.familibalance.ui.theme.CloudIconType.DIARY,
         title = systemTitle(child.diaryTitle),
         emoji = "📚",
         description = systemDesc(child.diaryDesc),

@@ -29,6 +29,7 @@ import com.example.familibalance.data.model.QuestFrequency
 import com.example.familibalance.data.model.QuestStatus
 import com.example.familibalance.ui.components.EmptyState
 import com.example.familibalance.ui.components.TaskCard
+import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
 import com.example.familibalance.ui.theme.TextPrimary
@@ -88,6 +89,7 @@ internal fun TasksList(
                 val key = "bonus:${quest.id}"
                 TaskCard(
                     modifier = Modifier.animateItem(),
+                    icon = CloudIconType.GIFT,
                     title = quest.title,
                     emoji = "🎁",
                     description = quest.description.ifBlank {
@@ -108,6 +110,7 @@ internal fun TasksList(
             item {
                 TaskCard(
                     modifier = Modifier.animateItem(),
+                    icon = CloudIconType.CLOSET,
                     title = systemTitle(child.wardrobeTitle),
                     emoji = "👕",
                     description = systemDesc(child.wardrobeDesc),
@@ -126,6 +129,7 @@ internal fun TasksList(
             item {
                 TaskCard(
                     modifier = Modifier.animateItem(),
+                    icon = CloudIconType.ROOM,
                     title = systemTitle(child.roomTitle),
                     emoji = "🧹",
                     description = systemDesc(child.roomDesc),
@@ -175,6 +179,7 @@ internal fun TasksList(
                 val key = "custom:${quest.id}"
                 TaskCard(
                     modifier = Modifier.animateItem(),
+                    icon = CloudIconType.TASKS,
                     title = quest.title,
                     emoji = "📋",
                     description = quest.description.ifBlank {

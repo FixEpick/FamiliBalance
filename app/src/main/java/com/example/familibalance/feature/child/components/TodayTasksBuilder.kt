@@ -6,6 +6,7 @@ import com.example.familibalance.R
 import com.example.familibalance.data.model.ChildProfileState
 import com.example.familibalance.data.model.QuestFrequency
 import com.example.familibalance.data.model.QuestStatus
+import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.util.currencyString
 import com.example.familibalance.util.rewardCurrencySymbol
 import com.example.familibalance.util.systemTitle
@@ -22,6 +23,7 @@ fun buildTodayTasks(child: ChildProfileState): List<TodayTaskItem> {
             title = systemTitle(child.wardrobeTitle),
             reward = "+${child.wardrobeReward} $currency",
             emoji = "👕",
+            icon = CloudIconType.CLOSET,
             status = child.closetStatus,
             frequencyBadge = questFrequencyLabel(child.wardrobeFrequency),
             isRejected = !child.closetRejectReason.isNullOrBlank(),
@@ -34,6 +36,7 @@ fun buildTodayTasks(child: ChildProfileState): List<TodayTaskItem> {
             title = systemTitle(child.roomTitle),
             reward = "+${child.roomReward} $currency",
             emoji = "🧹",
+            icon = CloudIconType.ROOM,
             status = child.roomStatus,
             frequencyBadge = questFrequencyLabel(child.roomFrequency),
             isRejected = !child.roomRejectReason.isNullOrBlank(),
@@ -46,6 +49,7 @@ fun buildTodayTasks(child: ChildProfileState): List<TodayTaskItem> {
             title = systemTitle(child.diaryTitle),
             reward = currencyString(R.string.tasks_diary_reward),
             emoji = "📚",
+            icon = CloudIconType.DIARY,
             status = child.diaryStatus,
             frequencyBadge = questFrequencyLabel(child.diaryFrequency),
             isRejected = !child.diaryRejectReason.isNullOrBlank(),
@@ -60,6 +64,7 @@ fun buildTodayTasks(child: ChildProfileState): List<TodayTaskItem> {
                 title = quest.title,
                 reward = "+${quest.reward} $currency",
                 emoji = "🎁",
+                icon = CloudIconType.GIFT,
                 status = quest.status,
                 isRejected = !quest.rejectReason.isNullOrBlank(),
                 rejectReason = quest.rejectReason
@@ -73,6 +78,7 @@ fun buildTodayTasks(child: ChildProfileState): List<TodayTaskItem> {
                 title = quest.title,
                 reward = "+${quest.reward} $currency",
                 emoji = "📋",
+                icon = CloudIconType.TASKS,
                 status = quest.status,
                 frequencyBadge = questFrequencyLabel(quest.frequency),
                 isRejected = !quest.rejectReason.isNullOrBlank(),

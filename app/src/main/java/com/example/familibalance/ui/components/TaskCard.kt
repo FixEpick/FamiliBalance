@@ -35,8 +35,10 @@ import com.example.familibalance.data.model.*
 @Composable
 fun TaskCard(
     title: String,
-    /** Эмодзи-иконка задания (👕 шкаф, 🧹 комната, 📚 дневник и т.д.). */
+    /** Эмодзи-иконка задания — запасной вариант, если [icon] не задан. */
     emoji: String? = null,
+    /** Иллюстративная иконка задания (облачный стиль). Имеет приоритет над [emoji]. */
+    icon: CloudIconType? = null,
     description: String,
     reward: String,
     status: QuestStatus,
@@ -71,9 +73,15 @@ fun TaskCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Иконка задания — такая же плашка, как у дневника:
-                // раньше без иконки оставались шкаф, комната и бонус-квесты.
-                if (emoji != null) {
+                // Иконка задания. Приоритет — облачная иллюстрация:
+                // эмодзи остаются только там, где своего рисунка пока нет.
+                if (icon != null) {
+                    CloudStyleIcon(
+                        type = icon,
+                        size = 36.dp
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                } else if (emoji != null) {
                     Box(
                         modifier = Modifier
                             .size(34.dp)

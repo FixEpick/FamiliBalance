@@ -44,6 +44,8 @@ import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.util.stripLeadingEmoji
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.AccentOnColor
+import com.example.familibalance.ui.theme.CloudIconType
+import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
 import com.example.familibalance.ui.theme.DangerText
@@ -60,6 +62,8 @@ data class TodayTaskItem(
     val title: String,
     val reward: String,
     val emoji: String,
+    /** Иллюстративная иконка задания; если задана — рисуется вместо [emoji]. */
+    val icon: CloudIconType? = null,
     val status: QuestStatus,
     val frequencyBadge: String? = null,
     /** true — квест вернулся с причиной отклонения. */
@@ -256,7 +260,11 @@ private fun TodayTaskRow(
                     .background(AccentColor.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(task.emoji, fontSize = 23.sp)
+                if (task.icon != null) {
+                    CloudStyleIcon(type = task.icon, size = 40.dp)
+                } else {
+                    Text(task.emoji, fontSize = 23.sp)
+                }
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {

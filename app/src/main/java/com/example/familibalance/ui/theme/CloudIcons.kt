@@ -31,7 +31,11 @@ import androidx.compose.ui.unit.dp
  */
 enum class CloudIconType {
     HOME, TASKS, ACHIEVEMENTS, HISTORY, GOAL, SCREEN_TIME,
-    STREAK, BANK, SHOP_THEMES, SETTINGS, HONEST_CAT
+    STREAK, BANK, SHOP_THEMES, SETTINGS, HONEST_CAT,
+    // Иконки заданий: шкаф, комната, дневник и бонус-подарок.
+    // Раньше эти задачи рисовались эмодзи — на фоне иллюстраций
+    // они выглядели как системные символы в чужом стиле.
+    CLOSET, ROOM, DIARY, GIFT
 }
 
 private val CloudOutlineLight = Color(0xFF1E293B)
@@ -141,6 +145,10 @@ private fun DrawScope.drawCloudObject(
         CloudIconType.SHOP_THEMES -> drawPalette(outline, sw, holeColor)
         CloudIconType.SETTINGS -> drawGear(outline, sw)
         CloudIconType.HONEST_CAT -> drawCat(outline, sw)
+        CloudIconType.CLOSET -> drawCloset(outline, sw)
+        CloudIconType.ROOM -> drawRoom(outline, sw)
+        CloudIconType.DIARY -> drawDiary(outline, sw)
+        CloudIconType.GIFT -> drawGift(outline, sw)
     }
 }
 
@@ -182,6 +190,113 @@ private fun DrawScope.drawTasks(outline: Color, sw: Float) {
         moveTo(60f, 68f); lineTo(64.5f, 72.5f); lineTo(72f, 63f)
     }
     drawPath(check, Color.White, style = Stroke(width = sw * 1.1f))
+}
+
+/** Шкаф: двери с ручками — задача «Фото шкафа». */
+private fun DrawScope.drawCloset(outline: Color, sw: Float) {
+    drawRoundRect(
+        C_Amber,
+        topLeft = Offset(26f, 20f),
+        size = androidx.compose.ui.geometry.Size(48f, 64f),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(5f),
+        style = Stroke(width = sw)
+    )
+    // Створки
+    drawLine(outline.copy(alpha = 0.75f), Offset(50f, 22f), Offset(50f, 82f), strokeWidth = sw * 0.7f)
+    // Ручки
+    drawCircle(C_Steel, 2.6f, Offset(45f, 52f))
+    drawCircle(C_Steel, 2.6f, Offset(55f, 52f))
+    // Полка
+    drawLine(outline.copy(alpha = 0.6f), Offset(28f, 34f), Offset(72f, 34f), strokeWidth = sw * 0.6f)
+}
+
+/** Кровать — задача «Фото комнаты». */
+private fun DrawScope.drawRoom(outline: Color, sw: Float) {
+    drawRoundRect(
+        C_Steel,
+        Offset(24f, 40f),
+        androidx.compose.ui.geometry.Size(9f, 34f),
+        androidx.compose.ui.geometry.CornerRadius(4f),
+        style = Stroke(width = sw)
+    )
+    // Матрас
+    drawRoundRect(
+        C_Paper,
+        Offset(31f, 58f),
+        androidx.compose.ui.geometry.Size(45f, 16f),
+        androidx.compose.ui.geometry.CornerRadius(6f),
+        style = Stroke(width = sw)
+    )
+    // Подушка
+    drawRoundRect(
+        C_Sky,
+        Offset(35f, 48f),
+        androidx.compose.ui.geometry.Size(18f, 12f),
+        androidx.compose.ui.geometry.CornerRadius(5f),
+        style = Stroke(width = sw * 0.8f)
+    )
+    // Одеяло
+    drawRoundRect(
+        C_Purple,
+        Offset(55f, 53f),
+        androidx.compose.ui.geometry.Size(23f, 17f),
+        androidx.compose.ui.geometry.CornerRadius(5f),
+        style = Stroke(width = sw * 0.8f)
+    )
+    drawLine(outline, Offset(34f, 74f), Offset(34f, 82f), strokeWidth = sw * 0.8f)
+    drawLine(outline, Offset(73f, 74f), Offset(73f, 82f), strokeWidth = sw * 0.8f)
+}
+
+/** Дневник: книжка с закладкой — задача «Дневник». */
+private fun DrawScope.drawDiary(outline: Color, sw: Float) {
+    drawRoundRect(
+        C_Blue,
+        Offset(26f, 20f),
+        androidx.compose.ui.geometry.Size(46f, 64f),
+        androidx.compose.ui.geometry.CornerRadius(6f),
+        style = Stroke(width = sw)
+    )
+    // Корешок
+    drawLine(outline.copy(alpha = 0.8f), Offset(36f, 22f), Offset(36f, 82f), strokeWidth = sw * 0.8f)
+    // Закладка
+    val ribbon = Path().apply {
+        moveTo(62f, 20f); lineTo(62f, 42f); lineTo(56f, 35f); lineTo(50f, 42f); lineTo(50f, 20f); close()
+    }
+    drawPath(ribbon, C_Coral)
+    // Строки текста
+    listOf(38f, 50f, 62f).forEach { y ->
+        drawRoundRect(
+            Color.White.copy(alpha = 0.9f),
+            Offset(42f, y),
+            androidx.compose.ui.geometry.Size(20f, 4f),
+            androidx.compose.ui.geometry.CornerRadius(2f)
+        )
+    }
+}
+
+/** Подарок: коробка с лентой и бантом — бонусные задания. */
+private fun DrawScope.drawGift(outline: Color, sw: Float) {
+    drawRoundRect(
+        C_Coral,
+        Offset(28f, 44f),
+        androidx.compose.ui.geometry.Size(44f, 38f),
+        androidx.compose.ui.geometry.CornerRadius(5f),
+        style = Stroke(width = sw)
+    )
+    // Крышка
+    drawRoundRect(
+        C_Amber,
+        Offset(24f, 32f),
+        androidx.compose.ui.geometry.Size(52f, 14f),
+        androidx.compose.ui.geometry.CornerRadius(4f),
+        style = Stroke(width = sw)
+    )
+    // Лента
+    drawLine(outline.copy(alpha = 0.85f), Offset(50f, 46f), Offset(50f, 82f), strokeWidth = sw * 1.1f)
+    drawLine(outline.copy(alpha = 0.85f), Offset(50f, 32f), Offset(50f, 46f), strokeWidth = sw * 1.1f)
+    // Бант
+    drawCircle(C_Gold, 5f, Offset(44f, 27f), style = Stroke(width = sw * 0.8f))
+    drawCircle(C_Gold, 5f, Offset(56f, 27f), style = Stroke(width = sw * 0.8f))
 }
 
 private fun DrawScope.drawTrophy(outline: Color, sw: Float) {
