@@ -133,6 +133,43 @@ internal object PhotoStorage {
 
     // ────────────────────────────── Удаление ────────────────────────────────
 
+    /**
+     * Удаляет ВСЮ папку профиля в бакете (`<childId>/…`).
+     *
+     * [deleteQuestPhoto] чистит только те файлы, чьи URL ещё есть в состоянии
+     * профиля. Фото, удалённые из состояния раньше (или потерянные при
+     * конфликтах синхронизации), оставались в бакете навсегда: в продакшене
+     * накопилось 64 таких «сироты», которые до перевода бакета в приватный
+     * были доступны по прямой ссылке.
+     */
+    /**
+     * Полные пути файлов для удаления: `list()` может вернуть как имя файла,
+     * так и путь вместе с префиксом. Двойной префикс (`id/id/quest.jpg`)
+     * привёл бы к «тихому» отказу удаления — фото остались бы в бакете.
+     */
+    internal fun childFilePaths(childId: String, listedNames: List<String>): List<String> {
+        val prefix = "$childId/"
+        return listedNames.map { name ->
+            if (name.startsWith(prefix)) name else prefix + name
+        }
+    }
+
+    suspend fun deleteChildFolder(childId: String): Boolean {
+        if (childId.isBlank()) return false
+        val supabase = SupabaseManager.client ?: return true
+        return try {
+            val bucket = supabase.storage.from(BUCKET)
+            val paths = childFilePaths(childId, bucket.list(prefix = childId).map { it.name })
+            if (paths.isNotEmpty()) bucket.delete(paths)
+            Log.d("SupabaseManager", "Storage: папка $childId очищена (${paths.size} файлов)")
+            true
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.e("SupabaseManager", "Ошибка очистки папки $childId: ${e.message}")
+            false
+        }
+    }
+
     suspend fun deleteQuestPhoto(photoUrl: String): Boolean {
         if (photoUrl.isBlank()) return true
         val supabase = SupabaseManager.client ?: return true

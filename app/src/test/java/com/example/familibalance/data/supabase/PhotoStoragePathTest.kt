@@ -51,6 +51,31 @@ class PhotoStoragePathTest {
         assertNull(PhotoStorage.toStoragePath("https://example.com/other/picture.jpg"))
     }
 
+    // ── childFilePaths: пути для удаления всей папки профиля ──
+
+    @Test
+    fun `listed file names get folder prefix`() {
+        assertEquals(
+            listOf("user_42/a.jpg", "user_42/b.jpg"),
+            PhotoStorage.childFilePaths("user_42", listOf("a.jpg", "b.jpg"))
+        )
+    }
+
+    @Test
+    fun `already prefixed names are not duplicated`() {
+        // list() может вернуть путь вместе с префиксом: "id/id/x.jpg"
+        // в delete означает «файл не найден», и фото навсегда остаётся в бакете.
+        assertEquals(
+            listOf("user_42/a.jpg"),
+            PhotoStorage.childFilePaths("user_42", listOf("user_42/a.jpg"))
+        )
+    }
+
+    @Test
+    fun `empty listing produces empty paths`() {
+        assertEquals(emptyList<String>(), PhotoStorage.childFilePaths("user_42", emptyList()))
+    }
+
     @Test
     fun `blank values produce null`() {
         assertNull(PhotoStorage.toStoragePath(null))

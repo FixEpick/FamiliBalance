@@ -211,19 +211,12 @@ object SupabaseManager {
     suspend fun deleteAccount(context: Context): Boolean {
         val supabase = client ?: return false
 
-        // 1. Storage: собираем все http(s) URL фото из локальных профилей.
-        val photoUrls = AppSharedState.children.values.flatMap { child ->
-            buildList {
-                add(child.closetPhotoUrl)
-                add(child.roomPhotoUrl)
-                add(child.diaryPhotoUrl)
-                child.bonusQuests.forEach { add(it.photoUrl) }
-                child.customQuests.forEach { add(it.photoUrl) }
-            }
-        }.filterNotNull().filter { it.startsWith("http://") || it.startsWith("https://") }
-
-        photoUrls.forEach { url ->
-            runCatching { PhotoStorage.deleteQuestPhoto(url) }
+        // 1. Storage: удаляем ПАПКИ всех детей целиком.
+        // Раньше чистились только URL, перечисленные в состоянии профиля:
+        // фото, убранные из состояния раньше, оставались в бакете навсегда
+        // (в продакшене так накопилось 64 «сироты»).
+        AppSharedState.children.keys.forEach { childId ->
+            runCatching { PhotoStorage.deleteChildFolder(childId) }
         }
 
         // 2. RPC: удаляет строки family_profiles и самого auth.users.
@@ -253,17 +246,11 @@ object SupabaseManager {
      */
     suspend fun deleteChildProfile(context: Context, childId: String): Boolean {
         val supabase = client ?: return false
-        val profile = AppSharedState.children[childId] ?: return false
+        AppSharedState.children[childId] ?: return false
 
-        // 1. Storage: фото квестов/квестов-дневника этого профиля.
-        val photoUrls = buildList {
-            add(profile.closetPhotoUrl)
-            add(profile.roomPhotoUrl)
-            add(profile.diaryPhotoUrl)
-            profile.bonusQuests.forEach { add(it.photoUrl) }
-            profile.customQuests.forEach { add(it.photoUrl) }
-        }.filterNotNull().filter { it.startsWith("http://") || it.startsWith("https://") }
-        photoUrls.forEach { url -> runCatching { PhotoStorage.deleteQuestPhoto(url) } }
+        // 1. Storage: удаляем папку профиля целиком — все его фото, включая
+        // те, чьи URL уже убраны из состояния (иначе они остаются навсегда).
+        runCatching { PhotoStorage.deleteChildFolder(childId) }
 
         // 2. DELETE family_profiles — под RLS родителя (parent_user_id = auth.uid()).
         try {
