@@ -31,6 +31,16 @@ import com.example.familibalance.viewmodel.AuthViewModel
 import com.example.familibalance.viewmodel.UpdateViewModel
 import io.github.jan.supabase.auth.status.SessionStatus
 
+/**
+ * Максимальное время жизни сплэша.
+ *
+ * Страховка от «вечной» заставки: Supabase на холодном старте может остаться
+ * в [SessionStatus.Initializing] (нет сети / медленный DNS), а локальная
+ * инициализация — незавершиться на битом хранилище. Дольше этого времени
+ * заставка не живёт — приложение всё равно открывает экран входа.
+ */
+private const val SPLASH_MAX_MS = 8_000L
+
 class MainActivity : FragmentActivity() {
     private lateinit var viewModel: MainViewModel
     private lateinit var updateViewModel: UpdateViewModel
@@ -121,10 +131,12 @@ class MainActivity : FragmentActivity() {
                 var sessionReady by remember { mutableStateOf(false) }
                 LaunchedEffect(sessionStatus) {
                     if (sessionReady) return@LaunchedEffect
-                    val status = sessionStatus
-                    when (status) {
-                        SessionStatus.Initializing,
-                        is SessionStatus.RefreshFailure -> Unit
+                    when (val status = sessionStatus) {
+                        SessionStatus.Initializing -> Unit
+                        // RefreshFailure — восстановить сессию не удалось
+                        // (нет сети, истёк refresh-токен). Раньше этот статус
+                        // игнорировался и сплэш висел вечно — пускаем на вход.
+                        is SessionStatus.RefreshFailure -> sessionReady = true
                         is SessionStatus.Authenticated -> sessionReady = true
                         is SessionStatus.NotAuthenticated -> {
                             val settleMs = if (status.isSignOut) 300L else 1500L
@@ -133,7 +145,17 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                 }
-                if (!splashMinTimeElapsed || isInitializing || !sessionReady) {
+                // Предохранитель сплэша: Supabase может застрять в Initializing
+                // (офлайн-старт, медленный DNS), а локальная инициализация —
+                // на медленном диске. Дольше SPLASH_MAX_MS заставку не держим
+                // ни при каких условиях.
+                var splashWatchdogFired by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    kotlinx.coroutines.delay(SPLASH_MAX_MS)
+                    splashWatchdogFired = true
+                }
+                val splashBlocked = (!sessionReady || isInitializing) && !splashWatchdogFired
+                if (!splashMinTimeElapsed || splashBlocked) {
                     AppSplashScreen()
                     return@FamiliBalanceTheme
                 }

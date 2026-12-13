@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.5] — 2026-12-15
+
+### 🚀 Splash screen hang fixed
+- **No more endless splash:** when Supabase could not restore the session on a cold start (offline, slow DNS, expired refresh token) the app stayed on the splash screen forever. `RefreshFailure` is now treated as “no session” and the sign-in screen opens.
+- **Hard watchdog:** regardless of network or local storage state, the splash screen lives at most 8 seconds (`SPLASH_MAX_MS`) and the app always continues.
+- **Tests:** 253 unit tests passing.
+
 ## [2.5.4] — 2026-12-14
 
 ### 🔄 Auto-Update: endless install fixed
