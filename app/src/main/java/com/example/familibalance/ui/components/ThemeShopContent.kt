@@ -39,6 +39,8 @@ import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.AccentOnColor
 import com.example.familibalance.ui.theme.AllAppThemes
 import com.example.familibalance.ui.theme.AppThemeConfig
+import com.example.familibalance.ui.theme.CloudGlyph
+import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.DEFAULT_THEME_ID
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassStroke
@@ -272,7 +274,7 @@ private fun PreviewActions(
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("🏆", fontSize = 18.sp)
+                    CloudGlyph(type = CloudIconType.ACHIEVEMENTS, size = 18.dp)
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = stringResource(

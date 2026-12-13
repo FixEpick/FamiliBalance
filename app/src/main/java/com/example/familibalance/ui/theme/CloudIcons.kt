@@ -8,6 +8,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bed
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.Celebration
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -16,6 +18,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Savings
@@ -51,7 +54,9 @@ import androidx.compose.ui.unit.dp
 enum class CloudIconType {
     HOME, TASKS, ACHIEVEMENTS, HISTORY, GOAL, SCREEN_TIME,
     STREAK, BANK, SHOP_THEMES, SETTINGS, HONEST_CAT,
-    CLOSET, ROOM, DIARY, GIFT
+    CLOSET, ROOM, DIARY, GIFT,
+    // Служебные глифы для статусов и пустых состояний.
+    LOCK, CHECK, CELEBRATION
 }
 
 /** Векторный глиф для типа иконки. */
@@ -71,6 +76,9 @@ private fun vectorFor(type: CloudIconType): ImageVector = when (type) {
     CloudIconType.ROOM -> Icons.Filled.Bed
     CloudIconType.DIARY -> Icons.Filled.Book
     CloudIconType.GIFT -> Icons.Filled.CardGiftcard
+    CloudIconType.LOCK -> Icons.Filled.Lock
+    CloudIconType.CHECK -> Icons.Filled.Check
+    CloudIconType.CELEBRATION -> Icons.Filled.Celebration
 }
 
 /**
@@ -127,6 +135,33 @@ fun CloudStyleIcon(
             modifier = Modifier.size(size * if (compact) 0.94f else 0.62f)
         )
     }
+}
+
+/**
+ * Глиф без плашки — для мест, где фон уже задан (бейджи, кружки дней,
+ * заголовки с собственным акцентом). Цвет по умолчанию — тот же, что у
+ * [CloudStyleIcon]: акцент, подмешанный к тексту на светлых темах.
+ */
+@Composable
+fun CloudGlyph(
+    type: CloudIconType,
+    modifier: Modifier = Modifier,
+    size: Dp = 24.dp,
+    tint: Color = Color.Unspecified,
+    contentDescription: String? = null
+) {
+    val theme = LocalAppTheme.current
+    val color = if (tint == Color.Unspecified) {
+        if (theme.isDark) theme.accent else lerp(theme.accent, theme.primaryText, 0.25f)
+    } else {
+        tint
+    }
+    Icon(
+        imageVector = vectorFor(type),
+        contentDescription = contentDescription,
+        tint = color,
+        modifier = modifier.size(size)
+    )
 }
 
 /**

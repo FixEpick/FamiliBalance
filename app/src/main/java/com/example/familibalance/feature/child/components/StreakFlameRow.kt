@@ -13,7 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.ui.components.EmojiIcon
+import com.example.familibalance.ui.theme.CloudGlyph
 import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.GlassBackground
@@ -281,7 +281,11 @@ private fun RowScope.FireDayCell(
         contentAlignment = Alignment.Center
     ) {
         when {
-            isDone -> Text(text = "🔥", fontSize = 18.sp)
+            isDone -> CloudGlyph(
+                type = CloudIconType.STREAK,
+                size = 20.dp,
+                tint = FireOrange
+            )
             isToday -> Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center

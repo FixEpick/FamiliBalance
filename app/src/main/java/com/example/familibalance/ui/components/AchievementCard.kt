@@ -144,17 +144,17 @@ fun AchievementCard(
             }
             Spacer(modifier = Modifier.width(8.dp))
             if (isLocked) {
-                EmojiIcon(
-                    emoji = "🔒",
+                CloudGlyph(
+                    type = CloudIconType.LOCK,
                     size = 24.dp,
+                    tint = TextSecondary,
                     contentDescription = lockedDesc
                 )
             } else if (isCompleted) {
-                EmojiIcon(
-                    emoji = "✓",
+                CloudGlyph(
+                    type = CloudIconType.CHECK,
                     size = 24.dp,
-                    color = StatusGreen,
-                    fontWeight = FontWeight.Bold,
+                    tint = StatusGreen,
                     contentDescription = completedDesc
                 )
             }

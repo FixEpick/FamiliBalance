@@ -35,6 +35,7 @@ import com.example.familibalance.feature.child.achievementProgressFraction
 import com.example.familibalance.feature.child.selectAchievementsPreview
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.AccentOnColor
+import com.example.familibalance.ui.theme.CloudGlyph
 import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.GlassBackground
@@ -143,7 +144,7 @@ private fun AchievementPreviewRow(
                     .background(AccentColor.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
-                Text("🏆", fontSize = 21.sp)
+                CloudGlyph(type = CloudIconType.ACHIEVEMENTS, size = 21.dp)
             }
 
             Spacer(modifier = Modifier.width(10.dp))

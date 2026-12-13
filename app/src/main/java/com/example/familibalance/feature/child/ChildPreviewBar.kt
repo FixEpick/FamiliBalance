@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.AppThemeConfig
+import com.example.familibalance.ui.theme.CloudGlyph
+import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
@@ -88,10 +90,14 @@ internal fun ThemePreviewBar(
                         )
                     }
                 } else {
-                    Text("🔒", fontSize = 14.sp)
+                    CloudGlyph(type = CloudIconType.LOCK, size = 16.dp, tint = TextSecondary)
                 }
             }
-            is ThemeUnlockRule.Achievement -> Text("🏆", fontSize = 14.sp)
+            is ThemeUnlockRule.Achievement -> CloudGlyph(
+                type = CloudIconType.ACHIEVEMENTS,
+                size = 16.dp,
+                tint = AccentColor
+            )
             ThemeUnlockRule.Free, is ThemeUnlockRule.Level -> Unit
         }
         IconButton(

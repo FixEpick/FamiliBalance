@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.AccentOnColor
+import com.example.familibalance.ui.theme.CloudGlyph
+import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
 import com.example.familibalance.ui.theme.StatusGreen
@@ -99,7 +101,7 @@ fun StreakStrip(
                         .background(AccentColor.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("🔥", fontSize = 24.sp)
+                    CloudGlyph(type = CloudIconType.STREAK, size = 26.dp)
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {

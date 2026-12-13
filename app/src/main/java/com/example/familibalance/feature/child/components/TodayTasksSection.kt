@@ -44,6 +44,7 @@ import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.util.stripLeadingEmoji
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.AccentOnColor
+import com.example.familibalance.ui.theme.CloudGlyph
 import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.GlassBackground
@@ -171,7 +172,7 @@ fun TodayTasksSection(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("📭", fontSize = 20.sp)
+                    CloudGlyph(type = CloudIconType.TASKS, size = 20.dp)
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = stringResource(R.string.home_no_tasks),
@@ -379,7 +380,7 @@ private fun AllTasksDoneRow(onClick: () -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("🎉", fontSize = 20.sp)
+            CloudGlyph(type = CloudIconType.CELEBRATION, size = 20.dp)
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = stringResource(R.string.home_tasks_all_done),

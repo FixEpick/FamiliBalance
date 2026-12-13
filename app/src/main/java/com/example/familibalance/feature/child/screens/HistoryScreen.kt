@@ -433,7 +433,7 @@ fun HistoryScreen(
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("⏳", fontSize = 24.sp)
+                        CloudGlyph(type = CloudIconType.SCREEN_TIME, size = 24.dp)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
