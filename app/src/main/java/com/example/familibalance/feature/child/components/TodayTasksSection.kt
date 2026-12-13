@@ -20,7 +20,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -219,27 +218,8 @@ fun TodayTasksSection(
                         onRejectInfo = { rejectedTask = task }
                     )
                 }
-
-                OutlinedButton(
-                    onClick = onAllTasksClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, AccentColor.copy(alpha = 0.45f)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = AccentColor.copy(alpha = 0.08f),
-                        contentColor = AccentColor
-                    )
-                ) {
-                    Text(
-                        text = stringResource(R.string.home_tasks_all),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = "→", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                }
+                // Нижнюю широкую кнопку «Все задания» убрали: она дублировала
+                // текстовую ссылку справа от заголовка блока.
             }
         }
     }

@@ -6,7 +6,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -70,8 +69,9 @@ class TodayTasksSectionTest {
         composeRule.onNodeWithText("Task 4").assertIsDisplayed()
         composeRule.onNodeWithText("Task 5").assertDoesNotExist()
 
-        // «Все задания» есть и в заголовке, и в нижней кнопке — жмём нижнюю.
-        composeRule.onAllNodesWithText(string(R.string.home_tasks_all))[1]
+        // Кнопка «Все задания» осталась одна — ссылка справа от заголовка
+        // (нижнюю широкую кнопку убрали как дубль).
+        composeRule.onNodeWithText(string(R.string.home_tasks_all))
             .performScrollTo()
             .performClick()
         assertTrue(allClicked)

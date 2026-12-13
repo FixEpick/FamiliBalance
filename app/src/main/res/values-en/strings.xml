@@ -500,6 +500,7 @@
     <string name="gamification_rank_legend">House Legend</string>
     <string name="mult_breakdown">×%1$.2f (Level ×%2$.2f + Streak ×%3$.2f)</string>
     <string name="child_level_badge">Lv. %1$d</string>
+    <string name="child_level_rank_badge">Lv. %1$d • %2$s</string>
     <string name="child_xp_progress">%1$d / %2$d XP</string>
     <string name="child_reward_mult">×%1$.1f</string>
     <string name="child_xp_history_title">Level &amp; XP history</string>

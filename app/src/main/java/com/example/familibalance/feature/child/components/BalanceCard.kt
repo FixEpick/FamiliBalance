@@ -48,6 +48,7 @@ import com.example.familibalance.ui.theme.ThemeArtIcon
 import com.example.familibalance.ui.theme.heroContentColor
 import com.example.familibalance.ui.theme.heroGradientColors
 import com.example.familibalance.util.FeedbackManager
+import com.example.familibalance.util.GamificationEngine
 import com.example.familibalance.util.rewardCurrencySymbol
 
 /**
@@ -191,11 +192,17 @@ fun BalanceCard(
                                 border = BorderStroke(1.dp, contentColor.copy(alpha = 0.50f)),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
+                                // Уровень и ранг — в одном бейдже: в шапке профиля
+                                // этот блок убран, вся информация об уровне теперь здесь.
+                                val rankName = stringResource(
+                                    GamificationEngine.rankTitleRes(GamificationEngine.rankForLevel(level))
+                                )
                                 Text(
-                                    text = stringResource(R.string.child_level_badge, level),
+                                    text = stringResource(R.string.child_level_rank_badge, level, rankName),
                                     color = contentColor,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                 )
                             }
