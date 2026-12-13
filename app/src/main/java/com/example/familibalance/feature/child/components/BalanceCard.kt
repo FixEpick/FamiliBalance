@@ -1,8 +1,19 @@
 package com.example.familibalance.feature.child.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,13 +34,20 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
@@ -49,6 +67,8 @@ import com.example.familibalance.ui.theme.ThemeArtIcon
 import com.example.familibalance.ui.theme.avatar.ClayAvatarExpression
 import com.example.familibalance.ui.theme.heroContentColor
 import com.example.familibalance.ui.theme.heroGradientColors
+import com.example.familibalance.ui.theme.press3d
+import com.example.familibalance.ui.theme.rememberReducedMotion
 import com.example.familibalance.util.FeedbackManager
 import com.example.familibalance.util.GamificationEngine
 import com.example.familibalance.util.rewardCurrencySymbol
@@ -90,6 +110,45 @@ fun BalanceCard(
         end = Offset.Infinite
     )
 
+    val reduced = rememberReducedMotion()
+
+    // Заполнение шкалы XP: раньше полоска «телепортировалась» на новое значение.
+    val xpFraction by animateFloatAsState(
+        targetValue = if (xpForNext > 0) {
+            (xpIntoLevel.toFloat() / xpForNext).coerceIn(0f, 1f)
+        } else {
+            0f
+        },
+        animationSpec = spring(dampingRatio = 0.75f, stiffness = 220f),
+        label = "xpFraction"
+    )
+
+    // Повышение уровня: бейдж подпрыгивает и вспыхивает.
+    var previousLevel by remember { mutableStateOf(level) }
+    val levelUp = remember { Animatable(0f) }
+    LaunchedEffect(level) {
+        if (level > previousLevel && !reduced) {
+            levelUp.snapTo(0f)
+            levelUp.animateTo(1f, tween(durationMillis = 900, easing = FastOutSlowInEasing))
+        }
+        previousLevel = level
+    }
+    val levelPulse = if (reduced) 0f else levelUp.value
+
+    // Медленный блик по градиенту карточки (раз в ~6 секунд).
+    val gloss = rememberInfiniteTransition(label = "heroGloss").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 6200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "heroGlossValue"
+    )
+
+    // Блок уровня/XP нажимается как физическая кнопка.
+    val xpInteraction = remember { MutableInteractionSource() }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = heroShape,
@@ -101,6 +160,27 @@ fun BalanceCard(
                 .fillMaxWidth()
                 .clip(heroShape)
                 .background(heroBrush)
+                // Медленный блик по поверхности: карточка «живёт», даже когда
+                // ребёнок ничего не нажимает. Значение читается в фазе отрисовки —
+                // рекомпозиции нет, отдельный слой не создаётся.
+                .drawWithContent {
+                    drawContent()
+                    if (reduced) return@drawWithContent
+                    val p = gloss.value
+                    val band = size.width * 0.35f
+                    val x = -band + p * (size.width + band * 2f)
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = 0.10f),
+                                Color.Transparent
+                            ),
+                            start = Offset(x, 0f),
+                            end = Offset(x + band, size.height)
+                        )
+                    )
+                }
         ) {
             // Крупный тематический арт-символ справа, уходит за край карточки.
             // Держим ниже и бледнее, чтобы не спорить с текстом.
@@ -184,8 +264,13 @@ fun BalanceCard(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth(0.5f)
+                        .press3d(interactionSource = xpInteraction, enabled = onLevelClick != null)
                         .clip(RoundedCornerShape(14.dp))
-                        .clickable(enabled = onLevelClick != null) { onLevelClick?.invoke() },
+                        .clickable(
+                            interactionSource = xpInteraction,
+                            indication = null,
+                            enabled = onLevelClick != null
+                        ) { onLevelClick?.invoke() },
                     shape = RoundedCornerShape(14.dp),
                     color = Color.Transparent,
                     border = if (onLevelClick != null) {
@@ -198,7 +283,12 @@ fun BalanceCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
-                                color = contentColor.copy(alpha = 0.20f),
+                                // Вспышка и подскок при повышении уровня.
+                                modifier = Modifier.graphicsLayer {
+                                    scaleX = 1f + levelPulse * 0.12f
+                                    scaleY = 1f + levelPulse * 0.12f
+                                },
+                                color = contentColor.copy(alpha = (0.20f + levelPulse * 0.35f).coerceAtMost(1f)),
                                 border = BorderStroke(1.dp, contentColor.copy(alpha = 0.50f)),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
@@ -252,11 +342,6 @@ fun BalanceCard(
                             // блоку по-прежнему открывает историю уровня.
                         }
                         Spacer(modifier = Modifier.height(6.dp))
-                        val xpFraction = if (xpForNext > 0) {
-                            (xpIntoLevel.toFloat() / xpForNext).coerceIn(0f, 1f)
-                        } else {
-                            0f
-                        }
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()

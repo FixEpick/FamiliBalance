@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Paid
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Refresh
@@ -46,6 +47,8 @@ enum class GameIconType(val image: ImageVector) {
     Trophy(Icons.Filled.EmojiEvents),
     Book(Icons.AutoMirrored.Filled.MenuBook),
     Gift(Icons.Filled.CardGiftcard),
+    // Магазин стиля: палитра тем (используется в онбординге ребёнка).
+    Palette(Icons.Filled.Palette),
     Phone(Icons.Filled.PhoneAndroid),
     Lock(Icons.Filled.Lock),
     Schedule(Icons.Filled.Schedule),

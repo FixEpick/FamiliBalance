@@ -2,18 +2,11 @@ package com.example.familibalance.ui.onboarding
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,35 +29,40 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
-import com.example.familibalance.ui.components.GameButton
-import com.example.familibalance.ui.components.GameButtonVariant
-import com.example.familibalance.ui.components.GameIconType
-import com.example.familibalance.ui.theme.AccentColor
+import com.example.familibalance.ui.components.ConfettiOverlay
 import com.example.familibalance.ui.theme.GlassStroke
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
-import com.example.familibalance.util.FeedbackManager
+import com.example.familibalance.ui.theme.rememberReducedMotion
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
+
+/** Пауза между «Начать» и переходом: конфетти успевает появиться. */
+private const val FINISH_CELEBRATION_MS = 420L
 
 /**
  * Pager слайдов онбординга: анимированный индикатор шагов,
  * сцена с параллаксом и заметная кнопка «Начать» на последнем слайде.
+ *
+ * Индикатор и кнопка вынесены в OnboardingControls.kt — файл держим
+ * компактным, а элементы переиспользуются.
  */
 @Composable
 fun OnboardingPager(
@@ -76,6 +74,10 @@ fun OnboardingPager(
     val pagerState = rememberPagerState(pageCount = { slides.size })
     val scope = rememberCoroutineScope()
     val isLastPage = pagerState.currentPage == slides.lastIndex
+    val reduced = rememberReducedMotion()
+
+    var confettiTrigger by remember { mutableIntStateOf(0) }
+    var finishing by remember { mutableStateOf(false) }
 
     fun goBack() {
         if (pagerState.currentPage > 0) {
@@ -87,139 +89,129 @@ fun OnboardingPager(
         }
     }
 
-    BackHandler { goBack() }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp)
-            .padding(top = 24.dp, bottom = 28.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OnboardingStepIndicator(
-                pageCount = slides.size,
-                currentPage = pagerState.currentPage,
-                modifier = Modifier.weight(1f)
-            )
-            AnimatedVisibility(
-                visible = !isLastPage,
-                enter = fadeIn(tween(200)) + expandHorizontally(tween(200)),
-                exit = fadeOut(tween(150)) + shrinkHorizontally(tween(150))
-            ) {
-                TextButton(onClick = onFinish) {
-                    Text(
-                        text = stringResource(R.string.onboarding_skip),
-                        color = TextSecondary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
+    /**
+     * Финальный переход. Сначала запускаем конфетти, потом уходим на экран
+     * входа: без короткой паузы пользователь не успевает увидеть салют.
+     * При «Убрать анимации» уходим сразу и без частиц.
+     */
+    fun finishWithCelebration() {
+        if (finishing) return
+        finishing = true
+        if (reduced) {
+            onFinish()
+            return
         }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            beyondViewportPageCount = 1
-        ) { page ->
-            OnboardingSlidePage(
-                slide = slides[page],
-                pageOffset = {
-                    ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
-                        .absoluteValue
-                        .coerceIn(0f, 1f)
-                }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            AnimatedVisibility(
-                visible = !isLastPage,
-                enter = fadeIn(tween(200)) + expandHorizontally(tween(200)),
-                exit = fadeOut(tween(150)) + shrinkHorizontally(tween(150))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF1E293B))
-                        .border(1.dp, GlassStroke, RoundedCornerShape(12.dp))
-                        .clickable { goBack() }
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.onboarding_back),
-                        color = TextPrimary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            OnboardingCtaButton(
-                isLastPage = isLastPage,
-                onClick = {
-                    if (isLastPage) {
-                        onFinish()
-                    } else {
-                        scope.launch {
-                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                        }
-                    }
-                },
-                modifier = Modifier.weight(1f)
-            )
+        confettiTrigger += 1
+        scope.launch {
+            delay(FINISH_CELEBRATION_MS)
+            onFinish()
         }
     }
-}
 
-/** Анимированный индикатор шагов: активная «пилюля» плавно расширяется. */
-@Composable
-fun OnboardingStepIndicator(
-    pageCount: Int,
-    currentPage: Int,
-    modifier: Modifier = Modifier
-) {
-    val accent = AccentColor
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        repeat(pageCount) { index ->
-            val active = index == currentPage
-            val completed = index < currentPage
-            val width by animateDpAsState(
-                targetValue = if (active) 30.dp else 8.dp,
-                animationSpec = tween(300, easing = FastOutSlowInEasing),
-                label = "stepWidth"
-            )
-            val color by animateColorAsState(
-                targetValue = if (active || completed) accent else GlassStroke,
-                animationSpec = tween(300, easing = FastOutSlowInEasing),
-                label = "stepColor"
-            )
-            Box(
+    BackHandler { goBack() }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .padding(top = 24.dp, bottom = 28.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OnboardingStepIndicator(
+                    pageCount = slides.size,
+                    currentPage = pagerState.currentPage,
+                    modifier = Modifier.weight(1f)
+                )
+                AnimatedVisibility(
+                    visible = !isLastPage,
+                    enter = fadeIn(tween(200)) + expandHorizontally(tween(200)),
+                    exit = fadeOut(tween(150)) + shrinkHorizontally(tween(150))
+                ) {
+                    TextButton(onClick = onFinish) {
+                        Text(
+                            text = stringResource(R.string.onboarding_skip),
+                            color = TextSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            HorizontalPager(
+                state = pagerState,
                 modifier = Modifier
-                    .height(8.dp)
-                    .width(width)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(color)
-            )
+                    .fillMaxWidth()
+                    .weight(1f),
+                beyondViewportPageCount = 1
+            ) { page ->
+                OnboardingSlidePage(
+                    slide = slides[page],
+                    pageOffset = {
+                        ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
+                            .absoluteValue
+                            .coerceIn(0f, 1f)
+                    }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AnimatedVisibility(
+                    visible = !isLastPage,
+                    enter = fadeIn(tween(200)) + expandHorizontally(tween(200)),
+                    exit = fadeOut(tween(150)) + shrinkHorizontally(tween(150))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF1E293B))
+                            .border(1.dp, GlassStroke, RoundedCornerShape(12.dp))
+                            .clickable { goBack() }
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.onboarding_back),
+                            color = TextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                OnboardingCtaButton(
+                    isLastPage = isLastPage,
+                    onClick = {
+                        if (isLastPage) {
+                            finishWithCelebration()
+                        } else {
+                            scope.launch {
+                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                            }
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
+
+        // Салют на финальном «Начать». Оверлей не перехватывает касания.
+        ConfettiOverlay(
+            trigger = confettiTrigger,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }
 
@@ -280,59 +272,6 @@ private fun OnboardingSlidePage(
                     alpha = 1f - offset
                     translationY = offset * 6.dp.toPx()
                 }
-        )
-    }
-}
-
-/**
- * Кнопка «Далее» / «Начать». На последнем слайде получает мягкое
- * пульсирующее свечение вокруг акцентной кнопки.
- */
-@Composable
-private fun OnboardingCtaButton(
-    isLastPage: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    val accent = AccentColor
-
-    val glow by rememberInfiniteTransition(label = "ctaGlow").animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.85f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "ctaGlowValue"
-    )
-
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        if (isLastPage) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .padding(horizontal = 6.dp, vertical = 4.dp)
-                    .shadow(
-                        elevation = 18.dp,
-                        shape = RoundedCornerShape(20.dp),
-                        ambientColor = accent.copy(alpha = glow),
-                        spotColor = accent.copy(alpha = glow)
-                    )
-            )
-        }
-        GameButton(
-            text = stringResource(
-                if (isLastPage) R.string.onboarding_start else R.string.onboarding_next
-            ),
-            icon = if (isLastPage) GameIconType.Rocket else GameIconType.ArrowForward,
-            variant = GameButtonVariant.Lime,
-            onClick = {
-                FeedbackManager.playClick(context, haptic)
-                onClick()
-            },
-            height = if (isLastPage) 58.dp else 52.dp
         )
     }
 }

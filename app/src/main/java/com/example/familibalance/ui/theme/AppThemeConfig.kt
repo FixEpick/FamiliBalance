@@ -3,6 +3,7 @@ package com.example.familibalance.ui.theme
 import androidx.annotation.StringRes
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import com.example.familibalance.R
 
 enum class BackgroundPattern { STARS, CYBER_GRID, CLOUDS, PIXELS, CANDY, DRAGON_SCALES, SUN_RAYS, PLANETS }
@@ -23,6 +24,16 @@ sealed interface ThemeUnlockRule {
     data class Level(val minLevel: Int) : ThemeUnlockRule
 }
 
+/**
+ * Полное описание темы.
+ *
+ * Помимо цветов тема задаёт *характер*:
+ * [accentSecondary] — второй оттенок для градиентов и свечений (без него
+ * все темы выглядели монохромными);
+ * [patternAlpha] — плотность фонового узора (0 — авто по тёмности);
+ * [cornerScale] — характер скруглений (пиксельные темы — строгие,
+ * «пузырьковые» — круглее). Ноль новых ассетов: только токены.
+ */
 data class AppThemeConfig(
     val id: String,
     val title: String,
@@ -35,10 +46,34 @@ data class AppThemeConfig(
     val primaryText: Color,
     val secondaryText: Color,
     val accent: Color,
+    /** Второй акцент: середина градиентов, второе световое пятно, конфетти. */
+    val accentSecondary: Color = accent,
     val onAccentText: Color,
     val pattern: BackgroundPattern,
+    /** Плотность узора фона; 0 — взять [resolvedPatternAlpha] по тёмности. */
+    val patternAlpha: Float = 0f,
+    /** Множитель радиуса скруглений: 0.42 — почти прямые углы, 1.25 — «пузыри». */
+    val cornerScale: Float = 1f,
     val unlockRule: ThemeUnlockRule = ThemeUnlockRule.Free
 )
+
+/**
+ * Второй уровень поверхности: нижние шторки и вложенные блоки.
+ *
+ * Раньше шторки рисовались тем же цветом, что и фон экрана, и «прилипали»
+ * к нему. Теперь поверхность чуть отличена от фона: в тёмных темах светлее
+ * (ближе к источнику света), в светлых — наоборот, чуть темнее.
+ */
+val AppThemeConfig.surfaceElevated: Color
+    get() = if (isDark) {
+        lerp(background, Color.White, 0.06f)
+    } else {
+        lerp(background, Color.Black, 0.03f)
+    }
+
+/** Итоговая плотность узора: явное значение темы или авто по тёмности. */
+val AppThemeConfig.resolvedPatternAlpha: Float
+    get() = if (patternAlpha > 0f) patternAlpha else if (isDark) 0.10f else 0.07f
 
 val AllAppThemes = listOf(
     AppThemeConfig(
@@ -53,6 +88,7 @@ val AllAppThemes = listOf(
         primaryText = Color(0xFFF1F5F9),
         secondaryText = Color(0xFF94A3B8),
         accent = Color(0xFF38BDF8),
+        accentSecondary = Color(0xFF818CF8),
         onAccentText = Color(0xFF090D16),
         pattern = BackgroundPattern.STARS,
         unlockRule = ThemeUnlockRule.Free
@@ -69,8 +105,12 @@ val AllAppThemes = listOf(
         primaryText = Color(0xFFE2E8F0),
         secondaryText = Color(0xFF7DD3FC),
         accent = Color(0xFF00F5D4),
+        accentSecondary = Color(0xFFFF2E93),
         onAccentText = Color(0xFF090D16),
         pattern = BackgroundPattern.CYBER_GRID,
+        patternAlpha = 0.11f,
+        // Техно: скругления острее, узор плотнее.
+        cornerScale = 0.75f,
         unlockRule = ThemeUnlockRule.Paid(price = 150)
     ),
     AppThemeConfig(
@@ -81,10 +121,12 @@ val AllAppThemes = listOf(
         background = Color(0xFF1A0B2E),
         backgroundGradientEnd = Color(0xFF2E1042),
         cardBackground = Color(0xD926123D),
-        cardBorder = Color(0xFF581C87),
+        // Рамка была #581C87 — контраст к карточке ~1.5, граница не читалась.
+        cardBorder = Color(0xFF7E22CE),
         primaryText = Color(0xFFFAF5FF),
         secondaryText = Color(0xFFD8B4FE),
         accent = Color(0xFFF43F5E),
+        accentSecondary = Color(0xFFA855F7),
         onAccentText = Color(0xFF1A0B2E),
         pattern = BackgroundPattern.PLANETS,
         unlockRule = ThemeUnlockRule.Paid(price = 250)
@@ -101,6 +143,7 @@ val AllAppThemes = listOf(
         primaryText = Color(0xFFFFFBEB),
         secondaryText = Color(0xFFD6C7B2),
         accent = Color(0xFFF59E0B),
+        accentSecondary = Color(0xFFEF4444),
         onAccentText = Color(0xFF18120B),
         pattern = BackgroundPattern.DRAGON_SCALES,
         unlockRule = ThemeUnlockRule.Achievement(
@@ -120,6 +163,7 @@ val AllAppThemes = listOf(
         primaryText = Color(0xFF0F172A),
         secondaryText = Color(0xFF475569),
         accent = Color(0xFF2563EB),
+        accentSecondary = Color(0xFF7DD3FC),
         onAccentText = Color(0xFFFFFFFF),
         pattern = BackgroundPattern.CLOUDS,
         unlockRule = ThemeUnlockRule.Free
@@ -131,13 +175,19 @@ val AllAppThemes = listOf(
         isDark = false,
         background = Color(0xFFECFDF5),
         backgroundGradientEnd = Color(0xFFD1FAE5),
-        cardBackground = Color(0xFFFFFFFF),
-        cardBorder = Color(0xFFA7F3D0),
+        // Светлые темы раньше все были с белыми карточками — теперь у каждой свой тон.
+        cardBackground = Color(0xFFF5FEF9),
+        // #A7F3D0 давал контраст 1.25 к карточке — граница не читалась.
+        cardBorder = Color(0xFF6EE7B7),
         primaryText = Color(0xFF064E3B),
         secondaryText = Color(0xFF047857),
         accent = Color(0xFF10B981),
+        accentSecondary = Color(0xFF06B6D4),
         onAccentText = Color(0xFF052E22),
         pattern = BackgroundPattern.PIXELS,
+        patternAlpha = 0.08f,
+        // Пиксель-стиль: почти прямые углы.
+        cornerScale = 0.42f,
         unlockRule = ThemeUnlockRule.Paid(price = 150)
     ),
     AppThemeConfig(
@@ -147,13 +197,17 @@ val AllAppThemes = listOf(
         isDark = false,
         background = Color(0xFFFDF2F8),
         backgroundGradientEnd = Color(0xFFFCE7F3),
-        cardBackground = Color(0xFFFFFFFF),
-        cardBorder = Color(0xFFFBCFE8),
+        cardBackground = Color(0xFFFFF7FB),
+        cardBorder = Color(0xFFF9A8D4),
         primaryText = Color(0xFF500724),
         secondaryText = Color(0xFF831843),
         accent = Color(0xFFEC4899),
+        accentSecondary = Color(0xFFA855F7),
         onAccentText = Color(0xFF2A0011),
         pattern = BackgroundPattern.CANDY,
+        patternAlpha = 0.08f,
+        // «Пузырьки»: всё максимально круглое.
+        cornerScale = 1.25f,
         unlockRule = ThemeUnlockRule.Paid(price = 200)
     ),
     AppThemeConfig(
@@ -163,11 +217,12 @@ val AllAppThemes = listOf(
         isDark = false,
         background = Color(0xFFFFFBEB),
         backgroundGradientEnd = Color(0xFFFEF3C7),
-        cardBackground = Color(0xFFFFFFFF),
-        cardBorder = Color(0xFFFDE68A),
+        cardBackground = Color(0xFFFFFDF2),
+        cardBorder = Color(0xFFFCD34D),
         primaryText = Color(0xFF451A03),
         secondaryText = Color(0xFF78350F),
         accent = Color(0xFFEA580C),
+        accentSecondary = Color(0xFFFACC15),
         onAccentText = Color(0xFF2A0F02),
         pattern = BackgroundPattern.SUN_RAYS,
         unlockRule = ThemeUnlockRule.Achievement(

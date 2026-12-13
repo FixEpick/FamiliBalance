@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.ui.components.GameIcon
 import com.example.familibalance.ui.theme.GlassBackground
+import com.example.familibalance.ui.theme.rememberDeviceTilt
+import com.example.familibalance.ui.theme.rememberReducedMotion
 import kotlin.math.absoluteValue
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -40,6 +42,11 @@ import kotlin.math.sin
 /**
  * Живая сцена онбординга: пульсирующие кольца, парящая иконка
  * и orbiting-частицы вокруг неё.
+ *
+ * Слои двигаются с разной скоростью (кольца → шар → частицы), из-за чего
+ * при пролистывании возникает глубина: раньше все три слоя смещались
+ * одинаково и сцена выглядела плоской наклейкой. Дополнительно шар
+ * наклоняется за устройством — псевдо-3D без 3D-движка.
  *
  * [pageOffset] читается внутри `graphicsLayer`/`offset`-лямбд, поэтому
  * скролл pager не вызывает рекомпозицию сцены на каждом кадре.
@@ -50,9 +57,14 @@ fun OnboardingScene(
     pageOffset: () -> Float,
     modifier: Modifier = Modifier
 ) {
-    val density = LocalDensity.current
+    val localDensity = LocalDensity.current
     val particleBackground = GlassBackground
+    val reduced = rememberReducedMotion()
+    val tilt = rememberDeviceTilt(maxPitchDegrees = 7f, maxRollDegrees = 9f)
     val infinite = rememberInfiniteTransition(label = "onboardingScene")
+
+    // Амплитуда движения: при «Убрать анимации» слои замирают на месте.
+    val amplitude = if (reduced) 0f else 1f
 
     val floatOffset by infinite.animateFloat(
         initialValue = -10f,
@@ -85,14 +97,21 @@ fun OnboardingScene(
         modifier = modifier
             .size(260.dp)
             .graphicsLayer {
-                val offset = pageOffset().coerceIn(-1f, 1f)
-                translationY = offset * 28.dp.toPx()
-                alpha = (1f - offset.absoluteValue * 0.35f).coerceIn(0f, 1f)
+                // Общая непрозрачность сцены при уходе страницы.
+                alpha = (1f - pageOffset().coerceIn(-1f, 1f).absoluteValue * 0.35f)
+                    .coerceIn(0f, 1f)
             },
         contentAlignment = Alignment.Center
     ) {
-        // Мягкие расходящиеся кольца — «дыхание» сцены.
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        // Дальний план: расходящиеся кольца — «дыхание» сцены.
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    translationY = pageOffset().coerceIn(-1f, 1f) * 6.dp.toPx() * amplitude
+                    rotationZ = tilt.roll.value * 0.35f * amplitude
+                }
+        ) {
             val baseRadius = size.minDimension * 0.33f
             repeat(3) { index ->
                 val progress = (pulse + index * 0.33f) % 1f
@@ -105,10 +124,16 @@ fun OnboardingScene(
             }
         }
 
-        // Центральный светящийся шар с иконкой.
+        // Средний план: светящийся шар с иконкой, наклоняется за устройством.
         Box(
             modifier = Modifier
                 .size(176.dp)
+                .graphicsLayer {
+                    translationY = pageOffset().coerceIn(-1f, 1f) * 24.dp.toPx() * amplitude
+                    rotationX = tilt.pitch.value * amplitude
+                    rotationY = tilt.roll.value * amplitude
+                    cameraDistance = 14f * density
+                }
                 .shadow(
                     elevation = 26.dp,
                     shape = CircleShape,
@@ -136,17 +161,28 @@ fun OnboardingScene(
             )
         }
 
-        // Орбитальные частицы: три эмодзи на эллиптической орбите.
+        // Ближний план: орбитальные частицы на эллиптической орбите.
         slide.particles.take(3).forEachIndexed { index, emoji ->
             val angleDegrees = orbitAngle + index * 120f
-            val radiusPx = with(density) { 116.dp.toPx() }
+            val radiusPx = with(localDensity) { 116.dp.toPx() }
             val angleRadians = Math.toRadians(angleDegrees.toDouble())
             val x = cos(angleRadians).toFloat() * radiusPx
             val y = sin(angleRadians).toFloat() * radiusPx * 0.78f
+            // Ближний слой отвечает на наклон сильнее остальных.
+            val depthX = tilt.roll.value * amplitude * 1.6f
+            val depthY = -tilt.pitch.value * amplitude * 1.2f
 
             Box(
                 modifier = Modifier
-                    .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
+                    .offset {
+                        IntOffset(
+                            (x + with(localDensity) { depthX.dp.toPx() }).roundToInt(),
+                            (y + with(localDensity) { depthY.dp.toPx() }).roundToInt()
+                        )
+                    }
+                    .graphicsLayer {
+                        translationY = pageOffset().coerceIn(-1f, 1f) * 46.dp.toPx() * amplitude
+                    }
                     .size(36.dp)
                     .clip(CircleShape)
                     .background(particleBackground.copy(alpha = 0.92f))

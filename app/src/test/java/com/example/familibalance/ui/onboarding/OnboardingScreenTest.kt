@@ -91,6 +91,9 @@ class OnboardingScreenTest {
             composeRule.onNodeWithText(string(R.string.onboarding_next)).performClick()
         }
         composeRule.onNodeWithText(string(R.string.onboarding_start)).performClick()
+        // Финальный переход не мгновенный: сначала проигрывается конфетти
+        // (FINISH_CELEBRATION_MS), и только потом вызывается onFinish.
+        composeRule.waitUntil(timeoutMillis = 5_000) { parentFinished }
         assertTrue(parentFinished)
     }
 }

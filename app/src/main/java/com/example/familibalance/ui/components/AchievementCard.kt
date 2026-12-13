@@ -1,6 +1,10 @@
 package com.example.familibalance.ui.components
 
-import androidx.compose.foundation.border
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -10,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -49,15 +54,46 @@ fun AchievementCard(
     val lockedDesc = stringResource(R.string.a11y_locked_achievement)
     val completedDesc = stringResource(R.string.a11y_achievement_completed)
 
-    val borderColor = if (isCompleted) StatusGreen else GlassStroke
+    // Рамка карточки: зелёная у выполненной ачивки, обычная у остальных.
+    // Цвет плавно перетекает в момент получения.
+    val borderColor by animateColorAsState(
+        targetValue = if (isCompleted) StatusGreen else GlassStroke,
+        animationSpec = tween(durationMillis = 320),
+        label = "achievementBorder"
+    )
 
+    // Праздник в момент получения: карточка коротко «вспыхивает»,
+    // а из области награды разлетаются частицы. На первом показе
+    // не срабатывает — сравниваем с предыдущим состоянием.
+    val reduced = rememberReducedMotion()
+    var wasReady by remember { mutableStateOf(isReadyToClaim) }
+    val claimPulse = remember { Animatable(0f) }
+    var burstTrigger by remember { mutableIntStateOf(0) }
+    LaunchedEffect(isReadyToClaim) {
+        if (isReadyToClaim && !wasReady) {
+            if (!reduced) {
+                claimPulse.snapTo(0f)
+                claimPulse.animateTo(1f, tween(durationMillis = 900, easing = FastOutSlowInEasing))
+            }
+            burstTrigger += 1
+        }
+        wasReady = isReadyToClaim
+    }
+
+    Box(modifier = modifier.fillMaxWidth()) {
     Card(
         modifier = modifier
             .fillMaxWidth()
             .then(if (isLocked) Modifier.alpha(0.4f) else Modifier)
+            .graphicsLayer {
+                val p = claimPulse.value
+                scaleX = 1f + p * 0.02f
+                scaleY = 1f + p * 0.02f
+            }
             .glassCard(),
         shape = GlassCardShape,
-        colors = CardDefaults.cardColors(containerColor = GlassBackground)
+        colors = CardDefaults.cardColors(containerColor = GlassBackground),
+        border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
             modifier = Modifier
@@ -160,5 +196,15 @@ fun AchievementCard(
                 )
             }
         }
+    }
+
+        // matchParentSize, а не fillMaxSize: внутри LazyColumn высота
+        // не ограничена, и fillMaxSize сжал бы слой частиц до нуля.
+        ParticleBurstOverlay(
+            trigger = burstTrigger,
+            modifier = Modifier.matchParentSize(),
+            originX = 0.85f,
+            originY = 0.35f
+        )
     }
 }

@@ -51,10 +51,17 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Единая форма «стеклянных» карточек детского раздела. */
-val GlassCardShape = RoundedCornerShape(24.dp)
+/**
+ * Форма карточек. Радиус масштабируется характером темы
+ * ([AppThemeConfig.cornerScale]): у «Пиксель-крафта» углы почти прямые,
+ * у «Бабл-гама» — заметно круглее.
+ */
+val GlassCardShape: RoundedCornerShape
+    @Composable get() = RoundedCornerShape(24.dp * LocalAppTheme.current.cornerScale)
 
 /** Форма акцентных кнопок. */
-val AccentButtonShape = RoundedCornerShape(18.dp)
+val AccentButtonShape: RoundedCornerShape
+    @Composable get() = RoundedCornerShape(18.dp * LocalAppTheme.current.cornerScale)
 
 /**
  * Модификатор «мягкого стекла» для карточек: в светлых темах —
@@ -161,6 +168,10 @@ fun AppThemeConfig.heroTextColor(): Color = if (isDark) {
 fun AppThemeConfig.heroGradientColors(): List<Color> {
     if (isDark) return listOf(accent, backgroundGradientEnd)
     val awayFromText = if (heroTextColor() == Color.White) Color.Black else Color.White
+    // Второй акцент (accentSecondary) сюда НЕ подмешиваем: на светлых темах
+    // он слишком светлый и роняет контраст текста (проверяется тестом
+    // HeroGradientContrastTest), а на тёмных — спорит с цветом текста.
+    // Его место — свечения фона и палитра конфетти.
     return listOf(accent, lerp(accent, awayFromText, 0.28f))
 }
 

@@ -33,8 +33,9 @@ fun ThemedBackground(
     val bgStart = theme.background
     val bgEnd = theme.backgroundGradientEnd
     val accent = theme.accent
-    // Светлые темы: паттерн почти незаметен (0.04), тёмные — чуть плотнее.
-    val patternColor = accent.copy(alpha = if (theme.isDark) 0.06f else 0.04f)
+    // Плотность узора — из темы: раньше было жёстко 0.06/0.04, и на
+    // реальных экранах паттерн не читался, а темы казались одинаковыми.
+    val patternColor = accent.copy(alpha = theme.resolvedPatternAlpha)
 
     // Мягкая средняя точка диагонального градиента.
     val mid = Color(
@@ -54,7 +55,7 @@ fun ThemedBackground(
             )
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawAmbientGlows(accent, theme.isDark)
+            drawAmbientGlows(accent, theme.accentSecondary, theme.isDark)
             drawTopWave(accent, theme.isDark)
             drawSilhouette(theme.pattern, accent, theme.isDark)
             drawThemePattern(theme.pattern, patternColor)
@@ -63,20 +64,45 @@ fun ThemedBackground(
     }
 }
 
-/** 2–3 крупных размытых световых пятна в верхней и нижней частях экрана. */
-private fun DrawScope.drawAmbientGlows(accent: Color, isDark: Boolean) {
+/** Одно световое пятно фона. */
+private class GlowSpot(val center: Offset, val radius: Float, val alpha: Float, val color: Color)
+
+/**
+ * Три крупных размытых световых пятна.
+ *
+ * Среднее пятно берёт второй акцент темы — именно оно даёт тот самый
+ * «двухцветный» фон, из-за которого темы перестали выглядеть монохромными.
+ */
+private fun DrawScope.drawAmbientGlows(accent: Color, accentSecondary: Color, isDark: Boolean) {
     // В светлых темах пятна почти незаметны — иначе экран «рябит»
     // и карточки сливаются с фоном.
     val baseAlpha = if (isDark) 0.20f else 0.05f
     val spots = listOf(
-        Triple(Offset(size.width * 0.15f, size.height * 0.08f), size.width * 0.85f, baseAlpha),
-        Triple(Offset(size.width * 0.9f, size.height * 0.32f), size.width * 0.7f, baseAlpha * 0.8f),
-        Triple(Offset(size.width * 0.5f, size.height * 0.95f), size.width * 0.95f, baseAlpha * 0.9f)
+        GlowSpot(
+            center = Offset(size.width * 0.15f, size.height * 0.08f),
+            radius = size.width * 0.85f,
+            alpha = baseAlpha,
+            color = accent
+        ),
+        GlowSpot(
+            center = Offset(size.width * 0.9f, size.height * 0.32f),
+            radius = size.width * 0.7f,
+            alpha = baseAlpha * 0.8f,
+            color = accentSecondary
+        ),
+        GlowSpot(
+            center = Offset(size.width * 0.5f, size.height * 0.95f),
+            radius = size.width * 0.95f,
+            alpha = baseAlpha * 0.9f,
+            color = accent
+        )
     )
-    for ((center, radius, alpha) in spots) {
+    for (spot in spots) {
+        val center = spot.center
+        val radius = spot.radius
         drawOval(
             brush = Brush.radialGradient(
-                colors = listOf(accent.copy(alpha = alpha), Color.Transparent),
+                colors = listOf(spot.color.copy(alpha = spot.alpha), Color.Transparent),
                 center = center,
                 radius = radius
             ),

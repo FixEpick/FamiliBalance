@@ -855,6 +855,8 @@
     <string name="onboarding_role_desc">Укажите свою роль, чтобы настроить пространство под себя.</string>
     <string name="onboarding_role_parent">Я родитель</string>
     <string name="onboarding_role_child">Я ребёнок</string>
+    <string name="onboarding_role_parent_desc">Задачи, награды и контроль экранного времени</string>
+    <string name="onboarding_role_child_desc">Миссии, монеты и достижения</string>
     <string name="onboarding_next">Далее</string>
     <string name="onboarding_back">Назад</string>
     <string name="onboarding_skip">Пропустить</string>
@@ -865,20 +867,20 @@
     <string name="onboarding_p_welcome_desc">Понятные задачи, награды и прогресс — в одном месте.</string>
     <string name="onboarding_p_quests_achievements_title">Квесты и достижения</string>
     <string name="onboarding_p_quests_achievements_desc">Ставьте квесты и подтверждайте отчёты одним касанием.</string>
-    <string name="onboarding_p_coins_rewards_title">Монеты и награды</string>
-    <string name="onboarding_p_coins_rewards_desc">Монеты, цели и награды — прозрачно для всей семьи.</string>
+    <string name="onboarding_p_coins_rewards_title">Монеты без споров</string>
+    <string name="onboarding_p_coins_rewards_desc">Начисляйте и списывайте вручную, одобряйте заявки — вся история видна.</string>
     <string name="onboarding_p_diary_screentime_title">Дневник и экранное время</string>
     <string name="onboarding_p_diary_screentime_desc">Дневник, экранное время и лимиты под вашим контролем.</string>
 
     <!-- Onboarding: child slides -->
     <string name="onboarding_c_missions_title">Миссии и фотоотчёт</string>
     <string name="onboarding_c_missions_desc">Бери миссии, присылай фотоотчёт и получай награду.</string>
-    <string name="onboarding_c_coins_title">Монеты и цели</string>
-    <string name="onboarding_c_coins_desc">Копи монеты на мечту и не теряй серию дней.</string>
+    <string name="onboarding_c_coins_title">Монеты, цели и серия дней</string>
+    <string name="onboarding_c_coins_desc">Копи на мечту, держи серию дней и открывай достижения.</string>
     <string name="onboarding_c_diary_time_title">Дневник и экранное время</string>
     <string name="onboarding_c_diary_time_desc">Пятёрки в дневнике — бонусные монеты и игровое время.</string>
-    <string name="onboarding_c_rewards_title">Награды и призы</string>
-    <string name="onboarding_c_rewards_desc">Обменивай монеты на призы и подарки для семьи.</string>
+    <string name="onboarding_c_style_title">Магазин стиля</string>
+    <string name="onboarding_c_style_desc">Покупай темы, аватары и рамки — и перекрашивай свой космос.</string>
 
     <!-- Системный контент: встроенные квесты -->
     <string name="sys_quest_wardrobe_title">Фото шкафа</string>

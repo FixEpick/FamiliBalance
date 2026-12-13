@@ -76,11 +76,11 @@ internal val childOnboardingSlides = listOf(
         particles = listOf("📚", "⏱", "🎮")
     ),
     OnboardingSlide(
-        titleRes = R.string.onboarding_c_rewards_title,
-        descRes = R.string.onboarding_c_rewards_desc,
-        icon = GameIconType.Gift,
+        titleRes = R.string.onboarding_c_style_title,
+        descRes = R.string.onboarding_c_style_desc,
+        icon = GameIconType.Palette,
         accent = Color(0xFFFF8C00),
-        particles = listOf("🎁", "🪙", "🏆")
+        particles = listOf("🎨", "✨", "🖼")
     )
 )
 

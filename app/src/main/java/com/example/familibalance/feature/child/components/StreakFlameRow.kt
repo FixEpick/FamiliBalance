@@ -309,10 +309,11 @@ private fun RowScope.FireDayCell(
 @Composable
 fun StreakBonusBanner(
     message: String,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = LocalAppPalette.current.primaryNeon.copy(alpha = 0.15f)),
         border = BorderStroke(1.5.dp, LocalAppPalette.current.primaryNeon)

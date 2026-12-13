@@ -24,6 +24,7 @@ import com.example.familibalance.AppLocaleContent
 import com.example.familibalance.ui.theme.GlassStroke
 import com.example.familibalance.ui.theme.LocalAppTheme
 import com.example.familibalance.ui.theme.design.ScrimTokens
+import com.example.familibalance.ui.theme.surfaceElevated
 
 /**
  * Единая нижняя шторка приложения.
@@ -72,10 +73,16 @@ fun AppBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         sheetState = sheetState,
-        containerColor = theme.background,
+        // Второй уровень поверхности: шторка заметно «над» экраном, а не
+        // сливается с ним цветом фона.
+        containerColor = theme.surfaceElevated,
         contentColor = theme.primaryText,
         scrimColor = ScrimTokens.color,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        // Радиус следует характеру темы (см. cornerScale).
+        shape = RoundedCornerShape(
+            topStart = 24.dp * theme.cornerScale,
+            topEnd = 24.dp * theme.cornerScale
+        ),
         dragHandle = { BottomSheetDefaults.DragHandle(color = GlassStroke) }
     ) {
         // ModalBottomSheet отдаёт ColumnScope — сохраняем его, чтобы контент

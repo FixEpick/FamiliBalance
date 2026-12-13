@@ -837,6 +837,8 @@
     <string name="onboarding_role_desc">Choose your role to set up your space.</string>
     <string name="onboarding_role_parent">I\'m a parent</string>
     <string name="onboarding_role_child">I\'m a child</string>
+    <string name="onboarding_role_parent_desc">Tasks, rewards and screen time control</string>
+    <string name="onboarding_role_child_desc">Missions, coins and achievements</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_back">Back</string>
     <string name="onboarding_skip">Skip</string>
@@ -847,20 +849,20 @@
     <string name="onboarding_p_welcome_desc">Clear tasks, rewards and progress — all in one place.</string>
     <string name="onboarding_p_quests_achievements_title">Quests and achievements</string>
     <string name="onboarding_p_quests_achievements_desc">Create quests and approve reports with a single tap.</string>
-    <string name="onboarding_p_coins_rewards_title">Coins and rewards</string>
-    <string name="onboarding_p_coins_rewards_desc">Coins, goals and rewards — transparent for the whole family.</string>
+    <string name="onboarding_p_coins_rewards_title">Coins without arguments</string>
+    <string name="onboarding_p_coins_rewards_desc">Add or deduct coins manually and approve requests — the whole history is visible.</string>
     <string name="onboarding_p_diary_screentime_title">Diary and screen time</string>
     <string name="onboarding_p_diary_screentime_desc">Diary, screen time and limits under your control.</string>
 
     <!-- Onboarding: child slides -->
     <string name="onboarding_c_missions_title">Missions and photo reports</string>
     <string name="onboarding_c_missions_desc">Take missions, send a photo report and earn your reward.</string>
-    <string name="onboarding_c_coins_title">Coins and goals</string>
-    <string name="onboarding_c_coins_desc">Save coins for your dream and keep your streak alive.</string>
+    <string name="onboarding_c_coins_title">Coins, goals and streaks</string>
+    <string name="onboarding_c_coins_desc">Save for your dream, keep your streak alive and unlock achievements.</string>
     <string name="onboarding_c_diary_time_title">Diary and screen time</string>
     <string name="onboarding_c_diary_time_desc">A grades bring bonus coins and extra game time.</string>
-    <string name="onboarding_c_rewards_title">Rewards and prizes</string>
-    <string name="onboarding_c_rewards_desc">Trade coins for prizes and family gifts.</string>
+    <string name="onboarding_c_style_title">Style shop</string>
+    <string name="onboarding_c_style_desc">Buy themes, avatars and frames — and repaint your own space.</string>
 
     <!-- System content: built-in quests -->
     <string name="sys_quest_wardrobe_title">Wardrobe photo</string>

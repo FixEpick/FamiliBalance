@@ -1,7 +1,6 @@
 package com.example.familibalance.feature.child
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,7 +27,7 @@ import com.example.familibalance.R
 import com.example.familibalance.data.model.ChildProfileState
 import com.example.familibalance.data.model.QuestFrequency
 import com.example.familibalance.data.model.QuestStatus
-import com.example.familibalance.ui.components.EmojiIcon
+import com.example.familibalance.ui.components.EmptyState
 import com.example.familibalance.ui.components.TaskCard
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
@@ -88,6 +87,7 @@ internal fun TasksList(
             items(visibleBonusQuests, key = { it.id }, contentType = { "bonus_quest" }) { quest ->
                 val key = "bonus:${quest.id}"
                 TaskCard(
+                    modifier = Modifier.animateItem(),
                     title = quest.title,
                     emoji = "🎁",
                     description = quest.description.ifBlank {
@@ -107,6 +107,7 @@ internal fun TasksList(
         if (child.isWardrobeVisible && !child.isWardrobeDeleted) {
             item {
                 TaskCard(
+                    modifier = Modifier.animateItem(),
                     title = systemTitle(child.wardrobeTitle),
                     emoji = "👕",
                     description = systemDesc(child.wardrobeDesc),
@@ -124,6 +125,7 @@ internal fun TasksList(
         if (child.isRoomVisible && !child.isRoomDeleted) {
             item {
                 TaskCard(
+                    modifier = Modifier.animateItem(),
                     title = systemTitle(child.roomTitle),
                     emoji = "🧹",
                     description = systemDesc(child.roomDesc),
@@ -172,6 +174,7 @@ internal fun TasksList(
                 }
                 val key = "custom:${quest.id}"
                 TaskCard(
+                    modifier = Modifier.animateItem(),
                     title = quest.title,
                     emoji = "📋",
                     description = quest.description.ifBlank {
@@ -191,37 +194,13 @@ internal fun TasksList(
 
         if (!hasAnyVisibleQuest) {
             item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .glassCard(),
-                    shape = GlassCardShape,
-                    colors = CardDefaults.cardColors(containerColor = GlassBackground)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        EmojiIcon(emoji = "📭", size = 48.dp)
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = stringResource(R.string.tasks_empty_title),
-                            color = TextPrimary,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.tasks_empty_subtitle),
-                            color = TextSecondary,
-                            fontSize = 14.sp
-                        )
-                    }
-                }
+                // Единое пустое состояние: один компонент на все списки.
+                EmptyState(
+                    emoji = "📭",
+                    title = stringResource(R.string.tasks_empty_title),
+                    subtitle = stringResource(R.string.tasks_empty_subtitle),
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
             }
         }
     }

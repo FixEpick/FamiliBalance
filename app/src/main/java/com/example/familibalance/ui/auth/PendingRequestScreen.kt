@@ -1,18 +1,33 @@
 package com.example.familibalance.ui.auth
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -33,6 +48,7 @@ import com.example.familibalance.ui.components.GameButtonVariant
 import com.example.familibalance.ui.components.GameIcon
 import com.example.familibalance.ui.components.GameIconType
 import com.example.familibalance.ui.theme.CloudAvatar
+import com.example.familibalance.ui.theme.rememberReducedMotion
 import com.example.familibalance.viewmodel.PendingRequestsViewModel
 import com.example.familibalance.viewmodel.PendingState
 
@@ -45,6 +61,10 @@ private val PendingRed = Color(0xFFEF4444)
  * Экран ожидания подтверждения родителем.
  * Каждые 5 секунд опрашивает family_profiles: как только status станет "active" —
  * обновляет локальный профиль и вызывает [onApproved] (переход в ChildRoute).
+ *
+ * Экран «ждём» не должен выглядеть мёртвым: песочные часы мягко пульсируют,
+ * а рядом с «Проверяем» бегут точки — видно, что приложение действительно
+ * опрашивает сервер, а не зависло.
  */
 @Composable
 fun PendingRequestScreen(
@@ -72,6 +92,18 @@ fun PendingRequestScreen(
         if (pendingState is PendingState.Approved) onApproved()
     }
 
+    val reduced = rememberReducedMotion()
+    val pulse by rememberInfiniteTransition(label = "pendingPulse").animateFloat(
+        initialValue = 0.85f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1100, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pendingPulseValue"
+    )
+    val beat = if (reduced) 1f else pulse
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -81,7 +113,16 @@ fun PendingRequestScreen(
     ) {
         CloudAvatar(avatarId = child.avatar, size = 64.dp)
         Spacer(modifier = Modifier.height(16.dp))
-        GameIcon(icon = GameIconType.Hourglass, tint = PendingLime, size = 40.dp)
+        GameIcon(
+            icon = GameIconType.Hourglass,
+            tint = PendingLime,
+            size = 40.dp,
+            modifier = Modifier.graphicsLayer {
+                scaleX = beat
+                scaleY = beat
+                alpha = 0.7f + (beat - 0.85f) * 2f
+            }
+        )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = stringResource(R.string.pending_title),
@@ -140,10 +181,46 @@ fun PendingRequestScreen(
             }
         }
         Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = stringResource(R.string.pending_checking),
-            color = PendingTextSecondary,
-            fontSize = 12.sp
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.pending_checking),
+                color = PendingTextSecondary,
+                fontSize = 12.sp
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            CheckingDots(color = PendingLime)
+        }
+    }
+}
+
+/** Три бегущие точки: показывают, что опрос сервера идёт прямо сейчас. */
+@Composable
+private fun CheckingDots(color: Color) {
+    val reduced = rememberReducedMotion()
+    val phase by rememberInfiniteTransition(label = "pendingDots").animateFloat(
+        initialValue = 0f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "pendingDotsPhase"
+    )
+
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        repeat(3) { index ->
+            val alpha = if (reduced) {
+                0.8f
+            } else {
+                val local = ((phase - index) + 3f) % 3f
+                (1f - local.coerceIn(0f, 1f)).coerceIn(0.25f, 1f)
+            }
+            Box(
+                modifier = Modifier
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(color.copy(alpha = alpha))
+            )
+        }
     }
 }

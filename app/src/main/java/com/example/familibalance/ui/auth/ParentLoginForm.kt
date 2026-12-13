@@ -58,7 +58,6 @@ private val ParentPanelBg = Color(0xFF0F172A).copy(alpha = 0.85f)
 private val ParentSlateBorder = Color(0xFF334155)
 private val ParentLime = Color(0xFFA3E635)
 private val ParentRed = Color(0xFFEF4444)
-private val ParentSlate = Color(0xFF1E293B)
 
 @Composable
 private fun parentFieldColors(hasError: Boolean) = OutlinedTextFieldDefaults.colors(
@@ -115,51 +114,15 @@ fun ParentLoginForm(
         border = androidx.compose.foundation.BorderStroke(1.dp, ParentSlateBorder)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            // Переключатель Вход / Регистрация для родителя — над полями
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(ParentSlate)
-                    .border(1.dp, ParentSlateBorder, RoundedCornerShape(12.dp))
-                    .padding(3.dp)
-            ) {
-                listOf(
-                    Triple(false, R.string.parent_login, GameIconType.Lock),
-                    Triple(true, R.string.parent_register, GameIconType.Rocket)
-                ).forEach { (isReg, labelRes, tabIcon) ->
-                    val selected = state.isParentRegisterMode == isReg
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(if (selected) ParentLime.copy(alpha = 0.15f) else Color.Transparent)
-                            .border(
-                                1.dp,
-                                if (selected) ParentLime else Color.Transparent,
-                                RoundedCornerShape(9.dp)
-                            )
-                            .clickable { if (!selected) viewModel.toggleParentMode() }
-                            .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            GameIcon(
-                                icon = tabIcon,
-                                tint = if (selected) ParentLime else ParentTextSecondary,
-                                size = 16.dp
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(labelRes),
-                                color = if (selected) ParentLime else ParentTextSecondary,
-                                fontSize = 13.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-                            )
-                        }
-                    }
+            // Переключатель Вход / Регистрация для родителя — над полями.
+            // Общий компонент с экраном ребёнка: «пилюля» переезжает,
+            // а не просто перекрашивается.
+            AuthTabs(
+                isRegisterMode = state.isParentRegisterMode,
+                onModeChange = { isReg ->
+                    if (isReg != state.isParentRegisterMode) viewModel.toggleParentMode()
                 }
-            }
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -182,7 +145,9 @@ fun ParentLoginForm(
                     imeAction = ImeAction.Next
                 ),
                 colors = parentFieldColors(emailError != null || credentialsError),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fieldFocusLift(RoundedCornerShape(4.dp), ParentLime)
+                    .fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -196,6 +161,9 @@ fun ParentLoginForm(
                 ),
                 textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                 colors = parentFieldColors(passwordError != null || credentialsError),
+                modifier = Modifier
+                    .fieldFocusLift(RoundedCornerShape(4.dp), ParentLime)
+                    .fillMaxWidth(),
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         GameIcon(
@@ -204,8 +172,7 @@ fun ParentLoginForm(
                             size = 20.dp
                         )
                     }
-                },
-                modifier = Modifier.fillMaxWidth()
+                }
             )
             if (passwordError != null) {
                 Text(

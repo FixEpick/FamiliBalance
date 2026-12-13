@@ -24,9 +24,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.familibalance.ui.AppRootContent
 import com.example.familibalance.ui.components.AppSplashScreen
 import com.example.familibalance.ui.components.StatusBarColor
+import com.example.familibalance.ui.components.ThemeChangeWave
 import com.example.familibalance.ui.components.SystemStatusBarScrim
 import com.example.familibalance.ui.components.hideKeyboardOnTap
 import com.example.familibalance.ui.theme.FamiliBalanceTheme
+import com.example.familibalance.ui.theme.LocalAppTheme
 import com.example.familibalance.ui.theme.SpaceBgStart
 import com.example.familibalance.ui.theme.ThemePreviewState
 import com.example.familibalance.viewmodel.AuthViewModel
@@ -219,6 +221,13 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+
+                // Волна в цвете нового акцента при смене темы: палитра
+                // и так перетекает, но событие «тема применилась» теперь видно.
+                ThemeChangeWave(
+                    themeId = currentThemeId,
+                    accent = LocalAppTheme.current.accent
+                )
 
                 // Полоса статус-бара — ВНУТРИ темы: иначе она берёт
                 // COSMIC-палитру по умолчанию и на светлой теме остаётся

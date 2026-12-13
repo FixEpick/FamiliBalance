@@ -26,7 +26,9 @@ data class AppThemePalette(
 private fun paletteForTheme(config: AppThemeConfig) = AppThemePalette(
     id = config.id,
     primaryNeon = config.accent,
-    secondaryNeon = config.accent.copy(alpha = 0.6f)
+    // Это реальный второй цвет темы, а не тот же акцент с прозрачностью:
+    // от него зависят конфетти, взрывы частиц и hero-градиент.
+    secondaryNeon = config.accentSecondary
 )
 
 /**

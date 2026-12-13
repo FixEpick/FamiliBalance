@@ -48,6 +48,7 @@ import com.example.familibalance.feature.child.components.StreakFlameCard
 import com.example.familibalance.feature.child.components.StyleShopShortcut
 import com.example.familibalance.feature.child.components.TodayTasksSection
 import com.example.familibalance.feature.child.components.buildTodayTasks
+import com.example.familibalance.ui.components.ChildHomeSkeleton
 import com.example.familibalance.ui.components.ConfettiOverlay
 import com.example.familibalance.ui.components.StyleShopTab
 import com.example.familibalance.ui.theme.AllAppThemes
@@ -86,15 +87,11 @@ fun MainChildScreen(
     val child = familyState.children[familyState.selectedChildId]
         ?: familyState.children.values.firstOrNull()
     if (child == null) {
-        Box(
-            modifier = modifier.fillMaxSize().padding(16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = stringResource(R.string.admin_no_data),
-                color = TextSecondary,
-                fontSize = 14.sp
-            )
+        // Данные ещё не пришли (холодный старт, синхронизация): показываем
+        // скелетон экрана вместо текста «Нет данных» — сразу видно,
+        // что приложение работает, а не сломалось.
+        Box(modifier = modifier.fillMaxSize()) {
+            ChildHomeSkeleton(modifier = Modifier.align(Alignment.TopCenter))
         }
         return
     }
@@ -203,10 +200,10 @@ fun MainChildScreen(
             contentPadding = PaddingValues(bottom = 36.dp, top = 12.dp, start = 20.dp, end = 20.dp)
         ) {
             if (child.isSandbox) {
-                item { SandboxDebugPanel(child = child, viewModel = viewModel) }
+                item(key = "sandbox") { SandboxDebugPanel(child = child, viewModel = viewModel) }
             }
 
-            item {
+            item(key = "balance") {
                 BalanceCard(
                     animatedBalance = animatedBalance,
                     onBadgePositioned = { effects.updateBadgePosition(it) },
@@ -223,7 +220,7 @@ fun MainChildScreen(
                 )
             }
 
-            item {
+            item(key = "streak") {
                 StreakFlameCard(
                     streakDays = child.streakDays,
                     lastStreakDate = child.lastStreakDate,
@@ -236,10 +233,11 @@ fun MainChildScreen(
             }
 
             if (child.streakBonusMessage.isNotEmpty()) {
-                item {
+                item(key = "streakBonus") {
                     StreakBonusBanner(
                         message = RewardCurrency.localize(child.streakBonusMessage, child.rewardCurrency),
-                        onDismiss = { viewModel.dismissStreakBonus(child.id) }
+                        onDismiss = { viewModel.dismissStreakBonus(child.id) },
+                        modifier = Modifier.animateItem()
                     )
                 }
             }
@@ -248,8 +246,9 @@ fun MainChildScreen(
                     it.status == CashoutStatus.PENDING || it.status == CashoutStatus.REJECTED
                 }
             ) {
-                item {
+                item(key = "cashout") {
                     CashoutStatusSection(
+                        modifier = Modifier.animateItem(),
                         cashoutRequests = child.cashoutRequests,
                         onDismissRejected = { requestId ->
                             viewModel.dismissRejectedCashoutRequest(child.id, requestId)
@@ -258,8 +257,9 @@ fun MainChildScreen(
                 }
             }
 
-            item {
+            item(key = "todayTasks") {
                 TodayTasksSection(
+                    modifier = Modifier.animateItem(),
                     tasks = todayTasks,
                     onTaskClick = { task -> onOpenTask(task.key) },
                     onClaim = { task ->
@@ -285,8 +285,9 @@ fun MainChildScreen(
                 )
             }
 
-            item {
+            item(key = "goals") {
                 ChildHomeGoalsSection(
+                    modifier = Modifier.animateItem(),
                     dreamTitle = child.dreamTitle,
                     dreamTarget = child.dreamTarget,
                     balance = balance,
@@ -305,8 +306,9 @@ fun MainChildScreen(
             }
 
             if (claimableAchievementItems.isNotEmpty()) {
-                item {
+                item(key = "achievementsPreview") {
                     AchievementsPreviewSection(
+                        modifier = Modifier.animateItem(),
                         achievements = claimableAchievementItems,
                         onOpenAll = onNavigateToAchievements,
                         onClaim = { item ->
@@ -320,8 +322,9 @@ fun MainChildScreen(
                 }
             }
 
-            item {
+            item(key = "styleShop") {
                 StyleShopShortcut(
+                    modifier = Modifier.animateItem(),
                     themeTitle = if (selectedTheme.titleRes != 0) {
                         stringResource(selectedTheme.titleRes)
                     } else {
@@ -331,8 +334,9 @@ fun MainChildScreen(
                 )
             }
 
-            item {
+            item(key = "more") {
                 ChildHomeMoreSection(
+                    modifier = Modifier.animateItem(),
                     showHonesty = showHonesty,
                     honestyStatus = honestAdmissionStatus,
                     honestCooldownDaysLeft = honestCooldownDaysLeft,

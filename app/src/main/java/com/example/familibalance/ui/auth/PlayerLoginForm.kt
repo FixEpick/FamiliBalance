@@ -113,6 +113,8 @@ fun PlayerLoginForm(
     val formValid = isPlayerLoginFormValid(parentEmail, childName, pin)
 
     Surface(
+        // Новая ошибка сервера — короткий «отказ» всей панели.
+        modifier = Modifier.shakeOn(serverErrorText),
         shape = RoundedCornerShape(20.dp),
         color = LoginPanelBg,
         border = androidx.compose.foundation.BorderStroke(1.dp, LoginSlateBorder)
@@ -137,7 +139,9 @@ fun PlayerLoginForm(
                     imeAction = ImeAction.Next
                 ),
                 colors = loginFieldColors(emailError != null),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fieldFocusLift(RoundedCornerShape(4.dp), LoginLime)
+                    .fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -161,7 +165,9 @@ fun PlayerLoginForm(
                     imeAction = ImeAction.Next
                 ),
                 colors = loginFieldColors(nameError != null),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fieldFocusLift(RoundedCornerShape(4.dp), LoginLime)
+                    .fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -187,7 +193,9 @@ fun PlayerLoginForm(
                         )
                     }
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fieldFocusLift(RoundedCornerShape(4.dp), LoginLime)
+                    .fillMaxWidth()
             )
 
             if (pinError != null) {

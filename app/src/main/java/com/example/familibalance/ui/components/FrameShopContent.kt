@@ -3,6 +3,7 @@ package com.example.familibalance.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +54,7 @@ import com.example.familibalance.ui.theme.accentButtonChrome
 import com.example.familibalance.ui.theme.avatarFrameTypeOf
 import com.example.familibalance.ui.theme.bounceClick
 import com.example.familibalance.ui.theme.isFrameUnlocked
+import com.example.familibalance.ui.theme.press3d
 import com.example.familibalance.ui.theme.selectionScale
 import com.example.familibalance.ui.theme.avatar.ClayAvatarExpression
 import com.example.familibalance.ui.theme.avatar.UnlockHint
@@ -238,6 +241,8 @@ private fun FrameShopCard(
 ) {
     val title = stringResource(type.titleRes)
     val rule = type.unlockRule
+    // Плитка «продавливается» в перспективе, как и остальные товары.
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -254,8 +259,12 @@ private fun FrameShopCard(
                 },
                 shape = RoundedCornerShape(16.dp)
             )
-            .bounceClick()
-            .clickable(onClick = onClick)
+            .press3d(interactionSource = interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick
+            )
             .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

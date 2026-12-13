@@ -540,6 +540,8 @@ fun HistoryScreen(
                         diarySummaryTotal(item.arg)
                     } else null
                     HistoryItem(
+                        // При смене фильтра карточки плавно перестраиваются.
+                        modifier = Modifier.animateItem(),
                         title = localizedHistoryTitle(item),
                         time = item.time,
                         amount = when {

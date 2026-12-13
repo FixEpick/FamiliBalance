@@ -7,6 +7,7 @@ import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,10 +48,10 @@ import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
 import com.example.familibalance.ui.theme.avatar.ClayAvatarExpression
 import com.example.familibalance.ui.theme.avatar.blendColor
-import com.example.familibalance.ui.theme.bounceClick
 import com.example.familibalance.ui.theme.design.GlowTokens
 import com.example.familibalance.ui.theme.design.MotionTokens
 import com.example.familibalance.ui.theme.design.motionTween
+import com.example.familibalance.ui.theme.press3d
 import com.example.familibalance.ui.theme.selectionScale
 import com.example.familibalance.ui.theme.softGlow
 import com.example.familibalance.util.currencyString
@@ -104,6 +105,9 @@ internal fun AvatarShopCard(
         AvatarCardState.Unlocked -> GlassBackground
     }
 
+    // Нажатие «продавливает» карточку в перспективе.
+    val interaction = remember { MutableInteractionSource() }
+
     // «Отказ» вместо простого снека: закрытая карточка коротко дёргается.
     val shake = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -155,8 +159,15 @@ internal fun AvatarShopCard(
                 }
             )
             .border(borderWidth, borderColor, shape)
-            .bounceClick(if (isLocked) MotionTokens.TAP_SCALE_LOCKED else MotionTokens.TAP_SCALE)
-            .clickable(onClick = handleClick)
+            .press3d(
+                interactionSource = interaction,
+                scaleDown = if (isLocked) MotionTokens.TAP_SCALE_LOCKED else MotionTokens.TAP_SCALE
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = handleClick
+            )
             .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

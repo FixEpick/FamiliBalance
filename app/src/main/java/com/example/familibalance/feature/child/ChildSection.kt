@@ -3,7 +3,6 @@ package com.example.familibalance.feature.child
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.History
@@ -104,18 +103,18 @@ fun ChildSection(
         else -> ChildMainRoute
     }
 
-    // Векторные иконки Material Rounded: автоматически берут цвет темы
-    // (акцент/неактивный оттенок) и остаются контрастными в обеих темах.
+    // Облачные иллюстрации проекта — тот же набор, что в карточках и
+    // онбординге: навигация больше не выбивается системными иконками.
     val tabs = listOf(
-        ChildTab(ChildMainRoute, R.string.nav_home, R.string.a11y_nav_home, Icons.Rounded.Home),
-        ChildTab(ChildTasksRoute, R.string.nav_quests, R.string.a11y_nav_quests, Icons.Rounded.Checklist),
+        ChildTab(ChildMainRoute, R.string.nav_home, R.string.a11y_nav_home, CloudIconType.HOME),
+        ChildTab(ChildTasksRoute, R.string.nav_quests, R.string.a11y_nav_quests, CloudIconType.TASKS),
         ChildTab(
             ChildAchievementsRoute,
             R.string.nav_achievements,
             R.string.a11y_nav_achievements,
-            Icons.Rounded.EmojiEvents
+            CloudIconType.ACHIEVEMENTS
         ),
-        ChildTab(ChildHistoryRoute, R.string.nav_history, R.string.a11y_nav_history, Icons.Rounded.History)
+        ChildTab(ChildHistoryRoute, R.string.nav_history, R.string.a11y_nav_history, CloudIconType.HISTORY)
     )
 
     val hasClaimableAchievements = remember(

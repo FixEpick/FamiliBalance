@@ -252,6 +252,8 @@ fun AchievementsScreen(
 
         items(displayList, key = { it.id }, contentType = { "achievement" }) { item ->
             AchievementCard(
+                // Забранная ачивка не «исчезает» рывком, а плавно уступает место.
+                modifier = Modifier.animateItem(),
                 title = systemTitle(item.title),
                 condition = item.condition,
                 description = systemDesc(item.description),

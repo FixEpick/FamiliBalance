@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,8 +31,8 @@ import com.example.familibalance.R
 import com.example.familibalance.ui.theme.AppThemeConfig
 import com.example.familibalance.ui.theme.PenaltyRed
 import com.example.familibalance.ui.theme.ThemeUnlockRule
-import com.example.familibalance.ui.theme.bounceClick
 import com.example.familibalance.ui.theme.design.GlowTokens
+import com.example.familibalance.ui.theme.press3d
 import com.example.familibalance.ui.theme.softGlow
 import com.example.familibalance.util.currencyString
 
@@ -49,6 +51,9 @@ internal fun ThemeShopCard(
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(16.dp)
+    // Карточка товара «продавливается» в перспективе — общее поведение
+    // всех плиток «Магазина стиля».
+    val interaction = remember { MutableInteractionSource() }
     val title = if (theme.titleRes != 0) stringResource(theme.titleRes) else theme.title
     val rule = theme.unlockRule
     val borderColor by animateColorAsState(
@@ -95,8 +100,12 @@ internal fun ThemeShopCard(
                 color = borderColor,
                 shape = shape
             )
-            .bounceClick()
-            .clickable(onClick = onClick)
+            .press3d(interactionSource = interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick
+            )
             .padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

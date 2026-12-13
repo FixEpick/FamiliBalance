@@ -1,8 +1,10 @@
 package com.example.familibalance.feature.child
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -11,10 +13,12 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -22,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.example.familibalance.feature.child.components.CameraCaptureVisibility
 import com.example.familibalance.ui.components.PulseBadge
 import com.example.familibalance.ui.theme.AppThemeConfig
+import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.LocalAppPalette
 import com.example.familibalance.ui.theme.LocalAppTheme
@@ -31,8 +36,12 @@ internal data class ChildTab(
     val route: Any,
     @StringRes val titleRes: Int,
     @StringRes val a11yRes: Int,
-    /** Векторная иконка темы (Material Rounded) вместо миниатюры персонажа. */
-    val icon: ImageVector
+    /**
+     * Иконка вкладки — облачная иллюстрация проекта, а не Material-вектор.
+     * Раньше навигация была единственным местом с плоскими системными
+     * иконками, и детский раздел выглядел собранным из двух наборов.
+     */
+    val icon: CloudIconType
 )
 
 /**
@@ -95,20 +104,37 @@ internal fun ChildBottomBar(
                             onClick = { onNavigateToTab(tab.route) },
                             icon = {
                                 val a11y = stringResource(tab.a11yRes)
-                                val iconModifier = Modifier.alpha(if (selected) 1f else 0.82f)
+                                // Выбранная иконка пружинно подпрыгивает:
+                                // переключение вкладки становится заметным.
+                                val iconScale by animateFloatAsState(
+                                    targetValue = if (selected) 1.12f else 1f,
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                        stiffness = Spring.StiffnessMedium
+                                    ),
+                                    label = "tabIconScale"
+                                )
+                                val iconModifier = Modifier
+                                    .alpha(if (selected) 1f else 0.82f)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    }
                                 if (showBadge) {
                                     BadgedBox(badge = { PulseBadge() }) {
-                                        Icon(
-                                            imageVector = tab.icon,
-                                            contentDescription = a11y,
-                                            modifier = iconModifier.size(26.dp)
+                                        CloudStyleIcon(
+                                            type = tab.icon,
+                                            modifier = iconModifier,
+                                            size = 26.dp,
+                                            contentDescription = a11y
                                         )
                                     }
                                 } else {
-                                    Icon(
-                                        imageVector = tab.icon,
-                                        contentDescription = a11y,
-                                        modifier = iconModifier.size(26.dp)
+                                    CloudStyleIcon(
+                                        type = tab.icon,
+                                        modifier = iconModifier,
+                                        size = 26.dp,
+                                        contentDescription = a11y
                                     )
                                 }
                             },
