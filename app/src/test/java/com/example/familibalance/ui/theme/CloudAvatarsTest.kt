@@ -61,8 +61,18 @@ class CloudAvatarsTest {
 
     @Test
     fun `paid avatars have correct prices`() {
-        assertEquals(100, (CloudAvatarType.ROBOT.unlockRule as ThemeUnlockRule.Paid).price)
+        // Цены синхронизированы с «Тарифами и наградами»: они читаются
+        // из unlockRule, поэтому здесь единственный источник правды.
+        assertEquals(150, (CloudAvatarType.ROBOT.unlockRule as ThemeUnlockRule.Paid).price)
         assertEquals(150, (CloudAvatarType.NINJA.unlockRule as ThemeUnlockRule.Paid).price)
+        assertEquals(150, (CloudAvatarType.PIRATE.unlockRule as ThemeUnlockRule.Paid).price)
+    }
+
+    @Test
+    fun `avatar grid fits three rows of three`() {
+        // 9 аватаров × 3 колонки = ровно 3 ряда без «хвоста».
+        assertEquals(9, CloudAvatarType.entries.size)
+        assertEquals(0, CloudAvatarType.entries.size % 3)
     }
 
     @Test

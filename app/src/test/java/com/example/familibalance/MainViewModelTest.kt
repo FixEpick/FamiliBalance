@@ -610,7 +610,8 @@ class MainViewModelTest {
 
     @Test
     fun `purchaseAvatar deducts price unlocks and selects avatar`() {
-        repository.children["user_1"] = createChild().copy(balance = 100)
+        // Цена «Робота» поднята до 150 ₽ (синхронно с «Тарифами и наградами»).
+        repository.children["user_1"] = createChild().copy(balance = 150)
 
         val ok = viewModel.purchaseAvatar("user_1", "ROBOT")
 
@@ -621,7 +622,7 @@ class MainViewModelTest {
         assertEquals("ROBOT", updated.avatar)
         val entry = updated.historyItems.first()
         assertEquals(HistoryType.AVATAR_PURCHASE, entry.type)
-        assertEquals(-100, entry.amountValue)
+        assertEquals(-150, entry.amountValue)
         assertEquals("ROBOT", entry.arg)
     }
 

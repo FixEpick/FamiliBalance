@@ -70,8 +70,10 @@ internal fun AvatarShopContent(
 
     // «Готово» рисует сама шторка внизу (закреплённая кнопка),
     // поэтому здесь её больше нет.
+    // 3 колонки — как у рамок: 9 аватаров дают ровно 3 ряда по 3,
+    // а иллюстрации в карточках стали заметно крупнее.
     LazyVerticalGrid(
-        columns = GridCells.Fixed(4),
+        columns = GridCells.Fixed(3),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
@@ -136,7 +138,7 @@ private fun AvatarShopCard(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box {
-            CloudAvatar(avatarId = type.name, size = 52.dp, frameId = frameId)
+            CloudAvatar(avatarId = type.name, size = 76.dp, frameId = frameId)
             if (!isUnlocked) {
                 Box(
                     modifier = Modifier
@@ -170,11 +172,11 @@ private fun AvatarShopCard(
                 }
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = title,
             color = TextPrimary,
-            fontSize = 11.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             maxLines = 1
@@ -192,7 +194,7 @@ private fun AvatarShopCard(
                 rule is ThemeUnlockRule.Paid && !canAfford -> PenaltyRed
                 else -> AccentColor
             },
-            fontSize = 9.sp,
+            fontSize = 11.sp,
             maxLines = 1,
             textAlign = TextAlign.Center
         )

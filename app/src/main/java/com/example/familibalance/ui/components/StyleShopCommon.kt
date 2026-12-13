@@ -3,6 +3,7 @@ package com.example.familibalance.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -29,13 +30,16 @@ internal fun StyleShopTabButton(
 ) {
     val background = if (selected) AccentColor else Color.Transparent
     val foreground = if (selected) AccentOnColor else TextSecondary
+    // Фиксированная высота: активная и неактивные вкладки
+    // больше не отличаются по размеру.
     Box(
         modifier = modifier
+            .height(42.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(background)
             .bounceClick()
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(

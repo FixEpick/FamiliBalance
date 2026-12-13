@@ -35,8 +35,9 @@ enum class CloudAvatarType(
     PANDA(R.string.avatar_panda),
     ALIEN(R.string.avatar_alien),
     UNICORN(R.string.avatar_unicorn),
-    ROBOT(R.string.avatar_robot, ThemeUnlockRule.Paid(price = 100)),
+    ROBOT(R.string.avatar_robot, ThemeUnlockRule.Paid(price = 150)),
     NINJA(R.string.avatar_ninja, ThemeUnlockRule.Paid(price = 150)),
+    PIRATE(R.string.avatar_pirate, ThemeUnlockRule.Paid(price = 150)),
     ASTRONAUT(
         R.string.avatar_astronaut,
         ThemeUnlockRule.Achievement(
@@ -96,6 +97,8 @@ fun cloudAvatarTypeOf(avatarId: String?): CloudAvatarType {
         lower.contains("robot") || lower.contains("робот") || id == "🤖" -> CloudAvatarType.ROBOT
         lower.contains("dragon") || lower.contains("дракон") || id == "🐉" -> CloudAvatarType.DRAGON
         lower.contains("ninja") || lower.contains("ниндзя") || id == "🥷" -> CloudAvatarType.NINJA
+        lower.contains("pirate") || lower.contains("пират") ||
+            id == "🏴‍☠️" || id == "🦜" -> CloudAvatarType.PIRATE
         lower.contains("cat") || lower.contains("кот") ||
             id == "🐱" || id == "🐈" || id == "🧒" -> CloudAvatarType.CAT
         else -> CloudAvatarType.CAT
@@ -206,7 +209,43 @@ private fun DrawScope.drawAvatarCharacter(type: CloudAvatarType, outline: Color)
         CloudAvatarType.ROBOT -> drawRobotAvatar(outline, sw)
         CloudAvatarType.DRAGON -> drawDragonAvatar(outline, sw)
         CloudAvatarType.NINJA -> drawNinjaAvatar(outline, sw)
+        CloudAvatarType.PIRATE -> drawPirateAvatar(outline, sw)
     }
+}
+
+private fun DrawScope.drawPirateAvatar(outline: Color, sw: Float) {
+    val bandana = Color(0xFFD32F2F)
+    val skin = Color(0xFFF6C9A0)
+
+    // Голова в бандане: красный круг сверху, лицо — снизу.
+    drawCircle(bandana, 27f, Offset(50f, 56f), style = Stroke(width = sw))
+    drawCircle(bandana, 26f, Offset(50f, 56f))
+    drawCircle(skin, 21f, Offset(50f, 63f), style = Stroke(width = sw))
+    drawCircle(skin, 20f, Offset(50f, 63f))
+
+    // Узел банданы справа.
+    val knot = Path().apply {
+        moveTo(74f, 40f)
+        lineTo(85f, 33f)
+        lineTo(79f, 47f)
+        close()
+    }
+    drawPath(knot, bandana)
+    drawPath(knot, outline, style = Stroke(width = sw * 0.6f))
+
+    // Повязка на правом глазу.
+    drawLine(outline, Offset(50f, 50f), Offset(71f, 44f), strokeWidth = sw * 1.6f)
+    drawCircle(outline, 6.5f, Offset(61f, 57f), style = Stroke(width = sw * 1.2f))
+    drawCircle(outline, 6f, Offset(61f, 57f))
+
+    // Левый глаз и улыбка.
+    drawCircle(outline, 3.2f, Offset(40f, 59f))
+    drawCircle(Color.White, 1.1f, Offset(41f, 58f))
+    val smile = Path().apply {
+        moveTo(44f, 73f)
+        quadraticBezierTo(50f, 78f, 56f, 73f)
+    }
+    drawPath(smile, outline, style = Stroke(width = sw))
 }
 
 // ---------- Общие детали лица ----------
