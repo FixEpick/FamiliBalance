@@ -1,5 +1,32 @@
 # Changelog
 
+## [2.5.10] — 2026-12-13
+
+### 🦸 Mascots
+- **Depth:** all nine characters got contact shadows (ambient occlusion) at the joints — ears, paws, horns, antennas and visor edges no longer look pasted onto a sphere.
+- **Separation from the dark card:** a soft theme-coloured rim on the right edge (18% alpha) keeps the silhouette readable without a neon halo.
+- **Single light model:** light direction, highlights and shadows moved into shared design tokens, so every character is lit the same way.
+
+### 🛍 Style shop
+- **Four avatar card states** are now distinguishable without colour: selected (green check + “Selected”), unlocked (“Unlocked”), locked by price (price + savings progress bar), locked by achievement (its title + trophy).
+- **Only the selected card glows** — the 3×3 grid is no longer a garland.
+- **Locked avatars** are dimmed and desaturated while staying recognisable, so the goal remains visible.
+- Tapping a locked card gives a short shake plus a hint toast.
+- **Every shop icon is a vector** (lock, trophy, star, check, coin) — identical on all devices, no emoji.
+
+### 🖼 Live preview
+- A **pattern “loupe” strip** under the palette shows the background texture (stars, cyber grid, dragon scales), not just the accent colour.
+- **Smoother theme switching:** background and cards transition in 320 ms, the accent in 220 ms, the pattern cross-fades separately.
+- The “Preview” chip is now a soft fill and no longer covers the preview on light themes.
+
+### ✨ Polish
+- Sheet scrim is a tinted theme colour instead of pure black.
+- Style shop: “Done” pinned to the bottom, equal-height tabs, 3×3 avatar grid.
+- The “Style & themes” card icon now matches the other cards.
+
+### ✅ Tests
+- **389 unit tests** (+76): card state model, design tokens, locked-avatar desaturation.
+
 ## [2.5.9] — 2026-12-13
 
 ### 🏠 Home screen
