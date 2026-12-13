@@ -31,6 +31,7 @@ import com.example.familibalance.ui.components.AppSplashScreen
 import com.example.familibalance.ui.components.ExitConfirmDialog
 import com.example.familibalance.ui.components.StatusBarColor
 import com.example.familibalance.ui.components.SystemStatusBarScrim
+import com.example.familibalance.ui.components.hideKeyboardOnTap
 import com.example.familibalance.ui.theme.*
 import com.example.familibalance.ui.update.UpdateDialog
 import com.example.familibalance.util.finishApp
@@ -46,7 +47,7 @@ import io.github.jan.supabase.auth.status.SessionStatus
  * инициализация — незавершиться на битом хранилище. Дольше этого времени
  * заставка не живёт — приложение всё равно открывает экран входа.
  */
-private const val SPLASH_MAX_MS = 8_000L
+private const val SPLASH_MAX_MS = 6_000L
 
 class MainActivity : FragmentActivity() {
     private lateinit var viewModel: MainViewModel
@@ -76,16 +77,26 @@ class MainActivity : FragmentActivity() {
         // Baseline Profile: генератор передаёт extra — пропускаем
         // онбординг/вход. Значение "admin" — кабинет родителя с тестовыми
         // детьми, "child" или boolean true — детский раздел.
-        val benchMode = intent.getStringExtra(
-            com.example.familibalance.util.BenchmarkSession.EXTRA_SKIP_ONBOARDING
-        )
-        com.example.familibalance.util.BenchmarkSession.adminRequested = benchMode == "admin"
-        com.example.familibalance.util.BenchmarkSession.requested =
+        // Тест-хук Baseline Profile. В release extra игнорируется: сборка
+        // "release" не должна открывать демо-режим по внешнему intent
+        // (раньше любое приложение могло запустить его этим extra).
+        // "benchmark"-вариант, которым генерируется Baseline Profile,
+        // не является release — профиль генерируется как раньше.
+        val testHooksEnabled = BuildConfig.BUILD_TYPE != "release"
+        val benchMode = if (testHooksEnabled) {
+            intent.getStringExtra(
+                com.example.familibalance.util.BenchmarkSession.EXTRA_SKIP_ONBOARDING
+            )
+        } else null
+        com.example.familibalance.util.BenchmarkSession.adminRequested =
+            testHooksEnabled && benchMode == "admin"
+        com.example.familibalance.util.BenchmarkSession.requested = testHooksEnabled && (
             benchMode == "child" ||
                 (benchMode == null && intent.getBooleanExtra(
                     com.example.familibalance.util.BenchmarkSession.EXTRA_SKIP_ONBOARDING,
                     false
                 ))
+            )
         viewModel = ViewModelProvider(this)[MainViewModel::class.java]
         updateViewModel = ViewModelProvider(this)[UpdateViewModel::class.java]
         authViewModel = ViewModelProvider(this)[AuthViewModel::class.java]
@@ -117,11 +128,16 @@ class MainActivity : FragmentActivity() {
         WindowCompat.getInsetsController(window, window.decorView)
             .isAppearanceLightStatusBars = false
         setContent {
-            // Compose/тема могут сбросить флаг внешнего вида — дублируем его
-            // на каждом кадре, пока активность жива.
-            SideEffect {
+            // Светлые иконки статус-бара нужны с первого кадра — до того, как
+            // отрисуется тема. Дальше флаг держит FamiliBalanceTheme
+            // (см. ui/theme/Theme.kt), поэтому SideEffect на КАЖДОМ кадре
+            // здесь был лишним: он дёргал WindowInsetsController при любой
+            // рекомпозиции без пользы.
+            val insetsController = remember(window) {
                 WindowCompat.getInsetsController(window, window.decorView)
-                    .isAppearanceLightStatusBars = false
+            }
+            LaunchedEffect(insetsController) {
+                insetsController.isAppearanceLightStatusBars = false
             }
             val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { updateViewModel.checkOnLaunch() }
@@ -139,13 +155,19 @@ class MainActivity : FragmentActivity() {
             LocalizedAppContent {
             // Корневой Box: под контентом рисуем непрозрачную полосу статус-бара
             // (Box — inline, поэтому return@FamiliBalanceTheme ниже продолжает работать).
-            Box(modifier = Modifier.fillMaxSize()) {
+            // Тап по пустому месту закрывает клавиатуру. Один модификатор на
+            // всё приложение: раньше clearFocus() был только на части экранов,
+            // и клавиатура «залипала» поверх контента.
+            Box(modifier = Modifier.fillMaxSize().hideKeyboardOnTap()) {
             FamiliBalanceTheme(themeId = currentThemeId) {
                 // Пока грузится локальный стейт и Supabase восстанавливает сессию —
                 // показываем splash, чтобы не мигал экран входа перед админкой.
+                // Минимальное время показа заставки. Было 2400 мс — на
+                // тёплом старте приложение уже готово, а пользователь ждал
+                // «логотип». 900 мс хватает, чтобы не было мигания.
                 var splashMinTimeElapsed by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) {
-                    kotlinx.coroutines.delay(2400)
+                    kotlinx.coroutines.delay(900)
                     splashMinTimeElapsed = true
                 }
                 // supabase-kt на Android может кратковременно эмитить

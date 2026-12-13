@@ -229,19 +229,24 @@ fun AdminSettingsScreen(
         item {
             EconomySettingsCard(child = child, viewModel = viewModel)
         }
-        item {
-            // Встроенный тестовый профиль: локальный, не синхронизируется,
-            // на главном экране ребёнка показывает «Пульт тестирования».
-            OutlinedButton(
-                onClick = { viewModel.createOrResetSandboxChild() },
-                border = BorderStroke(1.dp, LocalAppPalette.current.primaryNeon.copy(alpha = 0.6f)),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = LocalAppPalette.current.primaryNeon
-                ),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth().height(46.dp).bounceClick()
-            ) {
-                Text(stringResource(R.string.sandbox_create_button), fontWeight = FontWeight.Bold)
+        // QA-инструмент: в release скрыт, чтобы не путать реальных родителей
+        // («Тестовый профиль» в настройках семейного приложения). Debug- и
+        // benchmark-сборки (Baseline Profile) его видят как раньше.
+        if (BuildConfig.BUILD_TYPE != "release") {
+            item {
+                // Встроенный тестовый профиль: локальный, не синхронизируется,
+                // на главном экране ребёнка показывает «Пульт тестирования».
+                OutlinedButton(
+                    onClick = { viewModel.createOrResetSandboxChild() },
+                    border = BorderStroke(1.dp, LocalAppPalette.current.primaryNeon.copy(alpha = 0.6f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = LocalAppPalette.current.primaryNeon
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth().height(46.dp).bounceClick()
+                ) {
+                    Text(stringResource(R.string.sandbox_create_button), fontWeight = FontWeight.Bold)
+                }
             }
         }
         // Удаление тестового профиля — только если он существует.

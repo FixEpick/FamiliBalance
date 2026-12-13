@@ -24,6 +24,18 @@ object BenchmarkSession {
     @Volatile
     var adminRequested: Boolean = false
 
+    /**
+     * id демо-профилей бенчмарка.
+     *
+     * Такие профили живут ТОЛЬКО в памяти: их не пишем в локальное хранилище
+     * ([com.example.familibalance.data.storage.AppStateStorage]) и не отправляем
+     * в облако. Раньше они сохранялись и всплывали в аккаунте реального
+     * родителя (панель показывала «Аня»/«Миша»), а строки bench_child_* уезжали
+     * в Supabase под случайным uid.
+     */
+    fun isBenchmarkChildId(id: String): Boolean =
+        id == BENCH_CHILD_ID || id.startsWith("bench_child")
+
     fun createChildProfile(): ChildProfileState {
         val history = (1..12).map { i ->
             HistoryData(
@@ -43,7 +55,11 @@ object BenchmarkSession {
             avatar = "🧒",
             balance = 240,
             streakDays = 5,
-            historyItems = history
+            historyItems = history,
+            // Тестовые данные не должны попадать в настоящее семейное дерево:
+            // isSandbox гарантирует, что профиль не уйдёт в Supabase
+            // (см. FamilyRepositoryImpl.pushChildProfile).
+            isSandbox = true
         )
     }
 
@@ -90,7 +106,8 @@ object BenchmarkSession {
                 closetComment = "Убрала шкаф",
                 diaryStatus = com.example.familibalance.data.model.QuestStatus.PENDING,
                 diaryComment = "Оценка 5",
-                historyItems = history1
+                historyItems = history1,
+                isSandbox = true
             ),
             ChildProfileState(
                 id = "bench_child_2",
@@ -101,7 +118,8 @@ object BenchmarkSession {
                 parentUserId = parentUid,
                 roomStatus = com.example.familibalance.data.model.QuestStatus.PENDING,
                 roomComment = "Убрал комнату",
-                historyItems = history2
+                historyItems = history2,
+                isSandbox = true
             )
         )
     }

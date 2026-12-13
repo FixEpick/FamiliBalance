@@ -50,9 +50,21 @@ if (-not $accessToken) { throw 'SUPABASE_ACCESS_TOKEN is missing in local.proper
 $projectRef = ([Uri]$url).Host.Split('.')[0]
 
 function Get-ServiceKey {
-    $keys = Invoke-RestMethod -Method Get `
-        -Uri "https://api.supabase.com/v1/projects/$projectRef/api-keys" `
-        -Headers @{ Authorization = "Bearer $accessToken" } -TimeoutSec 30
+    try {
+        $keys = Invoke-RestMethod -Method Get `
+            -Uri "https://api.supabase.com/v1/projects/$projectRef/api-keys" `
+            -Headers @{ Authorization = "Bearer $accessToken" } -TimeoutSec 30
+    }
+    catch {
+        $status = 0
+        if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
+        if ($status -eq 401 -or $status -eq 403) {
+            throw ('SUPABASE_ACCESS_TOKEN is invalid or was revoked. ' +
+                'Create a new token in Dashboard -> Account -> Access Tokens, ' +
+                'then put it into local.properties as SUPABASE_ACCESS_TOKEN.')
+        }
+        throw
+    }
     $sr = $keys | Where-Object { $_.name -eq 'service_role' } | Select-Object -First 1
     if (-not $sr) { $sr = $keys | Where-Object { $_.type -eq 'secret' } | Select-Object -First 1 }
     if (-not $sr) { throw 'service_role / secret key not found' }

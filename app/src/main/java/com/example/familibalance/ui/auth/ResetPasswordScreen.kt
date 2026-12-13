@@ -171,8 +171,10 @@ fun ResetPasswordScreen(
                 .fillMaxSize()
                 // Контент начинается строго под системным статус-баром.
                 .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
+                // imePadding ДО verticalScroll: видимая область сжимается под
+                // клавиатуру, поля не уезжают под неё.
                 .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(top = 24.dp, bottom = 32.dp)
         ) {

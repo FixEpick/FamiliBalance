@@ -125,8 +125,10 @@ fun RegisterParentScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
+                // imePadding ДО verticalScroll: видимая область сжимается под
+                // клавиатуру, контент не перекрывается.
                 .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(top = 24.dp, bottom = 32.dp)
         ) {

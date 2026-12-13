@@ -8,6 +8,7 @@ import com.example.familibalance.data.model.ChildProfileDto
 import com.example.familibalance.data.model.ChildProfileState
 import com.example.familibalance.data.model.QuestStatus
 import com.example.familibalance.data.model.toDto
+import com.example.familibalance.util.BenchmarkSession
 import com.example.familibalance.util.getCurrentDateString
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -130,10 +131,18 @@ object AppStateStorage {
             val childrenObj = org.json.JSONObject()
 
             AppSharedState.children.forEach { (id, child) ->
+                // Демо-профили Baseline Profile на диск не пишем — иначе они
+                // остаются в аккаунте реального родителя после тестов/генерации
+                // профиля (найдено на устройстве: панель показывала «Аня»/«Миша»).
+                if (BenchmarkSession.isBenchmarkChildId(id)) return@forEach
                 childrenObj.put(id, org.json.JSONObject(serializeSingleChild(child)))
             }
             rootObj.put("children", childrenObj)
-            rootObj.put("selectedChildId", AppSharedState.selectedChildId)
+            val selectedId = AppSharedState.selectedChildId
+            rootObj.put(
+                "selectedChildId",
+                if (BenchmarkSession.isBenchmarkChildId(selectedId)) "user_1" else selectedId
+            )
 
             prefs.edit {
                 putString(KEY_STATE, rootObj.toString())

@@ -71,21 +71,50 @@ $apiBase = 'https://api.supabase.com/v1'
 $headers = @{ Authorization = "Bearer $token" }
 
 # --- Helpers -----------------------------------------------------------------
+# --- Helpers -----------------------------------------------------------------
+# Friendly diagnostics for an invalid / revoked Management API token: without
+# this the script dies with a raw PowerShell stack trace.
+function Get-HttpStatus($errorRecord) {
+    $resp = $errorRecord.Exception.Response
+    if ($null -eq $resp) { return 0 }
+    return [int]$resp.StatusCode
+}
+
+function Assert-TokenValid([int]$status) {
+    if ($status -eq 401 -or $status -eq 403) {
+        throw ('SUPABASE_ACCESS_TOKEN is invalid or was revoked. ' +
+            'Create a new token in Dashboard -> Account -> Access Tokens, ' +
+            'then put it into local.properties as SUPABASE_ACCESS_TOKEN.')
+    }
+}
+
 function Invoke-Query {
     param([Parameter(Mandatory = $true)][string]$Query)
     $body = @{ query = $Query } | ConvertTo-Json -Depth 5 -Compress
-    return Invoke-RestMethod -Method Post `
-        -Uri "$apiBase/projects/$projectRef/database/query" `
-        -Headers $headers `
-        -ContentType 'application/json; charset=utf-8' `
-        -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) `
-        -TimeoutSec 60
+    try {
+        return Invoke-RestMethod -Method Post `
+            -Uri "$apiBase/projects/$projectRef/database/query" `
+            -Headers $headers `
+            -ContentType 'application/json; charset=utf-8' `
+            -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) `
+            -TimeoutSec 60
+    }
+    catch {
+        Assert-TokenValid (Get-HttpStatus $_)
+        throw
+    }
 }
 
 # Returns the service_role (legacy JWT) or secret (sb_secret_...) key.
 # The value is never printed - it is only used inside this process.
 function Get-AdminKey {
-    $keys = Invoke-RestMethod -Method Get -Uri "$apiBase/projects/$projectRef/api-keys" -Headers $headers -TimeoutSec 30
+    try {
+        $keys = Invoke-RestMethod -Method Get -Uri "$apiBase/projects/$projectRef/api-keys" -Headers $headers -TimeoutSec 30
+    }
+    catch {
+        Assert-TokenValid (Get-HttpStatus $_)
+        throw
+    }
     $sr = $keys | Where-Object { $_.name -eq 'service_role' } | Select-Object -First 1
     if ($null -eq $sr) {
         $sr = $keys | Where-Object { $_.type -eq 'secret' } | Select-Object -First 1

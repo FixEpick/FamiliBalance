@@ -1,5 +1,6 @@
 package com.example.familibalance.ui.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -38,7 +39,9 @@ fun AppDialog(
         shape = GlassCardShape,
         containerColor = containerColor,
         title = title?.let { slot -> { AppLocaleContent { slot() } } },
-        text = text?.let { slot -> { AppLocaleContent { slot() } } },
+        // Диалог — отдельное окно: корневой модификатор приложения до него
+        // не достаёт, поэтому тап вне поля ввода гасит клавиатуру здесь.
+        text = text?.let { slot -> { Box(modifier = Modifier.hideKeyboardOnTap()) { AppLocaleContent { slot() } } } },
         confirmButton = { AppLocaleContent { confirmButton() } },
         dismissButton = dismissButton?.let { slot -> { AppLocaleContent { slot() } } }
     )

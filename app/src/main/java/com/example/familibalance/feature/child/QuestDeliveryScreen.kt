@@ -192,8 +192,10 @@ private fun QuestDeliveryScreenContent(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp)
-            .verticalScroll(scrollState)
+            // imePadding ДО verticalScroll: видимая область сжимается под
+            // клавиатуру, поле и кнопка отправки не перекрываются.
             .imePadding()
+            .verticalScroll(scrollState)
     ) {
         Spacer(modifier = Modifier.height(16.dp))
 

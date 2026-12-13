@@ -153,8 +153,11 @@ fun PlayerLoginScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
+                // imePadding ДО verticalScroll: иначе отступ клавиатуры добавляется
+                // внутрь прокрутки и видимая область не сжимается — кнопка «Войти»
+                // оставалась под клавиатурой, а поле в фокусе не подскролливалось.
                 .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(top = 24.dp, bottom = 24.dp)
         ) {
