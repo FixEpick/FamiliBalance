@@ -2,12 +2,12 @@ package com.example.familibalance
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
-import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
@@ -49,7 +49,9 @@ import io.github.jan.supabase.auth.status.SessionStatus
  */
 private const val SPLASH_MAX_MS = 6_000L
 
-class MainActivity : FragmentActivity() {
+// ComponentActivity, а не FragmentActivity: фрагменты в приложении не используются
+// (FragmentActivity остался с тех времён, когда был нужен BiometricPrompt).
+class MainActivity : ComponentActivity() {
     private lateinit var viewModel: MainViewModel
     private lateinit var updateViewModel: UpdateViewModel
     private lateinit var authViewModel: AuthViewModel

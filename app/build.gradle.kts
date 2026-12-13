@@ -311,7 +311,6 @@ dependencies {
     // Unbundled ML Kit: РјРѕРґРµР»СЊ OCR СЃРєР°С‡РёРІР°РµС‚СЃСЏ С‡РµСЂРµР· Play Services вЂ” APK РЅР° ~35 РњР‘ Р»РµРіС‡Рµ.
     // API РёРґРµРЅС‚РёС‡РµРЅ bundled-РІР°СЂРёР°РЅС‚Сѓ (com.google.mlkit.vision.text.*), РёРјРїРѕСЂС‚С‹ РЅРµ РјРµРЅСЏСЋС‚СЃСЏ.
     implementation(libs.mlkit.text.recognition)
-    implementation(libs.androidx.biometric)
     implementation(libs.security.crypto)
     // FCM-пуши: BoM подтягивает messaging; без google-services.json
     // google-services плагин не применён, но зависимости безопасны.
