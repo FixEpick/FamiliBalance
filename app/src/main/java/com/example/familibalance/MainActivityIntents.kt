@@ -26,8 +26,10 @@ class MainActivityIntents(
     private fun handleAuthDeepLink(intent: Intent?) {
         val data = intent?.data ?: return
         if (data.scheme == "familibalance" && data.host == "auth") {
-            onPasswordResetPending()
-            SupabaseManager.handleAuthDeepLink(intent)
+            // Экран нового пароля показываем только если ссылка действительно
+            // принята: при активной сессии deep link игнорируется (защита от
+            // подмены сессии), и экран сброса был бы ложным.
+            if (SupabaseManager.handleAuthDeepLink(intent)) onPasswordResetPending()
         }
     }
 }

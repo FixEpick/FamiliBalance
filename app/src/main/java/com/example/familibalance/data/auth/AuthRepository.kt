@@ -3,7 +3,6 @@ package com.example.familibalance.data.auth
 import com.example.familibalance.data.model.ChildProfileDto
 import com.example.familibalance.data.model.ChildProfileState
 import com.example.familibalance.data.supabase.SupabaseManager
-import com.example.familibalance.data.PinHasher
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
@@ -122,8 +121,9 @@ class AuthRepository private constructor(private val client: SupabaseClient) {
      * Вход ребёнка по email родителя + имени + PIN.
      * Поиск выполняется на сервере через RPC verify_child_login —
      * клиент больше не выгружает всю таблицу family_profiles.
-     * PIN дополнительно проверяется на клиенте ([PinHasher.matches])
-     * на случай, если RPC возвращает кандидата без проверки PIN.
+     * PIN проверяется ТОЛЬКО на сервере: хэш лежит в таблице child_pins,
+     * недоступной клиенту (RLS без политик), поэтому в state_json его уже
+     * нет и локальная сверка невозможна.
      * Возвращает найденный профиль или null.
      */
     suspend fun findChildProfile(parentEmail: String, childName: String, pin: String): ChildProfileState? {
@@ -160,8 +160,6 @@ class AuthRepository private constructor(private val client: SupabaseClient) {
                 id = row.userId,
                 stateVersion = if (row.serverVersion > 0) row.serverVersion else base.stateVersion
             )
-            // Defense in depth: даже если RPC не проверяет PIN — отсекаем здесь.
-            if (!PinHasher.matches(pin, profile.pinCode)) continue
             // Перепривязываем профиль к текущей анонимной сессии: без этого
             // сервер отклоняет запись ребёнка (auth.uid() != auth_user_id)
             // и синхронизация после повторного входа полностью ломается.

@@ -50,7 +50,7 @@
     <string name="reset_password_failed">Failed to change password. Please try again.</string>
     <string name="reset_password_no_session">The link is invalid or expired. Please request a new one.</string>
     <string name="auth_err_email">Enter your email</string>
-    <string name="child_pin_hint">Forgot PIN? Ask your parent to check it in their dashboard</string>
+    <string name="child_pin_hint">Forgot PIN? Ask your parent to set a new one in their dashboard</string>
     <string name="reg_parent_email_hint">The email your parent registered with</string>
 
     <!-- Pending request -->

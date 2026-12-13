@@ -118,9 +118,21 @@ object SupabaseManager {
      * Перехватывает auth deep link (сброс пароля, подтверждение email)
      * и импортирует сессию из fragment/code ссылки.
      */
-    fun handleAuthDeepLink(intent: Intent) {
-        val supabase = client ?: return
+    fun handleAuthDeepLink(intent: Intent): Boolean {
+        val supabase = client ?: return false
         val data = intent.data
+
+        // Защита от подмены сессии (session fixation): ссылка вида
+        // familibalance://auth#access_token=<чужие токены> молча переключала
+        // аккаунт на чужой, и локальные данные семьи уезжали злоумышленнику.
+        // Сброс пароля нужен тем, кто НЕ может войти, поэтому при активной
+        // сессии ссылку игнорируем.
+        val activeUser = runCatching { supabase.auth.currentUserOrNull() }.getOrNull()
+        if (activeUser != null) {
+            Log.w("SupabaseManager", "Auth deeplink ignored: session already active")
+            return false
+        }
+
         Log.d("SupabaseManager", "Auth deeplink received: host=${data?.host}, hasFragment=${!data?.fragment.isNullOrBlank()}")
         // Логируем только ИМЕНА параметров фрагмента — значения содержат токены.
         data?.fragment?.split("&")?.forEach { part ->
@@ -132,7 +144,7 @@ object SupabaseManager {
         val fragment = data?.fragment.orEmpty()
         if (fragment.contains("error=") || fragment.contains("error_code=")) {
             Log.e("SupabaseManager", "Auth deeplink contains error params — link expired or invalid")
-            return
+            return false
         }
         runCatching {
             supabase.handleDeeplinks(
@@ -142,6 +154,7 @@ object SupabaseManager {
                 }
             )
         }.onFailure { Log.e("SupabaseManager", "handleDeeplinks failed", it) }
+        return true
     }
 
     /**

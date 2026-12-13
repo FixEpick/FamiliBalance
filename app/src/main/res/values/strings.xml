@@ -51,7 +51,7 @@
     <string name="reset_password_failed">Не удалось сменить пароль. Попробуйте ещё раз.</string>
     <string name="reset_password_no_session">Ссылка недействительна или устарела. Запросите новую.</string>
     <string name="auth_err_email">Введите email</string>
-    <string name="child_pin_hint">Забыл PIN? Попроси родителя посмотреть его в кабинете</string>
+    <string name="child_pin_hint">Забыл PIN? Попроси родителя задать новый в кабинете</string>
     <string name="reg_parent_email_hint">Почта, на которую уже зарегистрирован родитель</string>
 
     <!-- Pending request -->
