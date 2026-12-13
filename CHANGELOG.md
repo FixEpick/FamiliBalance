@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.5.3] — 2026-12-13
+
+### 🔄 Auto-Sync & Push Updates
+- **Parent screen auto-refresh:** incoming push notifications trigger a background cloud pull (`pullFromCloud`), instantly updating the parent's requests and reports list without manual refresh.
+- **Task status persistence:** guaranteed `stateVersion` increment and local `dirty` state persistence prevent completed tasks from rolling back after app restart.
+- **Bottom Sheets & UI Polish:** added `skipPartiallyExpanded = true`, vertical scrolling, and navigation bar insets across all modal sheets; theme preview pinned above grid; demo balance sample label.
+- **Security (`FLAG_SECURE`):** disabled in `DEBUG` builds to allow screenshots and debugging.
+- **Tests:** 243 unit tests passing successfully.
+
 ## [2.5.2] — 2026-12-12
 
 ### 🏠 Child Home Redesign

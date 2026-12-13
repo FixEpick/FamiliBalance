@@ -69,12 +69,12 @@
 3. `git tag vX.Y.Z`
 4. `git push origin master --tags`
 5. Авторизуй `gh` CLI (если нужно).
-6. Создай релиз:
-   `gh release create vX.Y.Z --title "FamiliBalance vX.Y.Z" --notes-file RELEASE_NOTES.md --latest`
-7. Загрузи файлы релиза вручную:
+6. Создай краткий файл заметок только для текущей версии (например, `release_vX.Y.Z.md`, без старой истории версий) и создай релиз:
+   `gh release create vX.Y.Z --title "FamiliBalance vX.Y.Z" --notes-file release_vX.Y.Z.md --latest`
+7. Загрузи файлы релиза через `gh release upload`:
    `gh release upload vX.Y.Z FamiliBalance_X.Y.Z.apk FamiliBalance_X.Y.Z.apk.sha256 --clobber`
 8. **ОБЯЗАТЕЛЬНАЯ ПРОВЕРКА:** Выполни `gh release view vX.Y.Z --json assets --jq '.assets[].name'` и убедись, что оба файла присутствуют.
-9. После успешной проверки удали локальные `FamiliBalance_X.Y.Z.apk*`.
+9. После успешной проверки удали локальные `FamiliBalance_X.Y.Z.apk*` и временный `release_vX.Y.Z.md`.
 
 ### Шаг 5: Отчёт
 Сообщи пользователю:
