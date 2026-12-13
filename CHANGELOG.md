@@ -1,5 +1,55 @@
 # Changelog
 
+## [2.5.11] — 2026-12-19
+
+### 🎬 Onboarding
+- **Role selection** is now two character cards with icon, subtitle and chevron; tapping presses the card in perspective and the hero icon tilts with the device.
+- **Role → slides transition** is a directed slide instead of an instant screen swap.
+- **Slide scene** gained depth: rings, orb and particles move at different speeds, the orb tilts with the phone.
+- **Step indicator** — an accent pill physically travels to the active step.
+- **Finale** — confetti before moving to sign-in.
+- **Slides audited against the app:** the 4th child slide now covers the Style shop (it used to promise prizes that do not exist); copy of the 2nd child and 3rd parent slides refined.
+
+### 🔐 Sign-in and registration
+- **Login / Register switch** — a travelling pill plus a directional slide between forms.
+- **Focused field** glows and lifts above the panel.
+- **Server error** makes the panel spring-shake briefly.
+- **Successful sign-in** shows a check mark with expanding rings and a fanfare instead of an instant jump.
+- **Pending approval screen** — pulsing hourglass and running dots, so polling is visible.
+- **Auth background is alive:** the grid drifts, light spots breathe and turn red on error, green on success.
+
+### 🏠 Child screen
+- **Lists** — task, achievement and history cards now appear, disappear and reorder smoothly.
+- **Balance hero card:** slow gradient sheen, the level block presses on tap, the XP bar fills with a spring, and on level-up the badge flashes and pops.
+- **Bottom navigation** — the selected icon springs.
+- **Achievements**: when one becomes claimable the card pulses and emits particles.
+- **Style shop** — product tiles press in perspective.
+
+### 🎨 Themes
+- **Secondary accent** for every theme: background glows and confetti are no longer monochrome.
+- **Pattern density** is now a theme parameter (0.07–0.11 instead of near-invisible 0.04–0.06).
+- **Corner character:** Pixel Craft gets almost square corners, Bubble Gum the roundest ones; bottom sheets follow the theme.
+- **Second surface level** — sheets no longer blend into the screen background.
+- **Light themes stopped being twins:** each has its own card tint.
+- **Invisible borders fixed:** Galaxy Sunset, Pixel Craft, Bubble Gum, Sunny Citrus.
+- **Wave** in the new accent colour when the theme changes.
+- **Palette protection:** WCAG contrast tests across all themes plus a colour snapshot test.
+
+### 🖼 Icons
+- **A completely new set** — outline vector glyphs instead of drawn “cloud” artwork: equally readable on light and dark themes and at any size.
+- **In the navigation bar** — compact mode with the colour taken from the bar itself, so selected and unselected tabs always contrast.
+- **No emoji left in the UI:** tasks, streak, achievements, history, coupons, shop, empty states.
+
+### ⚙️ Infrastructure
+- **“Remove animations” system setting** is honoured by every new effect.
+- **Skeletons** while data loads instead of a “No data” text.
+- **Unified empty state** component.
+- **Glow works on Android 7–8**: the system ignored coloured shadows there, so halos vanished.
+- **Typography:** seven styles instead of one.
+
+### ✅ Tests
+- **409 unit tests** (+13): WCAG contrast for all themes, palette snapshot, reduced-motion handling.
+
 ## [2.5.10] — 2026-12-13
 
 ### 🦸 Mascots
