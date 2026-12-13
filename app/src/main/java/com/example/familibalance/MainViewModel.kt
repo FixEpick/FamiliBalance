@@ -98,8 +98,13 @@ class MainViewModel(
         viewModelScope.launch {
             _diaryScanState.value = DiaryScanState.Loading
             try {
+                // В профиле хранится путь в приватном бакете, а Coil умеет
+                // грузить только готовую (подписанную) ссылку.
+                val resolvedUrl =
+                    com.example.familibalance.data.supabase.PhotoStorage
+                        .resolvePhotoUrl(photoUrl) ?: photoUrl
                 _diaryScanState.value = DiaryScanState.Success(
-                    scanDiaryUseCase(photoUrl),
+                    scanDiaryUseCase(resolvedUrl),
                     childId
                 )
             } catch (e: Exception) {

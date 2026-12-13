@@ -356,20 +356,22 @@ internal object ProfileSync {
 
                     suspend fun uploadIfLocal(current: String?): String? {
                         if (current.isNullOrBlank()) return current
+                        // Уже в облаке: legacy http-ссылка или ПУТЬ в бакете
+                        // (с переходом на приватный бакет схема у пути пустая —
+                        // старая проверка по scheme «перезаливала» его как файл).
+                        if (PhotoStorage.isRemote(current)) return current
                         val uri = runCatching { current.toUri() }.getOrNull() ?: return current
-                        val scheme = uri.scheme?.lowercase()
-                        if (scheme == "http" || scheme == "https") return current
-                        val publicUrl = withTimeoutOrNull(30_000) {
+                        val storagePath = withTimeoutOrNull(30_000) {
                             PhotoStorage.uploadPhotoToStorage(context, child.id, uri)
                         }
-                        if (publicUrl == null) {
+                        if (storagePath == null) {
                             uploadFailed = true
                             return current
                         }
                         com.example.familibalance.util.PhotoStorage
                             .deleteLocalFileIfPresent(context, current)
                         hasUploadedNewPhoto = true
-                        return publicUrl
+                        return storagePath
                     }
 
                     val newCloset = uploadIfLocal(closetUrl)
@@ -380,16 +382,15 @@ internal object ProfileSync {
 
                     val newPending = pendingPhotos.map { (index, uri) ->
                         if (uri != null) {
-                            val scheme = uri.scheme?.lowercase()
-                            if (scheme != "http" && scheme != "https") {
-                                val publicUrl = withTimeoutOrNull(30_000) {
+                            if (!PhotoStorage.isRemote(uri.toString())) {
+                                val storagePath = withTimeoutOrNull(30_000) {
                                     PhotoStorage.uploadPhotoToStorage(context, child.id, uri)
                                 }
-                                if (publicUrl != null) {
+                                if (storagePath != null) {
                                     com.example.familibalance.util.PhotoStorage
                                         .deleteLocalFileIfPresent(context, uri.toString())
                                     hasUploadedNewPhoto = true
-                                    index to publicUrl.toUri()
+                                    index to storagePath.toUri()
                                 } else {
                                     uploadFailed = true
                                     index to uri

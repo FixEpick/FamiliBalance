@@ -1,6 +1,6 @@
 package com.example.familibalance.feature.child.components
 
-import coil3.compose.AsyncImage
+import com.example.familibalance.ui.components.PhotoAsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.rememberScrollState
@@ -130,8 +130,8 @@ internal fun PendingQuestsBottomSheet(
                         ) {
                             // Фото квеста
                             if (!item.photoUrl.isNullOrBlank()) {
-                                AsyncImage(
-                                    model = item.photoUrl,
+                                PhotoAsyncImage(
+                                    source = item.photoUrl,
                                     contentDescription = null,
                                     modifier = Modifier
                                         .size(56.dp)

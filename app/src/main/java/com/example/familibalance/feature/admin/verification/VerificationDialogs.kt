@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import coil3.compose.AsyncImage
+import com.example.familibalance.ui.components.PhotoAsyncImage
 import androidx.compose.ui.layout.ContentScale
 import com.example.familibalance.AppLocaleContent
 import com.example.familibalance.R
@@ -118,8 +118,8 @@ fun FullScreenImageDialog(
                 .onSizeChanged { containerSize = it },
             contentAlignment = Alignment.Center
         ) {
-            AsyncImage(
-                model = photoUrl,
+            PhotoAsyncImage(
+                source = photoUrl,
                 contentDescription = contentDescription,
                 modifier = Modifier
                     .fillMaxSize()

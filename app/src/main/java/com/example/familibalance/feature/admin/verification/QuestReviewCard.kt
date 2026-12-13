@@ -13,7 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
+import com.example.familibalance.ui.components.PhotoAsyncImage
 import androidx.compose.ui.layout.ContentScale
 
 import com.example.familibalance.R
@@ -71,8 +71,8 @@ fun QuestVerificationCard(
 
             if (!photoUrl.isNullOrEmpty()) {
                 Spacer(modifier = Modifier.height(12.dp))
-                AsyncImage(
-                    model = photoUrl,
+                PhotoAsyncImage(
+                    source = photoUrl,
                     contentDescription = stringResource(R.string.admin_photo_report),
                     modifier = Modifier
                         .fillMaxWidth()

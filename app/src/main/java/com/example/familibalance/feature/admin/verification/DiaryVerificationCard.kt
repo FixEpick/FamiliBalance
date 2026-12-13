@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
+import com.example.familibalance.ui.components.PhotoAsyncImage
 import androidx.compose.ui.layout.ContentScale
 
 import com.example.familibalance.R
@@ -130,8 +130,8 @@ fun DiaryVerificationCard(
                         .fillMaxWidth()
                         .height(180.dp)
                 ) {
-                    AsyncImage(
-                        model = photoUrl,
+                    PhotoAsyncImage(
+                        source = photoUrl,
                         contentDescription = stringResource(R.string.admin_diary_photo),
                         modifier = Modifier
                             .fillMaxSize()
