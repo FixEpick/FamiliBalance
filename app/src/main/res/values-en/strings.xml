@@ -115,6 +115,8 @@
     <string name="update_btn_update">Update</string>
     <string name="update_btn_later">Later</string>
     <string name="update_downloading_title">Downloading update</string>
+    <string name="update_installing_title">Installing update</string>
+    <string name="update_installing_text">The system installer is open. If the install dialog did not appear, close this dialog and tap “Update” again.</string>
     <string name="update_permission_title">Permission required</string>
     <string name="update_install_permission_text">To install the update, allow the app to install from unknown sources. Downloading will start automatically when you return to the app.</string>
     <string name="update_btn_open_settings">Open settings</string>

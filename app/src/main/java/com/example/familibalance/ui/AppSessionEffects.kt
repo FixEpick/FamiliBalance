@@ -56,8 +56,15 @@ fun AppSessionEffects(
                     // сбросы квестов без перезапуска приложения.
                     viewModel.checkResets()
                     viewModel.forceSync()
-                    // Если ждали разрешения на установку — продолжаем обновление
+                    // Возврат из настроек/установщика: продолжаем обновление
+                    // либо сбрасываем зависший спиннер.
                     updateViewModel.onResume()
+                }
+                Lifecycle.Event.ON_PAUSE,
+                Lifecycle.Event.ON_STOP -> {
+                    // Экран ушёл в фон (в т.ч. открылся системный установщик) —
+                    // помечаем это, чтобы на возврате не залипнуть в Installing.
+                    updateViewModel.onBackground()
                 }
                 else -> {}
             }

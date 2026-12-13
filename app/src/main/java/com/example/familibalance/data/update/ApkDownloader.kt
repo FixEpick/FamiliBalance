@@ -34,6 +34,13 @@ object ApkDownloader {
             val dir = File(context.cacheDir, "updates").apply { mkdirs() }
             val target = File(dir, fileName)
 
+            // Уже скачанный и целый файл отдаём из кэша: повторное нажатие
+            // «Обновить» (например, после отмены в установщике) не тратит
+            // трафик и сразу открывает установщик.
+            if (target.exists() && target.length() > 0L && isIntact(target, expectedSha256)) {
+                return@withContext DownloadResult.Success(target)
+            }
+
             val request = Request.Builder().url(url).build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
@@ -80,6 +87,14 @@ object ApkDownloader {
             DownloadResult.Error(UpdateError.DownloadFailed)
         }
     }
+
+    /**
+     * Файл считается целым, если релиз не публикует SHA-256 (тогда доверяем
+     * имени файла с версией) либо хэш на диске совпадает с ожидаемым.
+     */
+    private fun isIntact(file: File, expectedSha256: String?): Boolean =
+        if (expectedSha256.isNullOrBlank()) true
+        else sha256Hex(file).equals(expectedSha256.trim(), ignoreCase = true)
 
     private fun sha256Hex(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")

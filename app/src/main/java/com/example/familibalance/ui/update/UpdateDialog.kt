@@ -114,16 +114,39 @@ fun UpdateDialog(
             confirmButton = {}
         )
 
-        is UpdateUiState.ReadyToInstall -> {
-            // Запускаем установщик сразу при переходе в это состояние
-            androidx.compose.runtime.LaunchedEffect(state) {
-                // LocalContext может быть не Activity (application context) —
-                // без NEW_TASK startActivity падает с AndroidRuntimeException.
-                state.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                context.startActivity(state.intent)
-                onDismiss()
+        // Установщик уже запущен ViewModel. Спиннер не вечный: при возврате
+        // в приложение ViewModel сама сбросит статус в «Доступно обновление»,
+        // так что кнопка «Обновить» снова станет активной.
+        UpdateUiState.Installing -> AppDialog(
+            onDismissRequest = onDismiss,
+            title = {
+                AppLocaleContent {
+                Text(
+                    stringResource(R.string.update_installing_title),
+                    color = TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+                }
+            },
+            text = {
+                AppLocaleContent {
+                Column {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.update_installing_text),
+                        color = TextSecondary,
+                        fontSize = 13.sp
+                    )
+                }
+                }
+            },
+            confirmButton = {
+                AppLocaleContent {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.update_btn_close)) }
+                }
             }
-        }
+        )
 
         is UpdateUiState.NeedInstallPermission -> AppDialog(
             onDismissRequest = onDismiss,

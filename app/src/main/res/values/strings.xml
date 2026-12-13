@@ -116,6 +116,8 @@
     <string name="update_btn_update">Обновить</string>
     <string name="update_btn_later">Позже</string>
     <string name="update_downloading_title">Загрузка обновления</string>
+    <string name="update_installing_title">Установка обновления</string>
+    <string name="update_installing_text">Открыт системный установщик. Если окно установки не появилось — закройте этот диалог и нажмите «Обновить» ещё раз.</string>
     <string name="update_permission_title">Нужно разрешение</string>
     <string name="update_install_permission_text">Чтобы установить обновление, разрешите приложению установку из неизвестных источников. Скачивание начнётся автоматически после возвращения в приложение.</string>
     <string name="update_btn_open_settings">Открыть настройки</string>

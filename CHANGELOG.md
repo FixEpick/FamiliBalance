@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.5.4] — 2026-12-14
+
+### 🔄 Auto-Update: endless install fixed
+- **No more stuck update dialog:** the installer step is now an explicit `Installing` state tracked by the ViewModel; a failed or dismissed installer can be retried without restarting the app.
+- **Return from installer resets the flow:** after the app comes back from background, the dialog falls back to the active "Update" button.
+- **Stalled download recovery:** a dead download coroutine no longer leaves a spinning progress bar.
+- **Instant retry:** an already downloaded APK is reused from cache after SHA-256 verification.
+- **More reliable installer launch:** `ClipData` is attached so the read grant reaches the installer on MIUI/OneUI, with an `ACTION_INSTALL_PACKAGE` fallback and a clear error message when no installer is available.
+- **Tests:** 253 unit tests passing (10 new update-state tests).
+
 ## [2.5.3] — 2026-12-13
 
 ### 🔄 Auto-Sync & Push Updates
