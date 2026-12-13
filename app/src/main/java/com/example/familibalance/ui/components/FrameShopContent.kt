@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -46,6 +44,7 @@ import com.example.familibalance.ui.theme.CloudAvatar
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassStroke
 import com.example.familibalance.ui.theme.PenaltyRed
+import com.example.familibalance.ui.theme.SelectionCheckBadge
 import com.example.familibalance.ui.theme.StatusGreen
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.ThemeUnlockRule
@@ -53,6 +52,10 @@ import com.example.familibalance.ui.theme.accentButtonChrome
 import com.example.familibalance.ui.theme.avatarFrameTypeOf
 import com.example.familibalance.ui.theme.bounceClick
 import com.example.familibalance.ui.theme.isFrameUnlocked
+import com.example.familibalance.ui.theme.selectionScale
+import com.example.familibalance.ui.theme.avatar.ClayAvatarExpression
+import com.example.familibalance.ui.theme.avatar.UnlockHint
+import com.example.familibalance.ui.theme.avatar.unlockHint
 import com.example.familibalance.util.FeedbackManager
 import com.example.familibalance.util.currencyString
 
@@ -87,7 +90,16 @@ internal fun FrameShopContent(
                 .padding(top = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            CloudAvatar(avatarId = currentAvatar, size = 96.dp, frameId = previewFrameId)
+            CloudAvatar(
+                avatarId = currentAvatar,
+                size = 96.dp,
+                frameId = previewFrameId,
+                // Крупное превью — единственное место, где рамка «живёт»:
+                // свечение дышит, блик медленно оборачивается.
+                animateFrame = true,
+                // Примерка обновки — повод для восторга (звёздочки в глазах).
+                expression = ClayAvatarExpression.EXCITED
+            )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = stringResource(previewType.titleRes),
@@ -182,7 +194,13 @@ internal fun FrameShopContent(
                             onFrameSelected(type.name)
                             onCelebrate()
                         } else {
-                            onCelebrate()
+                            // Гибрид: хватает монет — диалог покупки прямо из сетки,
+                            // иначе — подсказка (уровень / сколько ₽ не хватает).
+                            showUnlockHint(
+                                context = context,
+                                hint = unlockHint(type.unlockRule, balance),
+                                onCanBuy = { onPurchaseRequest(type) }
+                            )
                         }
                     }
                 )
@@ -223,6 +241,8 @@ private fun FrameShopCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            // Выбранная карточка мягко «подпрыгивает» и остаётся крупнее.
+            .selectionScale(isSelected)
             .clip(RoundedCornerShape(16.dp))
             .background(GlassBackground)
             .border(
@@ -242,37 +262,18 @@ private fun FrameShopCard(
         Box {
             CloudAvatar(avatarId = avatarId, size = 52.dp, frameId = type.name)
             if (!isUnlocked) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.Black.copy(alpha = 0.35f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (rule is ThemeUnlockRule.Level) "⭐" else "🔒",
-                        fontSize = 20.sp
-                    )
-                }
+                // Мягкий вигнет вместо плоской плашки — объём аватара остаётся виден.
+                AvatarLockScrim(
+                    icon = if (rule is ThemeUnlockRule.Level) LockIconKind.STAR else LockIconKind.LOCK,
+                    modifier = Modifier.matchParentSize()
+                )
             }
-            if (isSelected) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(2.dp)
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(StatusGreen),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "✓",
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+            SelectionCheckBadge(
+                isSelected = isSelected,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(2.dp)
+            )
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(

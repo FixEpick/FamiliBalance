@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,6 +46,7 @@ import com.example.familibalance.ui.theme.CloudAvatar
 import com.example.familibalance.ui.theme.LocalAppTheme
 import com.example.familibalance.ui.theme.StatusYellowText
 import com.example.familibalance.ui.theme.ThemeArtIcon
+import com.example.familibalance.ui.theme.avatar.ClayAvatarExpression
 import com.example.familibalance.ui.theme.heroContentColor
 import com.example.familibalance.ui.theme.heroGradientColors
 import com.example.familibalance.util.FeedbackManager
@@ -117,6 +119,12 @@ fun BalanceCard(
                     avatarId = avatarId,
                     size = 132.dp,
                     frameId = frameId,
+                    // Маскот крупный — включаем живую рамку (дыхание свечения
+                    // и медленный оборот блика). В сетках анимация остаётся
+                    // выключенной, чтобы не жечь кадры на девяти иконках.
+                    animateFrame = true,
+                    // Хозяин экрана встречает ребёнка довольной улыбкой.
+                    expression = ClayAvatarExpression.HAPPY,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(end = 6.dp)
@@ -227,6 +235,9 @@ fun BalanceCard(
                                     )
                                 }
                             }
+                            // Воздух между бейджем уровня/множителем и счётчиком XP:
+                            // раньше они прижимались друг к другу на узких экранах.
+                            Spacer(modifier = Modifier.width(8.dp))
                             Spacer(modifier = Modifier.weight(1f))
                             Text(
                                 text = stringResource(R.string.child_xp_progress, xpIntoLevel, xpForNext),
@@ -275,8 +286,11 @@ fun BalanceCard(
                             onCashOutClick()
                         },
                         enabled = cashoutEnabled,
+                        // Ширина по контенту: кнопка растёт под подпись, а не
+                        // режется половиной ширины карточки («Забрать наличными»
+                        // раньше обрезалось по бокам).
+                        contentPadding = PaddingValues(horizontal = 12.dp),
                         modifier = Modifier
-                            .fillMaxWidth(0.5f)
                             .height(44.dp)
                             .shadow(
                                 elevation = 6.dp,

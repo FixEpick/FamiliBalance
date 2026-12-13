@@ -1,7 +1,6 @@
 package com.example.familibalance.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +33,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.ui.theme.AppThemeConfig
+import com.example.familibalance.ui.theme.ThemePatternStrip
+import com.example.familibalance.ui.theme.design.GlowTokens
+import com.example.familibalance.ui.theme.design.MotionTokens
+import com.example.familibalance.ui.theme.design.motionTween
 import com.example.familibalance.ui.theme.glassEdge
 import com.example.familibalance.ui.theme.softGlow
 import com.example.familibalance.util.rewardCurrencySymbol
@@ -52,22 +55,23 @@ fun ThemeLivePreview(
     val shape = RoundedCornerShape(22.dp)
     val background by animateColorAsState(
         targetValue = theme.background,
-        animationSpec = tween(280),
+        animationSpec = motionTween(MotionTokens.THEME_COLOR_MS),
         label = "previewBackground"
     )
     val backgroundEnd by animateColorAsState(
         targetValue = theme.backgroundGradientEnd,
-        animationSpec = tween(280),
+        animationSpec = motionTween(MotionTokens.THEME_COLOR_MS),
         label = "previewBackgroundEnd"
     )
     val cardBackground by animateColorAsState(
         targetValue = theme.cardBackground,
-        animationSpec = tween(280),
+        animationSpec = motionTween(MotionTokens.THEME_COLOR_MS),
         label = "previewCardBackground"
     )
     val accent by animateColorAsState(
         targetValue = theme.accent,
-        animationSpec = tween(280),
+        // Акцент доезжает быстрее фона: иначе кнопка и иконки «отстают».
+        animationSpec = motionTween(MotionTokens.THEME_ACCENT_MS),
         label = "previewAccent"
     )
     val currency = rewardCurrencySymbol()
@@ -105,14 +109,17 @@ fun ThemeLivePreview(
                 )
             }
             if (isPreview) {
+                // Мягкая плашка вместо сплошной заливки: на светлых
+                // темах «Облачный день» и «Бабл-гам» плотный чип
+                // съедал картинку превью.
                 Text(
                     text = stringResource(R.string.theme_preview_badge),
-                    color = theme.onAccentText,
+                    color = accent,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(accent.copy(alpha = 0.92f))
+                        .clip(RoundedCornerShape(GlowTokens.BADGE_RADIUS))
+                        .background(accent.copy(alpha = GlowTokens.CHIP_FILL_ALPHA))
                         .padding(horizontal = 6.dp, vertical = 3.dp)
                 )
             }
@@ -216,6 +223,15 @@ fun ThemeLivePreview(
             PaletteDot(accent)
             PaletteDot(theme.primaryText)
         }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        // «Лупа» паттерна: видно фактуру темы, а не только палитру.
+        ThemePatternStrip(
+            pattern = theme.pattern,
+            accent = accent,
+            background = backgroundEnd,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -296,12 +312,9 @@ fun ThemeMiniPreview(
                     .background(theme.accent),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "✓",
-                    color = theme.onAccentText,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                // Вектор вместо символа «✓»: размер не зависит
+                // от системного шрифта и базовой линии.
+                ClayCheckIcon(size = 10.dp, tint = theme.onAccentText)
             }
         }
         Spacer(modifier = Modifier.height(4.dp))

@@ -30,6 +30,7 @@ import com.example.familibalance.ui.theme.AppThemeConfig
 import com.example.familibalance.ui.theme.PenaltyRed
 import com.example.familibalance.ui.theme.ThemeUnlockRule
 import com.example.familibalance.ui.theme.bounceClick
+import com.example.familibalance.ui.theme.design.GlowTokens
 import com.example.familibalance.ui.theme.softGlow
 import com.example.familibalance.util.currencyString
 
@@ -102,17 +103,19 @@ internal fun ThemeShopCard(
         Box(modifier = Modifier.fillMaxWidth()) {
             ThemeMiniPreview(theme = theme, isUnlocked = isUnlocked)
             if (isPreview) {
+                // Мягкая плашка вместо сплошной заливки: на светлых темах
+                // плотный чип перекрывал мини-превью.
                 Text(
                     text = stringResource(R.string.theme_preview_badge),
-                    color = theme.onAccentText,
+                    color = theme.accent,
                     fontSize = 8.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(4.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(theme.accent)
+                        .clip(RoundedCornerShape(GlowTokens.BADGE_RADIUS))
+                        .background(theme.accent.copy(alpha = GlowTokens.CHIP_FILL_ALPHA))
                         .padding(horizontal = 5.dp, vertical = 2.dp)
                 )
             }
@@ -126,12 +129,7 @@ internal fun ThemeShopCard(
                         .background(theme.accent),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "✓",
-                        color = theme.onAccentText,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    ClayCheckIcon(size = 11.dp, tint = theme.onAccentText)
                 }
             }
             if (!isUnlocked) {
@@ -142,10 +140,13 @@ internal fun ThemeShopCard(
                         .background(theme.background.copy(alpha = 0.25f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = if (rule is ThemeUnlockRule.Achievement) "🏆" else "🔒",
-                        fontSize = 18.sp
-                    )
+                    // Векторные иконки вместо эмодзи: одинаковый размер
+                    // и толщина штриха на любом устройстве.
+                    if (rule is ThemeUnlockRule.Achievement) {
+                        ClayTrophyIcon(size = 16.dp)
+                    } else {
+                        ClayLockIcon(size = 16.dp)
+                    }
                 }
             }
         }

@@ -369,9 +369,12 @@
     <!-- Avatar selection sheet -->
     <string name="avatar_choose_title">Choose an avatar</string>
     <string name="avatar_unlocked_label">Unlocked</string>
+    <string name="avatar_selected_label">Selected</string>
     <string name="avatar_locked_hint">This avatar unlocks with an achievement</string>
     <string name="avatar_locked_hint_ach">Unlocks with the “%1$s” achievement</string>
     <string name="avatar_ach_short">🏆 Achievement</string>
+    <!-- Tap hint on a locked shop item: how many coins are missing -->
+    <string name="unlock_need_more">Need %1$d ₽ more</string>
     <string name="avatar_buy_title">Buy avatar?</string>
     <string name="avatar_buy_message">“%1$s” costs %2$d ₽. Deduct from balance?</string>
     <string name="style_shop_title">Style shop</string>

@@ -57,7 +57,7 @@ fun ThemedBackground(
             drawAmbientGlows(accent, theme.isDark)
             drawTopWave(accent, theme.isDark)
             drawSilhouette(theme.pattern, accent, theme.isDark)
-            drawPattern(theme.pattern, patternColor)
+            drawThemePattern(theme.pattern, patternColor)
         }
         content()
     }
@@ -217,7 +217,14 @@ private fun DrawScope.drawSilhouette(pattern: BackgroundPattern, accent: Color, 
     }
 }
 
-private fun DrawScope.drawPattern(pattern: BackgroundPattern, color: Color) {
+/**
+ * Фоновый узор темы.
+ *
+ * `internal`, чтобы тот же узор можно было показать в «Живом превью»
+ * (полоса-«лупа»): иначе превью и реальный фон рисуются двумя
+ * разными алгоритмами и расходятся по плотности.
+ */
+internal fun DrawScope.drawThemePattern(pattern: BackgroundPattern, color: Color) {
     when (pattern) {
         BackgroundPattern.STARS -> drawStars(color)
         BackgroundPattern.CYBER_GRID -> drawCyberGrid(color)

@@ -19,11 +19,11 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.familibalance.AppLocaleContent
 import com.example.familibalance.ui.theme.GlassStroke
 import com.example.familibalance.ui.theme.LocalAppTheme
+import com.example.familibalance.ui.theme.design.ScrimTokens
 
 /**
  * Единая нижняя шторка приложения.
@@ -35,7 +35,8 @@ import com.example.familibalance.ui.theme.LocalAppTheme
  *
  * Здесь зафиксированы:
  * - фон и цвет текста — из активной темы, ручка — цвет рамки темы;
- * - затемнение (scrim) — чёрный 60 %, одинаковое во всех шторках;
+ * - затемнение (scrim) — оттенок фона темы (`ScrimTokens`), а не чистый
+ *   чёрный: на тёмно-синей палитре чёрный выглядит «провалом»;
  * - скругление верхних углов, отступы контента и отступ под навигацию;
  * - шторка всегда открывается сразу на всю высоту (без промежуточной);
  * - [AppLocaleContent] — строки резолвятся в локали приложения, а не
@@ -73,7 +74,7 @@ fun AppBottomSheet(
         sheetState = sheetState,
         containerColor = theme.background,
         contentColor = theme.primaryText,
-        scrimColor = Color.Black.copy(alpha = 0.6f),
+        scrimColor = ScrimTokens.color,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         dragHandle = { BottomSheetDefaults.DragHandle(color = GlassStroke) }
     ) {

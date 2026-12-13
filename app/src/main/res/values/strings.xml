@@ -382,9 +382,13 @@
     <!-- Avatar selection sheet -->
     <string name="avatar_choose_title">Выберите аватар</string>
     <string name="avatar_unlocked_label">Открыт</string>
+    <!-- Подпись выбранного аватара в сетке магазина стиля -->
+    <string name="avatar_selected_label">Выбрано</string>
     <string name="avatar_locked_hint">Этот аватар откроется за достижение</string>
     <string name="avatar_locked_hint_ach">Откроется за достижение «%1$s»</string>
     <string name="avatar_ach_short">🏆 Достижение</string>
+    <!-- Подсказка при тапе по закрытому элементу: сколько монет добрать -->
+    <string name="unlock_need_more">Не хватает %1$d ₽</string>
     <string name="avatar_buy_title">Купить аватара?</string>
     <string name="avatar_buy_message">«%1$s» обойдётся в %2$d ₽. Списать с баланса?</string>
     <string name="style_shop_title">Магазин стиля</string>
