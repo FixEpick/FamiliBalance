@@ -47,7 +47,7 @@ fun ParentGiftCard(
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("🎁", fontSize = 18.sp)
+                CloudStyleIcon(type = CloudIconType.GIFT, size = 32.dp)
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
                     Text(

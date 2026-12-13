@@ -41,7 +41,7 @@ fun MiniBalanceBar(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("💰", fontSize = 18.sp)
+                CloudStyleIcon(type = CloudIconType.BANK, size = 30.dp)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.child_balance),

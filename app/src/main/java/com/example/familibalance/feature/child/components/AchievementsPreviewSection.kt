@@ -35,6 +35,8 @@ import com.example.familibalance.feature.child.achievementProgressFraction
 import com.example.familibalance.feature.child.selectAchievementsPreview
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.AccentOnColor
+import com.example.familibalance.ui.theme.CloudIconType
+import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
 import com.example.familibalance.ui.theme.TextMuted
@@ -82,7 +84,7 @@ fun AchievementsPreviewSection(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("🏅", fontSize = 22.sp)
+                    CloudStyleIcon(type = CloudIconType.ACHIEVEMENTS, size = 32.dp)
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = stringResource(R.string.home_achievements_empty),
