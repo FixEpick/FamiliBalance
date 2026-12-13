@@ -1,10 +1,5 @@
 package com.example.familibalance.feature.child
 
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -78,6 +73,9 @@ fun ChildSection(
     var showSettingsSheet by remember { mutableStateOf(false) }
     var styleSheetTab by remember { mutableStateOf(StyleShopTab.THEMES) }
     var showLogoutDialog by remember { mutableStateOf(false) }
+    // Ключ задания, к которому нужно перейти из превью на главной
+    // ("closet"/"room"/"diary"/"bonus:<id>"/"custom:<id>").
+    var pendingTaskKey by remember { mutableStateOf<String?>(null) }
 
     val familyState by viewModel.familyState.collectAsStateWithLifecycle()
     val isSynced by viewModel.isSynced.collectAsStateWithLifecycle()
@@ -220,10 +218,11 @@ fun ChildSection(
                         },
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        val tabFadeIn: androidx.compose.animation.AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
-                            { fadeIn(tween(120)) }
-                        val tabFadeOut: androidx.compose.animation.AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
-                            { fadeOut(tween(120)) }
+                        // Направленный переход между вкладками (fade + сдвиг):
+                        // раньше простое наложение двух экранов на 120 мс
+                        // выглядело как «плывущая» поверх контента секция.
+                        val tabFadeIn = ChildTabEnterTransition
+                        val tabFadeOut = ChildTabExitTransition
                         NavHost(
                             navController = childNavController,
                             startDestination = ChildMainRoute
@@ -236,6 +235,10 @@ fun ChildSection(
                             ) {
                                 MainChildScreen(
                                     onNavigateToTasks = { navigateToTab(ChildTasksRoute) },
+                                    onOpenTask = { key ->
+                                        pendingTaskKey = key
+                                        navigateToTab(ChildTasksRoute)
+                                    },
                                     onNavigateToAchievements = { navigateToTab(ChildAchievementsRoute) },
                                     onOpenStyleShop = { tab ->
                                         styleSheetTab = tab
@@ -249,7 +252,13 @@ fun ChildSection(
                                 exitTransition = tabFadeOut,
                                 popEnterTransition = tabFadeIn,
                                 popExitTransition = tabFadeOut
-                            ) { TasksScreen(viewModel = viewModel) }
+                            ) {
+                                TasksScreen(
+                                    viewModel = viewModel,
+                                    pendingTaskKey = pendingTaskKey,
+                                    onPendingTaskHandled = { pendingTaskKey = null }
+                                )
+                            }
                             composable<ChildAchievementsRoute>(
                                 enterTransition = tabFadeIn,
                                 exitTransition = tabFadeOut,
