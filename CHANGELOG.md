@@ -1,5 +1,41 @@
 # Changelog
 
+## [2.5.7] — 2026-12-13
+
+### 🔐 Account security
+- **Child PIN is now verified server-side.** Previously anyone who knew the parent email and the child name could read the profile without a PIN. Wrong PINs are rate-limited (5 attempts → 15-minute lock).
+- **The PIN hash is no longer stored in the profile.** It lives in a separate table (`child_pins`, RLS without policies) that the client cannot read, and it no longer travels with the synced state.
+- **Child linking is limited to your own email.** An arbitrary `child_id` could previously be re-linked to another parent.
+- **Password-reset deep links are ignored while a session is active** — protection against session fixation.
+
+### 🖼 Children’s photos are private
+- **The storage bucket was public.** Anyone with a link could open a photo, and anyone with the anon key could delete them all. Access is now restricted to the family, links are signed and expire.
+- **Proper cleanup:** deleting a profile or an account removes the whole child folder, not just the URLs present in the state.
+- **Removed 64 orphaned photos** left behind by deleted profiles (they were publicly reachable).
+
+### 👤 Accounts and data
+- **Account switch clears local data:** benchmark/demo profiles no longer appear for real parents or get pushed to the cloud.
+- **Verified end-to-end** with a real parent account: profile load, verification card, photo upload and rendering.
+
+### ⌨️ Input and UI
+- **The keyboard no longer covers fields and buttons** on sign-in, sign-up and quest delivery screens.
+- **Tapping empty space dismisses the keyboard** app-wide.
+- **Fixed the child sign-in hint:** parents cannot view a PIN, they set a new one.
+
+### ⚡️ Performance
+- **Cold-start splash:** 2.4 s → 0.9 s.
+- **Removed per-frame work** (status-bar appearance re-application).
+- **Dependency updates:** Compose BOM, Ktor, Coil, Firebase, MockK; removed an unused library.
+
+### 🐞 Fixed
+- **Saving an existing profile failed with a SQL error** (`uuid = text`), blocking profile sync.
+- **The “Test profile” button and test hooks** no longer ship in release builds.
+- **`schema.sql` is now documentation only** — re-running it no longer weakens RLS or reverts RPC hardening.
+
+### ✅ Tests
+- **286 unit tests** (+15): photo path parsing, signed-URL cache, folder cleanup.
+- **End-to-end checks:** correct/wrong PIN, client access to the PIN table denied, Storage privacy (signed 200 / public 400).
+
 ## [2.5.6] — 2026-12-13
 
 ### 🔄 Sync — critical fixes
