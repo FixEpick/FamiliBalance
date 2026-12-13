@@ -107,19 +107,19 @@ fun BalanceCard(
                     .align(Alignment.CenterEnd)
                     .size(132.dp)
                     .offset(x = 50.dp),
-                alpha = 0.28f
+                // Приглушаем декор: теперь рядом крупный маскот.
+                alpha = 0.16f
             )
-            // Аватар — у правого края с небольшим отступом. Имя ребёнка
-            // переехало в верхнюю панель, поэтому строка профиля в карточке
-            // больше не нужна и баланс поднялся выше.
+            // Маскот — крупный, в правой половине карточки по центру вертикали.
+            // Клика по нему нет: выбор тем живёт в нижней кнопке «Стиль и темы».
             if (avatarId.isNotBlank()) {
                 CloudAvatar(
                     avatarId = avatarId,
-                    size = 44.dp,
+                    size = 132.dp,
                     frameId = frameId,
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 12.dp, end = 12.dp)
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 6.dp)
                 )
             }
             // Мягкий световой блик сверху-слева.
@@ -171,9 +171,11 @@ fun BalanceCard(
 
                 // Геймификация одной строкой: уровень, множитель и XP.
                 // Блок кликабелен (обводка + стрелка) — открывает историю XP.
+                // Блок прогресса — строго левая половина карточки:
+                // текст и шкала не заходят на маскота справа.
                 Surface(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .fillMaxWidth(0.5f)
                         .clip(RoundedCornerShape(14.dp))
                         .clickable(enabled = onLevelClick != null) { onLevelClick?.invoke() },
                     shape = RoundedCornerShape(14.dp),
@@ -279,7 +281,7 @@ fun BalanceCard(
                         },
                         enabled = cashoutEnabled,
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .fillMaxWidth(0.5f)
                             .height(44.dp)
                             .shadow(
                                 elevation = 6.dp,

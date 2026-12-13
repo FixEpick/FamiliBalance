@@ -157,6 +157,8 @@
     <string name="child_streak_checkin">Отметиться сегодня</string>
     <string name="child_streak_checked_short">✓ Сегодня засчитан</string>
     <string name="child_streak_bonus">Бонус +50 ₽ на 7-й день</string>
+    <string name="child_streak_tap_hint">Жми</string>
+    <string name="child_streak_week_done">Неделя без штрафов пройдена!</string>
     <string name="child_honest_cooldown">Честное признание • Доступно через %1$d дн.</string>
     <string name="child_honest_btn">Честное признание</string>
     <string name="child_honest_approved_note">✓ Штраф уменьшится вдвое при следующем нарушении</string>

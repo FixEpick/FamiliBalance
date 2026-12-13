@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
@@ -24,7 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.data.model.QuestStatus
 import com.example.familibalance.ui.theme.AccentColor
-import com.example.familibalance.ui.theme.CloudIconType
+import com.example.familibalance.ui.components.ThemedIconBadge
 import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
@@ -83,7 +85,7 @@ fun HonestCatEntry(
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CloudStyleIcon(type = CloudIconType.HONEST_CAT, size = 22.dp)
+            ThemedIconBadge(icon = Icons.Rounded.VerifiedUser, size = 34.dp, iconSize = 20.dp)
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

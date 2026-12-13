@@ -8,7 +8,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.*
+import com.example.familibalance.ui.components.ThemedIconBadge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,7 +85,7 @@ fun DreamGoalCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    CloudBadge(type = CloudIconType.GOAL, size = 36.dp)
+                    ThemedIconBadge(icon = Icons.Rounded.TrackChanges, size = 36.dp)
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = title,
@@ -194,7 +197,7 @@ fun DreamGoalEmptyCard(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CloudBadge(type = CloudIconType.GOAL, size = 40.dp)
+            ThemedIconBadge(icon = Icons.Rounded.TrackChanges, size = 40.dp)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

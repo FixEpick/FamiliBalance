@@ -156,6 +156,8 @@
     <string name="child_streak_checkin">Check in today</string>
     <string name="child_streak_checked_short">✓ Today counted</string>
     <string name="child_streak_bonus">+50 ₽ bonus on day 7</string>
+    <string name="child_streak_tap_hint">Tap</string>
+    <string name="child_streak_week_done">A whole week without penalties!</string>
     <string name="child_honest_cooldown">Honest admission • Available in %1$d d.</string>
     <string name="child_honest_btn">Honest admission</string>
     <string name="child_honest_approved_note">✓ Penalty will be halved on next violation</string>

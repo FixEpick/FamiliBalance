@@ -9,8 +9,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -25,6 +31,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
@@ -80,7 +88,9 @@ internal fun ChildTopBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                // Фиксированные 16 dp от краёв: ник справа и иконки слева
+                // не наезжают на границы экрана.
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -94,18 +104,29 @@ internal fun ChildTopBar(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-                IconButton(onClick = onInfoClick) {
-                    EmojiIcon(
-                        emoji = "❓",
-                        size = 18.dp,
-                        contentDescription = infoDesc
+                // Векторные иконки вместо эмодзи/иллюстраций: цвет берётся
+                // из темы и контрастен и на тёмной, и на светлой шапке.
+                val headerIconTint = if (isDark) Color.White else theme.primaryText
+                IconButton(
+                    onClick = onInfoClick,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
+                        contentDescription = infoDesc,
+                        tint = headerIconTint,
+                        modifier = Modifier.size(26.dp)
                     )
                 }
-                IconButton(onClick = onSettingsClick) {
-                    CloudStyleIcon(
-                        type = CloudIconType.SETTINGS,
-                        size = 26.dp,
-                        contentDescription = settingsDesc
+                IconButton(
+                    onClick = onSettingsClick,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = settingsDesc,
+                        tint = headerIconTint,
+                        modifier = Modifier.size(26.dp)
                     )
                 }
             }
@@ -133,24 +154,17 @@ private fun ChildTopProfile(
     child: ChildProfileState,
     onAvatarClick: () -> Unit
 ) {
-    // В шапке остаются только аватар и имя: уровень, ранг и XP переехали
-    // в карточку баланса, чтобы вся информация об уровне была в одном месте.
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        CloudAvatar(
-            avatarId = child.avatar,
-            size = 34.dp,
-            frameId = child.selectedFrameId,
-            modifier = Modifier
-                .bounceClick()
-                .clickable(onClick = onAvatarClick)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = childDisplayName(child),
-            color = TextPrimary,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1
-        )
-    }
+    // В шапке только ник: аватар убран (маскот живёт в карточке баланса),
+    // уровень и XP — тоже в карточке баланса.
+    Text(
+        text = childDisplayName(child),
+        color = TextPrimary,
+        fontSize = 19.sp,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.End,
+        // Ровно 16 dp от правого края экрана (отступ уже есть у Row).
+        modifier = Modifier.widthIn(max = 200.dp)
+    )
 }

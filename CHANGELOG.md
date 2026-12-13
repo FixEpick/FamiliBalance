@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.5.9] — 2026-12-13
+
+### 🏠 Home screen
+- **Header:** only the nickname remains (19sp, single line, 16 dp from the right edge); the avatar is gone. The “?” and “Settings” icons are larger (26 dp icon, 44 dp touch target) and use vector glyphs that stay readable in any theme.
+- **Balance card:** the mascot fills the right half and is vertically centred; the level/XP block is limited to the left half (50%); tapping the mascot no longer opens the style shop.
+- **Streak “fire cards”:** seven cells instead of tiny glyphs — completed days get a warm gradient and a flame, today's cell shows a “Tap” hint, future days are translucent. Check-in has haptics, a spring scale animation and an animated counter. At 7/7 the block flashes and shows “A whole week without penalties!”.
+- **Removed the duplicate** “All tasks” button at the bottom of the list.
+
+### 🎨 Icons
+- Material Rounded vector icons replace character illustrations: bottom navigation (Home/Tasks/Achievements/History), header gear, “Dream goal” (target), “Screen time” (hourglass), “Honest admission” (shield check).
+- The mascot now lives only in the balance card and on profile/avatar screens.
+
+### ✅ Tests
+- **313 unit tests** — all green.
+
 ## [2.5.8] — 2026-12-13
 
 ### 🎬 Animations & transitions
