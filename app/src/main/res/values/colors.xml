@@ -3,4 +3,6 @@
     <color name="splash_background">#070919</color>
     <!-- Фон системного статус-бара: совпадает с SystemStatusBarScrim (ui/components). -->
     <color name="status_bar">#0F172A</color>
+    <!-- Акцент пуша: подцветка иконки и бейджа в шторке уведомлений. -->
+    <color name="notification_accent">#38BDF8</color>
 </resources>

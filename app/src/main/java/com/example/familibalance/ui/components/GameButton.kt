@@ -14,12 +14,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -34,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -76,9 +80,11 @@ fun GameButton(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
 
-    // Анимация прозрачности контента при отключении/включении кнопки
+    // Анимация прозрачности контента при отключении/включении кнопки.
+    // Не ниже 0.72: раньше текст и замок у заблокированной кнопки
+    // сливались с фоном, и состояние «требуется ввод» не читалось.
     val contentAlpha by animateFloatAsState(
-        targetValue = if (enabled) 1f else 0.5f,
+        targetValue = if (enabled) 1f else 0.72f,
         animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
         label = "buttonContentAlpha"
     )
@@ -105,7 +111,7 @@ fun GameButton(
                 .height(height)
                 .offset { IntOffset(0, depth.roundToPx()) }
                 .clip(shape)
-                .background(if (enabled) variant.shadow else variant.shadow.copy(alpha = 0.4f))
+                .background(if (enabled) variant.shadow else variant.shadow.copy(alpha = 0.55f))
         )
         // Лицевая часть
         Box(
@@ -115,7 +121,7 @@ fun GameButton(
                 .height(height)
                 .offset { IntOffset(0, faceOffset.roundToPx()) }
                 .clip(shape)
-                .background(if (enabled) variant.background else variant.background.copy(alpha = 0.5f))
+                .background(if (enabled) variant.background else variant.background.copy(alpha = 0.66f))
                 .then(
                     if (variant.border != null) {
                         Modifier.border(1.dp, variant.border, shape)
@@ -132,46 +138,59 @@ fun GameButton(
                 .semantics(mergeDescendants = true) {},
             contentAlignment = Alignment.Center
         ) {
-            Row(
-                modifier = Modifier.alpha(contentAlpha),
-                verticalAlignment = Alignment.CenterVertically
+            // Внутренние отступы + центрирование группы «иконка + текст».
+            // Раньше текст растягивался через weight(1f) на всю ширину, из-за
+            // чего иконка прижималась к самому краю кнопки и выглядела
+            // «выпавшей» из неё (особенно на коротких подписях онбординга).
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp)
+                    .alpha(contentAlpha),
+                contentAlignment = Alignment.Center
             ) {
-                // Замок плавно разворачивается слева от текста, пока форма не готова.
-                LockIconSlot(
-                    visible = showLock && !enabled,
-                    tint = variant.text.copy(alpha = 0.7f)
-                )
-                // Основная иконка/эмодзи скрывается на время блокировки,
-                // чтобы не дублировать акцент и не «прыгала» ширина текста.
-                AnimatedVisibility(
-                    visible = !(showLock && !enabled),
-                    enter = fadeIn(tween(durationMillis = 200, easing = FastOutSlowInEasing)) +
-                        expandHorizontally(tween(durationMillis = 200, easing = FastOutSlowInEasing)),
-                    exit = fadeOut(tween(durationMillis = 160, easing = FastOutSlowInEasing)) +
-                        shrinkHorizontally(tween(durationMillis = 160, easing = FastOutSlowInEasing))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (icon != null) {
-                            GameIcon(
-                                icon = icon,
-                                tint = if (enabled) variant.text else variant.text.copy(alpha = 0.6f),
-                                size = 22.dp
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                        } else if (!emoji.isNullOrBlank()) {
-                            Text(text = emoji, fontSize = 20.sp)
-                            Spacer(modifier = Modifier.width(8.dp))
+                    // Замок плавно разворачивается слева от текста, пока форма не готова.
+                    LockIconSlot(
+                        visible = showLock && !enabled,
+                        tint = variant.text.copy(alpha = 0.9f)
+                    )
+                    // Основная иконка/эмодзи скрывается на время блокировки,
+                    // чтобы не дублировать акцент и не «прыгала» ширина текста.
+                    AnimatedVisibility(
+                        visible = !(showLock && !enabled),
+                        enter = fadeIn(tween(durationMillis = 200, easing = FastOutSlowInEasing)) +
+                            expandHorizontally(tween(durationMillis = 200, easing = FastOutSlowInEasing)),
+                        exit = fadeOut(tween(durationMillis = 160, easing = FastOutSlowInEasing)) +
+                            shrinkHorizontally(tween(durationMillis = 160, easing = FastOutSlowInEasing))
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (icon != null) {
+                                GameIcon(
+                                    icon = icon,
+                                    tint = if (enabled) variant.text else variant.text.copy(alpha = 0.82f),
+                                    size = 22.dp
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                            } else if (!emoji.isNullOrBlank()) {
+                                Text(text = emoji, fontSize = 20.sp)
+                                Spacer(modifier = Modifier.width(8.dp))
+                            }
                         }
                     }
+                    Text(
+                        text = text,
+                        color = if (enabled) variant.text else variant.text.copy(alpha = 0.86f),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                Text(
-                    text = text,
-                    color = if (enabled) variant.text else variant.text.copy(alpha = 0.6f),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.width(0.dp).weight(1f)
-                )
             }
         }
     }

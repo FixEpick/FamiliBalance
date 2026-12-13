@@ -246,6 +246,8 @@
 
     <!-- Tasks screen -->
     <string name="tasks_title">✨ TODAY\'S TASKS</string>
+    <string name="tasks_progress_count">%1$d of %2$d done</string>
+    <string name="tasks_pending_badge">Under review: %1$d</string>
     <string name="tasks_bonus_title">🎁 BONUS QUESTS FROM YOUR PARENT</string>
     <string name="tasks_bonus_default_desc">Bonus task from your parent</string>
     <string name="tasks_custom_title">📋 Additional tasks</string>
@@ -936,6 +938,7 @@
     <string name="push_bonus_quest_body">A task "%1$s" for +%2$s %3$s has appeared.</string>
     <string name="push_balance_title">Balance update: −%1$s %2$s</string>
     <string name="push_balance_body">Fine charged: %1$s.</string>
+    <string name="push_action_check">Review</string>
 
     <!-- Forms: hints, field errors and button states -->
     <string name="a11y_form_locked">Button locked: fill in the required fields</string>

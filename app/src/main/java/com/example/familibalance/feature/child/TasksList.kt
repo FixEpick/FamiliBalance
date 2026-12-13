@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -48,7 +51,9 @@ internal fun TasksList(
     isProcessingAction: Boolean,
     onExecuteQuest: (String) -> Unit,
     onClaimQuest: (String, Offset) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Внешнее состояние списка — нужно для прокрутки к заданию с главной. */
+    listState: LazyListState = rememberLazyListState()
 ) {
     val visibleBonusQuests = child.bonusQuests.filter { it.status != QuestStatus.CLAIMED }
     val visibleCustomQuests = child.customQuests.filter { it.isVisible }
@@ -59,17 +64,15 @@ internal fun TasksList(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
+        state = listState,
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 16.dp, top = 8.dp, start = 16.dp, end = 16.dp)
     ) {
         item {
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.tasks_title),
-                color = TextPrimary,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
+            // Компактный заголовок с прогрессом: крупное «ЗАДАНИЯ НА СЕГОДНЯ»
+            // дублировало главную и не давало понять, сколько уже сделано.
+            TasksProgressHeader(progress = remember(child) { tasksProgress(child) })
         }
 
         if (visibleBonusQuests.isNotEmpty()) {

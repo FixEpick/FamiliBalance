@@ -34,7 +34,7 @@ import com.example.familibalance.ui.theme.AccentButtonShape
 import com.example.familibalance.ui.theme.AccentOnColor
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.PenaltyRed
-import com.example.familibalance.ui.theme.TextSecondary
+import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.accentButtonChrome
 import com.example.familibalance.ui.theme.bounceClick
 
@@ -101,7 +101,10 @@ fun FormSubmitButton(
             containerColor = Color.Transparent,
             contentColor = AccentOnColor,
             disabledContainerColor = GlassBackground,
-            disabledContentColor = TextSecondary
+            // Заблокированную кнопку раньше было почти не читать:
+            // текст/замок сливались с фоном. Держим контраст
+            // «требуется ввод» заметным, но без вида готового действия.
+            disabledContentColor = TextPrimary.copy(alpha = 0.72f)
         ),
         shape = AccentButtonShape
     ) {
@@ -115,7 +118,7 @@ fun FormSubmitButton(
         } else {
             LockIconSlot(
                 visible = !enabled && locked,
-                tint = TextSecondary
+                tint = TextPrimary.copy(alpha = 0.72f)
             )
         }
         Text(text = text, fontWeight = FontWeight.Bold)

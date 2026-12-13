@@ -2,7 +2,6 @@ package com.example.familibalance.data.push
 
 import android.Manifest
 import android.app.PendingIntent
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -62,11 +61,20 @@ class FamiliBalanceMessagingService : FirebaseMessagingService() {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(body)
+            // Заголовок больше не обрезается в свёрнутом виде:
+            // BigTextStyle разворачивает тело, а короткий заголовок
+            // (см. push_*_title) читается целиком.
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(
                 if (highPriority) NotificationCompat.PRIORITY_HIGH
                 else NotificationCompat.PRIORITY_DEFAULT
             )
+            // Акцентный цвет и категория — иконка/бейдж статуса
+            // в системной шторке уведомлений.
+            .setColor(ContextCompat.getColor(this, R.color.notification_accent))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            // Кнопка быстрого перехода на проверку/историю прямо из шторки.
+            .addAction(0, getString(R.string.push_action_check), contentIntent)
             .setAutoCancel(true)
             .setContentIntent(contentIntent)
             .build()

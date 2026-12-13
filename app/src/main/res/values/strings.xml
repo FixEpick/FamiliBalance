@@ -249,6 +249,8 @@
 
     <!-- Tasks screen -->
     <string name="tasks_title">✨ ЗАДАНИЯ НА СЕГОДНЯ</string>
+    <string name="tasks_progress_count">Выполнено %1$d из %2$d</string>
+    <string name="tasks_pending_badge">На проверке: %1$d</string>
     <string name="tasks_bonus_title">🎁 БОНУС-КВЕСТЫ ОТ РОДИТЕЛЯ</string>
     <string name="tasks_bonus_default_desc">Бонусное задание от родителя</string>
     <string name="tasks_custom_title">📋 Дополнительные задания</string>
@@ -953,6 +955,7 @@
     <string name="push_bonus_quest_body">Появилось задание «%1$s» на +%2$s %3$s.</string>
     <string name="push_balance_title">Обновление баланса: −%1$s %2$s</string>
     <string name="push_balance_body">Списан штраф: %1$s.</string>
+    <string name="push_action_check">Проверить</string>
 
     <!-- Формы: подсказки, ошибки под полями и состояния кнопок -->
     <string name="a11y_form_locked">Кнопка заблокирована: заполните обязательные поля</string>

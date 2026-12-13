@@ -1,8 +1,8 @@
 package com.example.familibalance.feature.child.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -66,7 +66,6 @@ internal fun EconomySheetContent(
 
             // ===== Секция 2: Бонусы и множители =====
             item {
-                Spacer(modifier = Modifier.height(12.dp))
                 EconomySectionTitle(stringResource(R.string.economy2_bonuses_section))
             }
             item {
@@ -87,7 +86,6 @@ internal fun EconomySheetContent(
 
             // ===== Секция 3: На что потратить =====
             item {
-                Spacer(modifier = Modifier.height(12.dp))
                 EconomySectionTitle(stringResource(R.string.economy2_spend_section))
             }
             item {
@@ -105,7 +103,6 @@ internal fun EconomySheetContent(
 
             // ===== Секция 4: Штрафы и честное признание =====
             item {
-                Spacer(modifier = Modifier.height(12.dp))
                 EconomySectionTitle(stringResource(R.string.economy2_fines_section))
             }
             item {
@@ -129,7 +126,6 @@ internal fun EconomySheetContent(
 
             // ===== Секция 5: Достижения и магазин =====
             item {
-                Spacer(modifier = Modifier.height(12.dp))
                 EconomySectionTitle(stringResource(R.string.economy2_shop_section))
             }
             AchievementBranch.entries.forEach { branch ->
@@ -162,7 +158,6 @@ internal fun EconomySheetContent(
 
             // ===== Секция 5: Темы оформления =====
             item {
-                Spacer(modifier = Modifier.height(12.dp))
                 EconomySectionTitle(stringResource(R.string.economy_themes_section))
             }
             AllAppThemes.forEach { theme ->
@@ -174,7 +169,6 @@ internal fun EconomySheetContent(
 
             // ===== Секция 6: Аватары =====
             item {
-                Spacer(modifier = Modifier.height(12.dp))
                 EconomySectionTitle(stringResource(R.string.economy_avatars_section))
             }
             CloudAvatarType.entries.forEach { type ->
@@ -186,7 +180,6 @@ internal fun EconomySheetContent(
 
             // ===== Секция 5 (продолжение): Рамки аватара =====
             item {
-                Spacer(modifier = Modifier.height(12.dp))
                 EconomySectionTitle(stringResource(R.string.economy_frames_section))
             }
             AvatarFrameType.entries.forEach { type ->
@@ -204,13 +197,25 @@ internal fun EconomySheetContent(
 
 @Composable
 private fun EconomySectionTitle(text: String) {
-    Text(
-        text = text,
-        color = TextPrimary,
-        fontSize = 16.sp,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-    )
+    val theme = LocalAppTheme.current
+    // Заголовок закреплён (stickyHeader): при быстрой прокрутке списка
+    // тарифов/наград всегда видно, в каком разделе находишься.
+    // Непрозрачный фон обязателен — иначе строки просвечивают под ним.
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (theme.cardBackground.alpha >= 1f) theme.cardBackground else theme.background)
+            .padding(top = 6.dp, bottom = 6.dp)
+    ) {
+        HorizontalDivider(color = theme.cardBorder, thickness = 1.dp)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = text,
+            color = TextPrimary,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
 }
 
 @Composable
