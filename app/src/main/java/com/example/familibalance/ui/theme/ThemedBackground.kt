@@ -1,13 +1,10 @@
 package com.example.familibalance.ui.theme
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -31,9 +28,11 @@ fun ThemedBackground(
     theme: AppThemeConfig = LocalAppTheme.current,
     content: @Composable () -> Unit
 ) {
-    val bgStart by animateColorAsState(theme.background, tween(300), label = "bgStart")
-    val bgEnd by animateColorAsState(theme.backgroundGradientEnd, tween(300), label = "bgEnd")
-    val accent by animateColorAsState(theme.accent, tween(300), label = "bgAccent")
+    // Цвета уже анимируются в FamiliBalanceTheme — здесь читаем готовые
+    // значения, чтобы не запускать вторую, «догоняющую» анимацию.
+    val bgStart = theme.background
+    val bgEnd = theme.backgroundGradientEnd
+    val accent = theme.accent
     // Светлые темы: паттерн почти незаметен (0.04), тёмные — чуть плотнее.
     val patternColor = accent.copy(alpha = if (theme.isDark) 0.06f else 0.04f)
 

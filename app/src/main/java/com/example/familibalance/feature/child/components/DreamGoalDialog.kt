@@ -6,7 +6,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -17,10 +16,14 @@ import com.example.familibalance.R
 import com.example.familibalance.util.*
 import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.components.AppOutlinedField
+import com.example.familibalance.ui.components.FormSubmitButton
 import com.example.familibalance.ui.components.appOutlinedFieldColorsNeon
 import com.example.familibalance.ui.theme.*
 
-/** Диалог выбора/смены цели-мечты: название + сумма, подсказка про кулдаун 7 дней. */
+/**
+ * Диалог выбора/смены цели-мечты: название + сумма.
+ * Оба поля обязательны: пустое название и нулевая сумма блокируют сохранение.
+ */
 @Composable
 fun DreamGoalDialog(
     initialTitle: String,
@@ -30,8 +33,21 @@ fun DreamGoalDialog(
 ) {
     var title by remember { mutableStateOf(initialTitle) }
     var amountText by remember { mutableStateOf(if (initialTarget > 0) initialTarget.toString() else "") }
+    var titleTouched by remember { mutableStateOf(false) }
+    var amountTouched by remember { mutableStateOf(false) }
     val target = amountText.toIntOrNull() ?: 0
-    val canConfirm = target > 0
+
+    val titleError = if (titleTouched && title.isBlank()) {
+        stringResource(R.string.dream_err_title_required)
+    } else {
+        null
+    }
+    val amountError = if (amountTouched && target <= 0) {
+        stringResource(R.string.dream_err_amount_positive)
+    } else {
+        null
+    }
+    val canConfirm = title.isNotBlank() && target > 0
 
     val fieldColors = appOutlinedFieldColorsNeon()
 
@@ -53,23 +69,25 @@ fun DreamGoalDialog(
             Column(modifier = Modifier.imePadding()) {
                 AppOutlinedField(
                     value = title,
-                    onValueChange = { title = it.take(40) },
+                    onValueChange = { title = it.take(40); titleTouched = true },
                     label = { Text(stringResource(R.string.dream_name_label)) },
                     singleLine = true,
                     colors = fieldColors,
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    errorText = titleError
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 AppOutlinedField(
                     value = amountText,
-                    onValueChange = { amountText = it.filter { c -> c.isDigit() }.take(7) },
+                    onValueChange = { amountText = it.filter { c -> c.isDigit() }.take(7); amountTouched = true },
                     label = { Text(currencyString(R.string.dream_amount_label)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     colors = fieldColors,
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    errorText = amountError
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
@@ -93,24 +111,11 @@ fun DreamGoalDialog(
             // Кнопки стопкой на всю ширину: «Сохранить» сверху,
             // «Отмена» по центру снизу — симметрично и без прилипания к краю.
             Column(modifier = Modifier.fillMaxWidth()) {
-                Button(
-                    onClick = { onConfirm(title.trim(), target) },
+                FormSubmitButton(
+                    text = stringResource(R.string.action_save),
                     enabled = canConfirm,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .accentButtonChrome()
-                        .bounceClick(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Transparent,
-                        contentColor = AccentOnColor,
-                        disabledContainerColor = Color.Transparent,
-                        disabledContentColor = TextSecondary
-                    ),
-                    shape = AccentButtonShape
-                ) {
-                    Text(stringResource(R.string.action_save), fontWeight = FontWeight.Bold)
-                }
+                    onClick = { onConfirm(title.trim(), target) }
+                )
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally),

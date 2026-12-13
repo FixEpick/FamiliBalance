@@ -1,48 +1,22 @@
 package com.example.familibalance.viewmodel.actions
 
-import androidx.lifecycle.viewModelScope
 import com.example.familibalance.MainViewModel
-import com.example.familibalance.*
 import com.example.familibalance.data.model.*
 import com.example.familibalance.data.push.PushNotifier
-import com.example.familibalance.data.storage.*
-import com.example.familibalance.data.supabase.SupabaseManager
 import com.example.familibalance.util.*
-import kotlinx.coroutines.launch
 
 /** Админ выдаёт наличные: обнуляет баланс, гасит все заявки на вывод и пишет в историю. */
 fun MainViewModel.adminCashoutAll(userId: String) {
     if (!tryStartProcessingAction()) return
     try {
-    val profile = familyRepository.getChild(userId) ?: return
-    val amount = profile.balance
-    if (amount > 0) {
-        updateChildProfile(
-            profile.copy(
-                balance = 0,
-                // Заявки на вывод гасим: после обнуления баланса их нельзя
-                // ни одобрить (amount > balance), ни оставить — они бы блокировали
-                // новые заявки (availableBalance ушёл бы в минус).
-                cashoutRequests = emptyList(),
-                historyItems = listOf(
-                    HistoryData(
-                        title = "Выдача наличных папой (${profile.name})",
-                        time = getCurrentTimeString(),
-                        date = getCurrentDateString(),
-                        amount = "-$amount ₽",
-                        isIncome = false,
-                        category = "Вывод средств",
-                        type = HistoryType.CASHOUT_GIVEN,
-                        amountValue = -amount,
-                        arg = profile.name
-                    )
-                ) + profile.historyItems
-            )
+        val profile = familyRepository.getChild(userId) ?: return
+        val updated = applyAdminCashoutAll(
+            profile = profile,
+            time = getCurrentTimeString(),
+            date = getCurrentDateString()
         )
-    } else if (profile.cashoutRequests.isNotEmpty()) {
-        // Баланс уже 0, но висят заявки — просто очищаем их.
-        updateChildProfile(profile.copy(cashoutRequests = emptyList()))
-    }
+        // Не двигаем stateVersion, если выдача не изменила профиль.
+        if (updated !== profile) updateChildProfile(updated)
     } finally {
         endProcessingAction()
     }
@@ -53,94 +27,95 @@ fun MainViewModel.adminCashoutAmount(userId: String, amount: Int) {
     if (!tryStartProcessingAction()) return
     try {
         val profile = familyRepository.getChild(userId) ?: return
-        if (amount <= 0 || amount > profile.balance) return
-        val newBalance = profile.balance - amount
-        updateChildProfile(
-            profile.copy(
-                balance = newBalance,
-                // Баланс обнулился — гасим заявки на вывод, как в adminCashoutAll.
-                cashoutRequests = if (newBalance == 0) emptyList() else profile.cashoutRequests,
-                historyItems = listOf(
-                    HistoryData(
-                        title = "Выдача наличных папой (${profile.name})",
-                        time = getCurrentTimeString(),
-                        date = getCurrentDateString(),
-                        amount = "-$amount ₽",
-                        isIncome = false,
-                        category = "Вывод средств",
-                        type = HistoryType.CASHOUT_GIVEN,
-                        amountValue = -amount,
-                        arg = profile.name
-                    )
-                ) + profile.historyItems
-            )
+        val result = applyAdminCashoutAmount(
+            profile = profile,
+            amount = amount,
+            time = getCurrentTimeString(),
+            date = getCurrentDateString()
         )
+        if (result is CashoutApplyResult.Success) {
+            updateChildProfile(result.profile)
+        }
     } finally {
         endProcessingAction()
     }
 }
 
-fun MainViewModel.createCashoutRequest(amount: Int, comment: String) {
-    if (!tryStartProcessingAction()) return
+/**
+ * Создаёт заявку на вывод наличных.
+ *
+ * @return true — заявка создана; false — уже есть ожидающая заявка,
+ * сумма превышает свободный остаток или операция уже выполняется.
+ */
+fun MainViewModel.createCashoutRequest(amount: Int, comment: String): Boolean {
+    if (!tryStartProcessingAction()) return false
     try {
-    val profile = familyRepository.getChild(familyRepository.selectedChildId) ?: return
+        val profile = familyRepository.getChild(familyRepository.selectedChildId) ?: return false
 
-    // Считаем только ожидающие заявки: отклонённые висят у ребёнка
-    // до нажатия «Понятно» и не должны блокировать новые заявки.
-    val pendingTotal = profile.cashoutRequests
-        .filter { it.status == CashoutStatus.PENDING }
-        .sumOf { it.amount }
-    val availableBalance = profile.balance - pendingTotal
-    if (amount <= 0 || amount > availableBalance) {
-        return
-    }
+        // Правило: одна активная заявка. Отклонённые (REJECTED) не блокируют.
+        if (hasPendingCashout(profile.cashoutRequests)) return false
 
-    val request = CashoutRequest(
-        amount = amount,
-        comment = comment.ifBlank { SystemContent.DEFAULT_CASHOUT_COMMENT },
-        timestamp = System.currentTimeMillis()
-    )
+        val availableBalance = availableCashoutBalance(
+            balance = profile.balance,
+            pendingTotal = pendingCashoutTotal(profile.cashoutRequests)
+        )
+        if (validateCashoutAmountValue(amount, availableBalance) != null) return false
 
-    updateChildProfile(profile.copy(cashoutRequests = profile.cashoutRequests + request))
-    PushNotifier.cashoutRequested(profile.parentUserId, profile.name, amount, RewardCurrency.symbolOf(profile.rewardCurrency))
+        val request = CashoutRequest(
+            amount = amount,
+            comment = comment.ifBlank { SystemContent.DEFAULT_CASHOUT_COMMENT },
+            timestamp = System.currentTimeMillis()
+        )
+
+        updateChildProfile(profile.copy(cashoutRequests = profile.cashoutRequests + request))
+        PushNotifier.cashoutRequested(
+            profile.parentUserId,
+            profile.name,
+            amount,
+            RewardCurrency.symbolOf(profile.rewardCurrency)
+        )
+        return true
     } finally {
         endProcessingAction()
     }
 }
 
-fun MainViewModel.approveCashoutRequest(childId: String, requestId: String) {
-    if (!tryStartProcessingAction()) return
+/**
+ * Одобряет заявку на вывод.
+ *
+ * @return true — заявка одобрена; false — заявка не найдена, уже обработана,
+ * сумма превышает текущий баланс или операция уже выполняется.
+ */
+fun MainViewModel.approveCashoutRequest(childId: String, requestId: String): Boolean {
+    if (!tryStartProcessingAction()) return false
     try {
-    // childId обязателен: на устройстве админа selectedChildId может
-    // указывать на другого ребёнка — заявка просто не находилась.
-    val profile = familyRepository.getChild(childId) ?: return
+        // childId обязателен: на устройстве админа selectedChildId может
+        // указывать на другого ребёнка — заявка просто не находилась.
+        val profile = familyRepository.getChild(childId) ?: return false
+        val requestAmount = profile.cashoutRequests
+            .firstOrNull { it.id == requestId }
+            ?.amount
+            ?: return false
 
-    val request = profile.cashoutRequests.firstOrNull { it.id == requestId } ?: return
-
-    if (request.status != CashoutStatus.PENDING) return
-    if (request.amount <= 0 || request.amount > profile.balance) {
-        return
-    }
-
-    val updated = profile.copy(
-        balance = profile.balance - request.amount,
-        historyItems = listOf(
-            HistoryData(
-                title = "Вывод средств (${request.comment})",
+        return when (
+            val result = applyCashoutApproval(
+                profile = profile,
+                requestId = requestId,
                 time = getCurrentTimeString(),
-                date = getCurrentDateString(),
-                amount = "-${request.amount} ₽",
-                isIncome = false,
-                category = "Вывод средств",
-                type = HistoryType.CASHOUT_REQUEST,
-                amountValue = -request.amount,
-                arg = request.comment
+                date = getCurrentDateString()
             )
-        ) + profile.historyItems,
-        cashoutRequests = profile.cashoutRequests.filterNot { it.id == requestId }
-    )
-    updateChildProfile(updated)
-    PushNotifier.cashoutApproved(childId, request.amount, RewardCurrency.symbolOf(profile.rewardCurrency))
+        ) {
+            is CashoutApplyResult.Success -> {
+                updateChildProfile(result.profile)
+                PushNotifier.cashoutApproved(
+                    childId,
+                    requestAmount,
+                    RewardCurrency.symbolOf(profile.rewardCurrency)
+                )
+                true
+            }
+            else -> false
+        }
     } finally {
         endProcessingAction()
     }
@@ -149,26 +124,20 @@ fun MainViewModel.approveCashoutRequest(childId: String, requestId: String) {
 fun MainViewModel.rejectCashoutRequest(childId: String, requestId: String, reason: String) {
     if (!tryStartProcessingAction()) return
     try {
-    val profile = familyRepository.getChild(childId) ?: return
-    val request = profile.cashoutRequests.firstOrNull { it.id == requestId } ?: return
+        val profile = familyRepository.getChild(childId) ?: return
+        val request = profile.cashoutRequests.firstOrNull { it.id == requestId } ?: return
 
-    if (request.status != CashoutStatus.PENDING) return
-
-    // Заявка остаётся в списке со статусом REJECTED: ребёнок видит
-    // «❌ Заявка отклонена» + причину, пока не нажмёт «Понятно».
-    updateChildProfile(
-        profile.copy(
-            cashoutRequests = profile.cashoutRequests.map {
-                if (it.id == requestId) {
-                    it.copy(
-                        status = CashoutStatus.REJECTED,
-                        rejectReason = reason.ifBlank { "Требуется доработка" }
-                    )
-                } else it
-            }
-        )
-    )
-    PushNotifier.cashoutRejected(childId, request.amount, RewardCurrency.symbolOf(profile.rewardCurrency))
+        // Заявка остаётся в списке со статусом REJECTED: ребёнок видит
+        // «❌ Заявка отклонена» + причину, пока не нажмёт «Понятно».
+        val result = applyCashoutRejection(profile, requestId, reason)
+        if (result is CashoutApplyResult.Success) {
+            updateChildProfile(result.profile)
+            PushNotifier.cashoutRejected(
+                childId,
+                request.amount,
+                RewardCurrency.symbolOf(profile.rewardCurrency)
+            )
+        }
     } finally {
         endProcessingAction()
     }
@@ -178,14 +147,14 @@ fun MainViewModel.rejectCashoutRequest(childId: String, requestId: String, reaso
 fun MainViewModel.dismissRejectedCashoutRequest(childId: String, requestId: String) {
     if (!tryStartProcessingAction()) return
     try {
-    val profile = familyRepository.getChild(childId) ?: return
-    updateChildProfile(
-        profile.copy(
-            cashoutRequests = profile.cashoutRequests.filterNot {
-                it.id == requestId && it.status == CashoutStatus.REJECTED
-            }
+        val profile = familyRepository.getChild(childId) ?: return
+        updateChildProfile(
+            profile.copy(
+                cashoutRequests = profile.cashoutRequests.filterNot {
+                    it.id == requestId && it.status == CashoutStatus.REJECTED
+                }
+            )
         )
-    )
     } finally {
         endProcessingAction()
     }

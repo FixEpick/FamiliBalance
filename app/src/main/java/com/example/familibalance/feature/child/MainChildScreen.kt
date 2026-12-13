@@ -1,44 +1,82 @@
 package com.example.familibalance.feature.child
 
-import kotlinx.coroutines.delay
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.familibalance.*
-import com.example.familibalance.data.model.*
-import com.example.familibalance.util.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.familibalance.MainViewModel
 import com.example.familibalance.R
-import com.example.familibalance.ui.theme.*
-import com.example.familibalance.feature.child.components.*
+import com.example.familibalance.data.model.CashoutStatus
+import com.example.familibalance.data.model.QuestStatus
+import com.example.familibalance.data.model.getAchievements
+import com.example.familibalance.feature.child.components.AchievementsPreviewSection
+import com.example.familibalance.feature.child.components.BalanceCard
+import com.example.familibalance.feature.child.components.CashoutStatusSection
+import com.example.familibalance.feature.child.components.ChildHomeGoalsSection
+import com.example.familibalance.feature.child.components.ChildHomeMoreSection
+import com.example.familibalance.feature.child.components.CoinFlightOverlay
+import com.example.familibalance.feature.child.components.SandboxDebugPanel
+import com.example.familibalance.feature.child.components.StreakBonusBanner
+import com.example.familibalance.feature.child.components.StreakFlameCard
+import com.example.familibalance.feature.child.components.StyleShopShortcut
+import com.example.familibalance.feature.child.components.TodayTasksSection
+import com.example.familibalance.feature.child.components.buildTodayTasks
 import com.example.familibalance.ui.components.ConfettiOverlay
-import com.example.familibalance.viewmodel.actions.*
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
+import com.example.familibalance.ui.components.StyleShopTab
+import com.example.familibalance.ui.components.childDisplayName
+import com.example.familibalance.ui.theme.AllAppThemes
+import com.example.familibalance.ui.theme.TextSecondary
+import com.example.familibalance.util.FeedbackManager
+import com.example.familibalance.util.GamificationEngine
+import com.example.familibalance.util.RewardCurrency
+import com.example.familibalance.viewmodel.actions.checkInStreak
+import com.example.familibalance.viewmodel.actions.claimAchievementReward
+import com.example.familibalance.viewmodel.actions.claimBonusQuestReward
+import com.example.familibalance.viewmodel.actions.claimCustomQuestReward
+import com.example.familibalance.viewmodel.actions.claimDreamGoal
+import com.example.familibalance.viewmodel.actions.claimQuestReward
+import com.example.familibalance.viewmodel.actions.createCashoutRequest
+import com.example.familibalance.viewmodel.actions.dismissRejectedCashoutRequest
+import com.example.familibalance.viewmodel.actions.sendParentGift
+import com.example.familibalance.viewmodel.actions.setDreamGoal
 
+/**
+ * Главный экран ребёнка: hero-карточка с аватаром и балансом,
+ * компактный стрик, задания на сегодня, цели, достижения и магазин стиля.
+ */
 @Composable
 fun MainChildScreen(
     modifier: Modifier = Modifier,
     onNavigateToTasks: () -> Unit = {},
+    onNavigateToAchievements: () -> Unit = {},
+    onOpenStyleShop: (StyleShopTab) -> Unit = {},
     viewModel: MainViewModel
 ) {
     val dailyLimit = 90
@@ -48,7 +86,7 @@ fun MainChildScreen(
         ?: familyState.children.values.firstOrNull()
     if (child == null) {
         Box(
-            modifier = Modifier.fillMaxSize().padding(16.dp),
+            modifier = modifier.fillMaxSize().padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -59,61 +97,35 @@ fun MainChildScreen(
         }
         return
     }
+
     val balance = child.balance
     val boughtMinutesToday = child.boughtMinutesToday
     val honestAdmissionStatus = child.honestAdmissionStatus
+    // Правило: одна активная заявка на вывод. Отклонённые не блокируют новую.
+    val hasPendingCashout = child.cashoutRequests.any { it.status == CashoutStatus.PENDING }
 
-    // Геймификация: ранг, XP-прогресс и текущий множитель наград.
-    val rankName = stringResource(GamificationEngine.rankTitleRes(GamificationEngine.rankForLevel(child.level)))
+    val rankName = stringResource(
+        GamificationEngine.rankTitleRes(GamificationEngine.rankForLevel(child.level))
+    )
     val xpForNextLevel = GamificationEngine.xpToNextLevel(child.level)
     val rewardMultiplier = GamificationEngine.totalMultiplier(child.level, child.streakDays)
 
-    // Кулдаун честного признания: 1 раз в 7 дней
     val honestCooldownDaysLeft = remember(child.lastHonestAdmissionDate) {
-        val last = runCatching { LocalDate.parse(child.lastHonestAdmissionDate) }.getOrNull()
-        if (last == null) 0
-        // coerceIn(0,7): при откате времени last может быть «в будущем»
-        // и разница стать отрицательной — не показываем >7 дней кулдауна.
-        else (7 - ChronoUnit.DAYS.between(last, LocalDate.now()).toInt()).coerceIn(0, 7)
+        honestCooldownDaysLeft(child.lastHonestAdmissionDate)
+    }
+    val dreamCooldownDaysLeft = remember(child.dreamSetDate, child.dreamTarget) {
+        dreamCooldownDaysLeft(child.dreamSetDate, child.dreamTarget)
     }
 
-    // Кулдаун смены цели-мечты: 1 раз в 7 дней (или после выполнения цели)
-    val dreamCooldownDaysLeft = remember(child.dreamSetDate, child.dreamTarget) {
-        if (child.dreamTarget <= 0 || child.dreamSetDate.isBlank()) 0
-        else {
-            val fmt = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")
-            val last = runCatching { LocalDate.parse(child.dreamSetDate, fmt) }.getOrNull()
-            if (last == null) 0
-            else (7 - ChronoUnit.DAYS.between(last, LocalDate.now()).toInt()).coerceIn(0, 7)
-        }
-    }
     var showHonestCatScreen by remember { mutableStateOf(false) }
     var catAdmissionText by remember { mutableStateOf("") }
     var showDreamDialog by remember { mutableStateOf(false) }
     var showXpHistory by remember { mutableStateOf(false) }
-
     var showCashOutDialog by remember { mutableStateOf(false) }
     var showGiftsSheet by remember { mutableStateOf(false) }
-
-    var lastRecordedDate by remember { mutableStateOf(getCurrentDateString()) }
-
-    val currentDate = getCurrentDateString()
-    LaunchedEffect(currentDate) {
-        // Хронологическое сравнение: сбрасываем минуты только если текущая
-        // дата строго позже последней записанной (защита от отката TZ).
-        val fmt = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")
-        val lastParsed = runCatching { LocalDate.parse(lastRecordedDate, fmt) }.getOrNull()
-        val currentParsed = runCatching { LocalDate.parse(currentDate, fmt) }.getOrNull()
-        if (currentParsed != null && (lastParsed == null || currentParsed.isAfter(lastParsed))) {
-            viewModel.resetDailyScreenTime(child.id)
-            lastRecordedDate = currentDate
-        }
-    }
-
     var showBuyTimeSheet by remember { mutableStateOf(false) }
 
-    // Строки диалога выхода больше не нужны: выход переехал
-    // в шапку ChildSection (клик по профилю).
+    DailyScreenTimeResetEffect(viewModel, child.id)
 
     MainChildTopDialogs(
         child = child,
@@ -148,7 +160,6 @@ fun MainChildScreen(
         targetValue = balance,
         animationSpec = tween(500, easing = FastOutSlowInEasing)
     )
-
     val progressTarget = (boughtMinutesToday.toFloat() / dailyLimit.toFloat()).coerceIn(0f, 1f)
     val animatedProgress by animateFloatAsState(
         targetValue = progressTarget,
@@ -160,56 +171,18 @@ fun MainChildScreen(
 
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
-    var balanceBadgePosition by remember { mutableStateOf(Offset.Zero) }
-    var activeCoinFlights by remember { mutableStateOf<List<CoinFlightData>>(emptyList()) }
-    var confettiTrigger by remember { mutableIntStateOf(0) }
-
-    // Level-up из ViewModel: конфетти + фанфара (8-bit level_up).
-    val levelUpEvent by viewModel.levelUpEvent.collectAsStateWithLifecycle()
-    LaunchedEffect(levelUpEvent) {
-        if (levelUpEvent != null) {
-            confettiTrigger++
-            FeedbackManager.playLevelUp(context, haptic)
-            viewModel.consumeLevelUpEvent()
-        }
-    }
-
-    // Подарок родителю отправлен: 8-битный звук монетки + конфетти.
-    val parentGiftEvent by viewModel.parentGiftEvent.collectAsStateWithLifecycle()
-    LaunchedEffect(parentGiftEvent) {
-        if (parentGiftEvent != null) {
-            confettiTrigger++
-            FeedbackManager.playCoin(context, haptic)
-            viewModel.consumeParentGiftEvent()
-        }
-    }
-    // Текст Toast для не-composable лямбды — вычисляем здесь.
+    val effects = rememberChildHomeEffects(viewModel, context, haptic)
     val parentGiftNoFundsText = stringResource(R.string.child_parent_gift_no_funds)
 
-    LaunchedEffect(confettiTrigger) {
-        if (confettiTrigger > 0) {
-            delay(2500)
-            confettiTrigger = 0
-        }
-    }
-
-    val triggerCoinFlight: (Offset, () -> Unit) -> Unit = { buttonOffset, onComplete ->
-        confettiTrigger++
-        FeedbackManager.playLevelUp(context, haptic)
-
-        lateinit var flight: CoinFlightData
-        flight = CoinFlightData(
-            startX = if (buttonOffset != Offset.Zero) buttonOffset.x else 200f,
-            startY = if (buttonOffset != Offset.Zero) buttonOffset.y else 500f,
-            onFinished = {
-                onComplete()
-                activeCoinFlights = activeCoinFlights.filter { it != flight }
-            }
-        )
-        activeCoinFlights = activeCoinFlights + flight
-    }
-
     val todayTasks = buildTodayTasks(child)
+    val achievements = remember(child) { getAchievements(child) }
+    val selectedTheme = remember(child.selectedThemeId) {
+        AllAppThemes.firstOrNull { it.id == child.selectedThemeId } ?: AllAppThemes.first()
+    }
+    val showHonesty = honestCooldownDaysLeft <= 0 ||
+        honestAdmissionStatus == QuestStatus.READY_TO_CLAIM ||
+        child.honestyTokens > 0 ||
+        child.honestyShields > 0
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -229,22 +202,21 @@ fun MainChildScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(bottom = 36.dp, top = 12.dp, start = 20.dp, end = 20.dp)
         ) {
-            // Панель отладки — только для встроенного тестового профиля.
             if (child.isSandbox) {
-                item {
-                    SandboxDebugPanel(child = child, viewModel = viewModel)
-                }
+                item { SandboxDebugPanel(child = child, viewModel = viewModel) }
             }
 
-            // ================= БЛОК 1: КАРТОЧКА БАЛАНСА =================
             item {
                 BalanceCard(
                     animatedBalance = animatedBalance,
-                    onBadgePositioned = { balanceBadgePosition = it },
+                    onBadgePositioned = { effects.updateBadgePosition(it) },
                     onCashOutClick = { showCashOutDialog = true },
-                    cashoutEnabled = !child.cashoutRequests.any {
-                        it.status == CashoutStatus.PENDING || it.status == CashoutStatus.REJECTED
-                    },
+                    cashoutEnabled = !hasPendingCashout,
+                    cashoutPending = hasPendingCashout,
+                    childName = childDisplayName(child),
+                    avatarId = child.avatar,
+                    frameId = child.selectedFrameId,
+                    onAvatarClick = { onOpenStyleShop(StyleShopTab.AVATARS) },
                     level = child.level,
                     rankName = rankName,
                     xpIntoLevel = child.xp,
@@ -256,13 +228,12 @@ fun MainChildScreen(
             }
 
             item {
-                StreakStrip(
+                StreakFlameCard(
                     streakDays = child.streakDays,
                     lastStreakDate = child.lastStreakDate,
-                    perfectDaysStreak = child.perfectDaysStreak,
                     onCheckIn = {
                         FeedbackManager.playCoin(context, haptic)
-                        confettiTrigger++
+                        effects.launchConfetti()
                         viewModel.checkInStreak(child.id)
                     }
                 )
@@ -297,19 +268,19 @@ fun MainChildScreen(
                     onTaskClick = { onNavigateToTasks() },
                     onClaim = { task ->
                         when {
-                            task.key == "closet" -> triggerCoinFlight(Offset.Zero) {
+                            task.key == "closet" -> effects.triggerCoinFlight(Offset.Zero) {
                                 viewModel.claimQuestReward(child.id, "closet")
                             }
-                            task.key == "room" -> triggerCoinFlight(Offset.Zero) {
+                            task.key == "room" -> effects.triggerCoinFlight(Offset.Zero) {
                                 viewModel.claimQuestReward(child.id, "room")
                             }
-                            task.key == "diary" -> triggerCoinFlight(Offset.Zero) {
+                            task.key == "diary" -> effects.triggerCoinFlight(Offset.Zero) {
                                 viewModel.claimQuestReward(child.id, "diary")
                             }
-                            task.key.startsWith("bonus:") -> triggerCoinFlight(Offset.Zero) {
+                            task.key.startsWith("bonus:") -> effects.triggerCoinFlight(Offset.Zero) {
                                 viewModel.claimBonusQuestReward(child.id, task.key.removePrefix("bonus:"))
                             }
-                            task.key.startsWith("custom:") -> triggerCoinFlight(Offset.Zero) {
+                            task.key.startsWith("custom:") -> effects.triggerCoinFlight(Offset.Zero) {
                                 viewModel.claimCustomQuestReward(child.id, task.key.removePrefix("custom:"))
                             }
                         }
@@ -319,80 +290,78 @@ fun MainChildScreen(
             }
 
             item {
-                HomeSectionHeader(title = stringResource(R.string.home_goals_title))
-            }
-
-            item {
-                if (child.dreamTarget > 0) {
-                    DreamGoalCard(
-                        dreamTitle = child.dreamTitle,
-                        dreamTarget = child.dreamTarget,
-                        balance = balance,
-                        isProcessingAction = isProcessingAction,
-                        cooldownDaysLeft = dreamCooldownDaysLeft,
-                        onEdit = { showDreamDialog = true },
-                        onClaim = {
-                            triggerCoinFlight(Offset.Zero) {
-                                viewModel.claimDreamGoal(child.id)
-                            }
-                        }
-                    )
-                } else {
-                    DreamGoalEmptyCard(onClick = { showDreamDialog = true })
-                }
-            }
-
-            // ================= БЛОК 3: ЭКРАННОЕ ВРЕМЯ =================
-            item {
-                ScreenTimeCard(
+                ChildHomeGoalsSection(
+                    dreamTitle = child.dreamTitle,
+                    dreamTarget = child.dreamTarget,
+                    balance = balance,
+                    isProcessingAction = isProcessingAction,
+                    dreamCooldownDaysLeft = dreamCooldownDaysLeft,
                     boughtMinutesToday = boughtMinutesToday,
                     dailyLimit = dailyLimit,
-                    progress = animatedProgress,
+                    screenTimeProgress = animatedProgress,
                     canBuyTime = balance > 0 && boughtMinutesToday < dailyLimit,
-                    onBuyTime = {
-                        FeedbackManager.playClick(context, haptic)
-                        showBuyTimeSheet = true
+                    onEditDream = { showDreamDialog = true },
+                    onClaimDream = {
+                        effects.triggerCoinFlight(Offset.Zero) { viewModel.claimDreamGoal(child.id) }
+                    },
+                    onBuyTime = { showBuyTimeSheet = true }
+                )
+            }
+
+            item {
+                AchievementsPreviewSection(
+                    achievements = achievements,
+                    onOpenAll = onNavigateToAchievements,
+                    onClaim = { item ->
+                        if (item.id.isNotBlank()) {
+                            effects.triggerCoinFlight(Offset.Zero) {
+                                viewModel.claimAchievementReward(child.id, item.id)
+                            }
+                        }
                     }
                 )
             }
 
             item {
-                HomeSectionHeader(title = stringResource(R.string.home_more_title))
-            }
-
-            // ================= БЛОК 5: ЧЕСТНОЕ ПРИЗНАНИЕ (только когда активно) =================
-            // На кулдауне и после применения скидки кнопка не занимает место —
-            // показываем её только когда функция доступна, есть что забрать
-            // или уже заработаны жетоны честности (счётчик виден всегда).
-            if (honestCooldownDaysLeft <= 0 || honestAdmissionStatus == QuestStatus.READY_TO_CLAIM || child.honestyTokens > 0 || child.honestyShields > 0) {
-                item {
-                    HonestCatEntry(
-                        status = honestAdmissionStatus,
-                        cooldownDaysLeft = honestCooldownDaysLeft,
-                        onOpen = { showHonestCatScreen = true },
-                        honestyTokens = child.honestyTokens,
-                        honestyShields = child.honestyShields
-                    )
-                }
+                StyleShopShortcut(
+                    avatarId = child.avatar,
+                    frameId = child.selectedFrameId,
+                    themeTitle = if (selectedTheme.titleRes != 0) {
+                        stringResource(selectedTheme.titleRes)
+                    } else {
+                        selectedTheme.title
+                    },
+                    themeColors = listOf(
+                        selectedTheme.accent,
+                        selectedTheme.backgroundGradientEnd,
+                        selectedTheme.cardBackground
+                    ),
+                    onOpenThemes = { onOpenStyleShop(StyleShopTab.THEMES) },
+                    onOpenAvatars = { onOpenStyleShop(StyleShopTab.AVATARS) }
+                )
             }
 
             item {
-                ParentGiftEntry(
-                    balance = child.balance,
-                    onOpen = { showGiftsSheet = true }
+                ChildHomeMoreSection(
+                    showHonesty = showHonesty,
+                    honestyStatus = honestAdmissionStatus,
+                    honestCooldownDaysLeft = honestCooldownDaysLeft,
+                    honestyTokens = child.honestyTokens,
+                    honestyShields = child.honestyShields,
+                    balance = balance,
+                    onOpenHonesty = { showHonestCatScreen = true },
+                    onOpenGifts = { showGiftsSheet = true }
                 )
             }
         }
 
         CoinFlightOverlay(
-            flights = activeCoinFlights,
-            badgePosition = balanceBadgePosition,
-            onFlightFinished = { flight ->
-                flight.onFinished()
-            }
+            flights = effects.activeCoinFlights,
+            badgePosition = effects.balanceBadgePosition,
+            onFlightFinished = { flight -> flight.onFinished() }
         )
-        if (confettiTrigger > 0) {
-            ConfettiOverlay(trigger = confettiTrigger, modifier = Modifier.fillMaxSize())
+        if (effects.confettiTrigger > 0) {
+            ConfettiOverlay(trigger = effects.confettiTrigger, modifier = Modifier.fillMaxSize())
         }
     }
 
@@ -401,8 +370,9 @@ fun MainChildScreen(
         showCashOutDialog = showCashOutDialog,
         isProcessingAction = isProcessingAction,
         onCashOutSubmit = { amount, comment ->
-            viewModel.createCashoutRequest(amount, comment)
-            showCashOutDialog = false
+            val success = viewModel.createCashoutRequest(amount, comment)
+            if (success) showCashOutDialog = false
+            success
         },
         onCashOutDismiss = { showCashOutDialog = false },
         showGiftsSheet = showGiftsSheet,

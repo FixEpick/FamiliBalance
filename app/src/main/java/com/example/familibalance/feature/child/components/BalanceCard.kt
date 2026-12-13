@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.data.model.CashoutRequest
+import com.example.familibalance.ui.components.LockIconSlot
 import com.example.familibalance.util.*
 import com.example.familibalance.ui.theme.*
 
@@ -38,6 +39,14 @@ fun BalanceCard(
     onBadgePositioned: (Offset) -> Unit,
     onCashOutClick: (() -> Unit)? = null,
     cashoutEnabled: Boolean = true,
+    /** true — уже есть заявка на проверке: кнопка показывает статус и замок. */
+    cashoutPending: Boolean = false,
+    /** Имя ребёнка для hero-блока; пусто — строка профиля не показывается. */
+    childName: String = "",
+    /** Аватар и рамка ребёнка — перенесены в hero-блок. */
+    avatarId: String = "",
+    frameId: String = "NONE",
+    onAvatarClick: (() -> Unit)? = null,
     level: Int = 1,
     rankName: String = "",
     xpIntoLevel: Long = 0,
@@ -101,6 +110,44 @@ fun BalanceCard(
                         onBadgePositioned(Offset(pos.x + coordinates.size.width - 80f, pos.y + coordinates.size.height / 2f))
                     }
             ) {
+                // Профиль героя: аватар с рамкой, имя и ранг.
+                if (childName.isNotBlank() || avatarId.isNotBlank()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CloudAvatar(
+                            avatarId = avatarId,
+                            size = 56.dp,
+                            frameId = frameId,
+                            modifier = Modifier.clickable(enabled = onAvatarClick != null) {
+                                onAvatarClick?.invoke()
+                            }
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = childName,
+                                color = contentColor,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                            if (rankName.isNotBlank()) {
+                                Text(
+                                    text = stringResource(R.string.child_level_badge, level) +
+                                        " • " + rankName,
+                                    color = contentColor.copy(alpha = 0.82f),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+
                 Column {
                     Text(
                         text = stringResource(R.string.child_balance).uppercase(),
@@ -150,17 +197,6 @@ fun BalanceCard(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                    if (rankName.isNotBlank()) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = rankName,
-                            color = contentColor.copy(alpha = 0.85f),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f, fill = false)
                         )
                     }
                     if (multiplier > 1.0) {
@@ -234,6 +270,7 @@ fun BalanceCard(
 
                 if (onCashOutClick != null) {
                     Spacer(modifier = Modifier.height(16.dp))
+                    val cashoutContentColor = if (theme.isDark) theme.background else theme.primaryText
                     Button(
                         onClick = {
                             FeedbackManager.playClick(context, haptic)
@@ -251,13 +288,21 @@ fun BalanceCard(
                         shape = RoundedCornerShape(18.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.White,
-                            contentColor = if (theme.isDark) theme.background else theme.primaryText,
+                            contentColor = cashoutContentColor,
                             disabledContainerColor = Color.White.copy(alpha = 0.6f),
-                            disabledContentColor = (if (theme.isDark) theme.background else theme.primaryText).copy(alpha = 0.6f)
+                            disabledContentColor = cashoutContentColor.copy(alpha = 0.6f)
                         )
                     ) {
+                        LockIconSlot(
+                            visible = !cashoutEnabled,
+                            tint = cashoutContentColor.copy(alpha = 0.6f)
+                        )
                         Text(
-                            text = stringResource(R.string.child_cashout_btn),
+                            text = if (cashoutPending) {
+                                stringResource(R.string.cashout_btn_pending)
+                            } else {
+                                stringResource(R.string.child_cashout_btn)
+                            },
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )

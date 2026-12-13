@@ -1,12 +1,9 @@
 package com.example.familibalance.feature.admin.verification
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -14,17 +11,21 @@ import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.data.model.CashoutRequest
 import com.example.familibalance.data.model.CashoutStatus
-import com.example.familibalance.util.*
 import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.components.AppOutlinedField
+import com.example.familibalance.ui.components.FormSubmitButton
 import com.example.familibalance.ui.theme.*
+import com.example.familibalance.util.*
 
-/** Секция заявок на вывод наличных: approve/reject по каждой заявке. */
+/**
+ * Секция заявок на вывод наличных: approve/reject по каждой заявке.
+ * Причина отклонения обязательна — без неё кнопка заблокирована.
+ */
 @Composable
 fun CashoutSection(
     requests: List<CashoutRequest>,
     actionEnabled: Boolean,
-    onApprove: (String) -> Unit,
+    onApprove: (String) -> Boolean,
     onReject: (String, String) -> Unit
 ) {
     // Показываем только ожидающие заявки: отклонённые остаются
@@ -34,6 +35,8 @@ fun CashoutSection(
 
     var rejectTarget by remember { mutableStateOf<CashoutRequest?>(null) }
     var rejectReasonText by remember { mutableStateOf("") }
+    // Одобрение не удалось: например, баланс успел измениться.
+    var approveFailed by remember { mutableStateOf(false) }
 
     Card(
         modifier = Modifier
@@ -76,7 +79,9 @@ fun CashoutSection(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
-                            onClick = { onApprove(request.id) },
+                            onClick = {
+                                if (!onApprove(request.id)) approveFailed = true
+                            },
                             enabled = actionEnabled,
                             colors = ButtonDefaults.buttonColors(containerColor = StatusGreen),
                             shape = AccentButtonShape,
@@ -110,7 +115,11 @@ fun CashoutSection(
 
     // Диалог причины отклонения — по аналогии с отклонением фотоотчёта.
     rejectTarget?.let { target ->
-        val defaultRejectReason = stringResource(R.string.admin_reject_default_reason)
+        val reasonError = if (rejectReasonText.isBlank()) {
+            stringResource(R.string.admin_err_reason_required)
+        } else {
+            null
+        }
         AppDialog(
             onDismissRequest = { rejectTarget = null },
             title = {
@@ -122,31 +131,54 @@ fun CashoutSection(
                     Spacer(modifier = Modifier.height(8.dp))
                     AppOutlinedField(
                         value = rejectReasonText,
-                        onValueChange = { rejectReasonText = it },
+                        onValueChange = { rejectReasonText = it.take(300) },
                         label = {
                             Text(
                                 stringResource(R.string.admin_reject_reason_hint),
                                 color = TextSecondary
                             )
-                        }
+                        },
+                        errorText = reasonError
                     )
                 }
             },
             confirmButton = {
-                Button(
+                FormSubmitButton(
+                    text = stringResource(R.string.admin_reject),
+                    enabled = actionEnabled && rejectReasonText.isNotBlank(),
                     onClick = {
-                        val reason = if (rejectReasonText.isNotBlank()) rejectReasonText else defaultRejectReason
-                        onReject(target.id, reason)
+                        onReject(target.id, rejectReasonText.trim())
                         rejectTarget = null
-                    },
-                    enabled = actionEnabled
-                ) {
-                    Text(stringResource(R.string.admin_reject))
-                }
+                    }
+                )
             },
             dismissButton = {
                 TextButton(onClick = { rejectTarget = null }) {
                     Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    if (approveFailed) {
+        AppDialog(
+            onDismissRequest = { approveFailed = false },
+            title = {
+                Text(
+                    stringResource(R.string.cashout_approve_failed_title),
+                    color = PenaltyRed
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.cashout_approve_failed_balance),
+                    color = TextPrimary,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                Button(onClick = { approveFailed = false }) {
+                    Text(stringResource(R.string.child_cashout_reason_ok))
                 }
             }
         )

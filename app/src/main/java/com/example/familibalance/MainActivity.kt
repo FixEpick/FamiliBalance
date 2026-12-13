@@ -49,11 +49,13 @@ class MainActivity : FragmentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Защита от скриншотов и записи экрана
-        window.setFlags(
-            android.view.WindowManager.LayoutParams.FLAG_SECURE,
-            android.view.WindowManager.LayoutParams.FLAG_SECURE
-        )
+        // Защита від скриншотов и записи экрана (только в release-сборке)
+        if (!BuildConfig.DEBUG) {
+            window.setFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SECURE,
+                android.view.WindowManager.LayoutParams.FLAG_SECURE
+            )
+        }
         // Baseline Profile: генератор передаёт extra — пропускаем
         // онбординг/вход. Значение "admin" — кабинет родителя с тестовыми
         // детьми, "child" или boolean true — детский раздел.

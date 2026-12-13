@@ -110,9 +110,13 @@ fun accentBrush(): Brush {
 /**
  * Оформление акцентной кнопки: мягкая цветная тень + градиентный фон.
  * Использовать вместе с Button(containerColor = Color.Transparent).
+ *
+ * При [enabled] = false градиент и тень не рисуются — недоступное действие
+ * не должно выглядеть готовым к нажатию.
  */
 @Composable
-fun Modifier.accentButtonChrome(): Modifier {
+fun Modifier.accentButtonChrome(enabled: Boolean = true): Modifier {
+    if (!enabled) return this
     val theme = LocalAppTheme.current
     return this
         .shadow(

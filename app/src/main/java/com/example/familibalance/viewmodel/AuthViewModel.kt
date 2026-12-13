@@ -28,12 +28,10 @@ data class AuthUiState(
     val email: String = "",
     val password: String = "",
     val childName: String = "",
-    val selectedAge: String = "6-8",
     // Регистрация нового игрока
     val nickname: String = "",
     val pin: String = "",
     val avatar: String = "CAT",
-    val selectedInterests: Set<String> = emptySet(),
     val parentEmail: String = "",
     /** Вкладка «Родитель»: false — вход, true — регистрация. */
     val isParentRegisterMode: Boolean = false,
@@ -111,14 +109,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         copy(pin = value.filter { it.isDigit() }.take(4), errorMessage = null)
     }
     fun onAvatarSelected(avatar: String) = update { copy(avatar = avatar) }
-    fun onInterestToggle(interest: String) = update {
-        val interests = if (interest in selectedInterests) {
-            selectedInterests - interest
-        } else {
-            selectedInterests + interest
-        }
-        copy(selectedInterests = interests)
-    }
     fun onParentEmailChange(value: String) = update { copy(parentEmail = value) }
 
     /** Сохраняет данные нового игрока локально (Supabase Auth для игрока — позже). */

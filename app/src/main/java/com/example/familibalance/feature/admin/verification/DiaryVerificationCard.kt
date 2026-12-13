@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.ContentScale
 import com.example.familibalance.R
 import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.components.AppOutlinedField
+import com.example.familibalance.ui.components.FormSubmitButton
 import com.example.familibalance.ui.theme.*
 import com.example.familibalance.*
 import com.example.familibalance.util.*
@@ -267,7 +268,11 @@ fun DiaryVerificationCard(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 OutlinedButton(
-                    onClick = { showRejectDialog = true },
+                    onClick = {
+                        rejectReasonText = ""
+                        applyLieFine = false
+                        showRejectDialog = true
+                    },
                     enabled = actionEnabled,
                     border = BorderStroke(1.dp, PenaltyRed),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = PenaltyRed),
@@ -282,8 +287,11 @@ fun DiaryVerificationCard(
     }
 
     if (showRejectDialog) {
-        val defaultRejectReason = stringResource(R.string.admin_reject_default_reason)
-        val cheatRejectReason = stringResource(R.string.admin_reject_reason_cheat)
+        val reasonError = if (rejectReasonText.isBlank()) {
+            stringResource(R.string.admin_err_reason_required)
+        } else {
+            null
+        }
         AppDialog(
             onDismissRequest = { showRejectDialog = false },
             title = { Text(stringResource(R.string.admin_reject_reason_title), color = TextPrimary) },
@@ -293,8 +301,9 @@ fun DiaryVerificationCard(
                     Spacer(modifier = Modifier.height(8.dp))
                     AppOutlinedField(
                         value = rejectReasonText,
-                        onValueChange = { rejectReasonText = it },
-                        label = { Text(stringResource(R.string.admin_reject_reason_hint), color = TextSecondary) }
+                        onValueChange = { rejectReasonText = it.take(300) },
+                        label = { Text(stringResource(R.string.admin_reject_reason_hint), color = TextSecondary) },
+                        errorText = reasonError
                     )
                     if (onRejectWithFine != null) {
                         Spacer(modifier = Modifier.height(8.dp))
@@ -323,24 +332,20 @@ fun DiaryVerificationCard(
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    val reason = if (rejectReasonText.isNotBlank()) {
-                        rejectReasonText
-                    } else if (applyLieFine) {
-                        cheatRejectReason
-                    } else {
-                        defaultRejectReason
+                FormSubmitButton(
+                    text = stringResource(R.string.admin_reject),
+                    enabled = actionEnabled && rejectReasonText.isNotBlank(),
+                    onClick = {
+                        val reason = rejectReasonText.trim()
+                        if (applyLieFine && onRejectWithFine != null) {
+                            onRejectWithFine(reason, true)
+                        } else {
+                            onReject(reason)
+                        }
+                        applyLieFine = false
+                        showRejectDialog = false
                     }
-                    if (applyLieFine && onRejectWithFine != null) {
-                        onRejectWithFine(reason, true)
-                    } else {
-                        onReject(reason)
-                    }
-                    applyLieFine = false
-                    showRejectDialog = false
-                }, enabled = actionEnabled) {
-                    Text(stringResource(R.string.admin_reject))
-                }
+                )
             },
             dismissButton = {
                 TextButton(onClick = { showRejectDialog = false }) {

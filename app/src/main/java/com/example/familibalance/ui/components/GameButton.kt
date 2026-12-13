@@ -5,10 +5,10 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,13 +20,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -130,38 +126,43 @@ fun GameButton(
                     indication = null,
                     enabled = enabled,
                     onClick = onClick
-                ),
+                )
+                // Одна семантическая нода для TalkBack и UI-тестов:
+                // текст, состояние и клик читаются как единая кнопка.
+                .semantics(mergeDescendants = true) {},
             contentAlignment = Alignment.Center
         ) {
             Row(
                 modifier = Modifier.alpha(contentAlpha),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Иконка замочка — только в неактивном состоянии
-                if (showLock && !enabled) {
-                    AnimatedVisibility(
-                        visible = true,
-                        enter = expandVertically(animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)) + fadeIn(animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)),
-                        exit = shrinkVertically(animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)) + fadeOut(animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing))
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Lock,
-                            contentDescription = null,
-                            tint = variant.text.copy(alpha = 0.7f),
-                            modifier = Modifier.size(20.dp)
-                        )
+                // Замок плавно разворачивается слева от текста, пока форма не готова.
+                LockIconSlot(
+                    visible = showLock && !enabled,
+                    tint = variant.text.copy(alpha = 0.7f)
+                )
+                // Основная иконка/эмодзи скрывается на время блокировки,
+                // чтобы не дублировать акцент и не «прыгала» ширина текста.
+                AnimatedVisibility(
+                    visible = !(showLock && !enabled),
+                    enter = fadeIn(tween(durationMillis = 200, easing = FastOutSlowInEasing)) +
+                        expandHorizontally(tween(durationMillis = 200, easing = FastOutSlowInEasing)),
+                    exit = fadeOut(tween(durationMillis = 160, easing = FastOutSlowInEasing)) +
+                        shrinkHorizontally(tween(durationMillis = 160, easing = FastOutSlowInEasing))
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (icon != null) {
+                            GameIcon(
+                                icon = icon,
+                                tint = if (enabled) variant.text else variant.text.copy(alpha = 0.6f),
+                                size = 22.dp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        } else if (!emoji.isNullOrBlank()) {
+                            Text(text = emoji, fontSize = 20.sp)
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
                     }
-                    Spacer(modifier = Modifier.width(6.dp))
-                } else if (icon != null) {
-                    GameIcon(
-                        icon = icon,
-                        tint = if (enabled) variant.text else variant.text.copy(alpha = 0.6f),
-                        size = 22.dp
-                    )
-                    Box(modifier = Modifier.padding(start = 8.dp))
-                } else if (!emoji.isNullOrBlank()) {
-                    Text(text = emoji, fontSize = 20.sp)
-                    Box(modifier = Modifier.padding(start = 8.dp))
                 }
                 Text(
                     text = text,

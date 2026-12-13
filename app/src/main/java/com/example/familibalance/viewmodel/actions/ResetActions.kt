@@ -154,6 +154,17 @@ internal fun MainViewModel.resetDailyQuestsIfNeeded() {
             updated = updated.copy(customQuests = newQuests)
         }
 
+        // Бонусные квесты: в полёте (PENDING и READY_TO_CLAIM) обязательно
+        // сохраняются при утреннем сбросе, удаляются только забранные (CLAIMED).
+        val newBonusQuests = updated.bonusQuests.filter { bq ->
+            bq.status == QuestStatus.PENDING ||
+            bq.status == QuestStatus.READY_TO_CLAIM ||
+            bq.status != QuestStatus.CLAIMED
+        }
+        if (newBonusQuests != updated.bonusQuests) {
+            updated = updated.copy(bonusQuests = newBonusQuests)
+        }
+
         // Затухание стрика: за каждый пропущенный день сгорает 1 огонёк.
         // lastStreakDate очищается — стрик не горит, пока ребёнок не отметится.
         if (updated.lastStreakDate.isNotBlank()) {

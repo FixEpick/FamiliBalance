@@ -3,12 +3,11 @@ package com.example.familibalance.feature.admin.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Text
@@ -29,23 +28,18 @@ import com.example.familibalance.R
 import com.example.familibalance.data.model.ChildProfileState
 import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.components.AppOutlinedField
+import com.example.familibalance.ui.components.FormSubmitButton
 import com.example.familibalance.ui.components.childDisplayName
-import com.example.familibalance.ui.theme.AccentButtonShape
 import com.example.familibalance.ui.theme.AccentColor
-import com.example.familibalance.ui.theme.AccentOnColor
-import com.example.familibalance.ui.theme.SpaceBgStart
+import com.example.familibalance.ui.theme.IconBadge
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
-import com.example.familibalance.ui.theme.IconBadge
-import com.example.familibalance.ui.theme.accentButtonChrome
-import com.example.familibalance.ui.theme.bounceClick
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.graphics.Color
 import com.example.familibalance.util.currencyString
 
-/** Диалог создания бонус-квеста для выбранного ребёнка. */
+/**
+ * Диалог создания бонус-квеста для выбранного ребёнка.
+ * Название и награда обязательны: награда вводится только цифрами.
+ */
 @Composable
 fun AddBonusQuestDialog(
     child: ChildProfileState,
@@ -56,6 +50,21 @@ fun AddBonusQuestDialog(
     var bonusDesc by rememberSaveable { mutableStateOf("") }
     var bonusReward by rememberSaveable { mutableStateOf("50") }
     var bonusRequiresPhoto by rememberSaveable { mutableStateOf(true) }
+    var titleTouched by rememberSaveable { mutableStateOf(false) }
+    var rewardTouched by rememberSaveable { mutableStateOf(false) }
+
+    val rewardInt = bonusReward.toIntOrNull()
+    val titleError = if (titleTouched && bonusTitle.isBlank()) {
+        stringResource(R.string.form_err_required)
+    } else {
+        null
+    }
+    val rewardError = if (rewardTouched && (rewardInt == null || rewardInt <= 0)) {
+        stringResource(R.string.admin_err_reward_positive)
+    } else {
+        null
+    }
+    val canCreate = bonusTitle.isNotBlank() && rewardInt != null && rewardInt > 0
 
     AppDialog(
         onDismissRequest = onDismiss,
@@ -77,9 +86,13 @@ fun AddBonusQuestDialog(
             ) {
                 AppOutlinedField(
                     value = bonusTitle,
-                    onValueChange = { bonusTitle = it },
+                    onValueChange = {
+                        bonusTitle = it
+                        titleTouched = true
+                    },
                     label = { Text(stringResource(R.string.admin_set_bonus_name), color = TextPrimary) },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    errorText = titleError
                 )
                 AppOutlinedField(
                     value = bonusDesc,
@@ -89,10 +102,15 @@ fun AddBonusQuestDialog(
                 )
                 AppOutlinedField(
                     value = bonusReward,
-                    onValueChange = { bonusReward = it },
+                    onValueChange = {
+                        bonusReward = it.filter(Char::isDigit).take(6)
+                        rewardTouched = true
+                    },
                     label = { Text(currencyString(R.string.admin_set_bonus_reward), color = TextPrimary) },
+                    singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    errorText = rewardError
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -112,26 +130,16 @@ fun AddBonusQuestDialog(
             }
         },
         confirmButton = {
-            Button(
+            FormSubmitButton(
+                text = stringResource(R.string.admin_set_create),
+                enabled = canCreate,
                 onClick = {
-                    val rewardInt = bonusReward.toIntOrNull() ?: 50
-                    if (bonusTitle.isNotBlank()) {
-                        onConfirm(bonusTitle.trim(), bonusDesc.trim(), rewardInt, bonusRequiresPhoto)
+                    val reward = bonusReward.toIntOrNull()
+                    if (canCreate && reward != null) {
+                        onConfirm(bonusTitle.trim(), bonusDesc.trim(), reward, bonusRequiresPhoto)
                     }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .accentButtonChrome()
-                    .bounceClick(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = AccentOnColor
-                ),
-                shape = AccentButtonShape
-            ) {
-                Text(stringResource(R.string.admin_set_create), fontWeight = FontWeight.Bold)
-            }
+                }
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {

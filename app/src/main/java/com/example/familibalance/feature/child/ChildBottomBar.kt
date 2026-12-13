@@ -1,0 +1,135 @@
+package com.example.familibalance.feature.child
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.familibalance.feature.child.components.CameraCaptureVisibility
+import com.example.familibalance.ui.components.PulseBadge
+import com.example.familibalance.ui.theme.AppThemeConfig
+import com.example.familibalance.ui.theme.CloudIconType
+import com.example.familibalance.ui.theme.CloudStyleIcon
+import com.example.familibalance.ui.theme.LocalAppPalette
+import com.example.familibalance.ui.theme.LocalAppTheme
+
+/** Вкладка нижней навигации детского раздела. */
+internal data class ChildTab(
+    val route: Any,
+    @StringRes val titleRes: Int,
+    @StringRes val a11yRes: Int,
+    val icon: CloudIconType
+)
+
+/**
+ * Нижняя часть детского раздела: плашка предпросмотра темы
+ * и навигация по четырём вкладкам с бейджами доступных наград.
+ */
+@Composable
+internal fun ChildBottomBar(
+    selectedTabRoute: Any,
+    tabs: List<ChildTab>,
+    balance: Int,
+    previewTheme: AppThemeConfig?,
+    previewSecondsLeft: Int,
+    showThemeSheet: Boolean,
+    hasClaimableTasks: Boolean,
+    hasClaimableAchievements: Boolean,
+    onNavigateToTab: (Any) -> Unit,
+    onBuyPreviewTheme: () -> Unit,
+    onClosePreview: () -> Unit
+) {
+    Column {
+        if (previewTheme != null && !showThemeSheet) {
+            ThemePreviewBar(
+                theme = previewTheme,
+                balance = balance,
+                secondsLeft = previewSecondsLeft,
+                onBuy = onBuyPreviewTheme,
+                onClose = onClosePreview
+            )
+        }
+
+        if (!CameraCaptureVisibility.isCameraOpen) {
+            val isDark = LocalAppTheme.current.isDark
+            val navInactiveColor = if (isDark) Color(0xFF94A3B8) else Color(0xFF334155)
+
+            Column {
+                if (!isDark) {
+                    HorizontalDivider(
+                        color = LocalAppTheme.current.cardBorder,
+                        thickness = 1.dp
+                    )
+                }
+                NavigationBar(
+                    containerColor = if (isDark) Color(0xFF131B33) else Color.White,
+                    tonalElevation = 0.dp
+                ) {
+                    tabs.forEach { tab ->
+                        val selected = tab.route == selectedTabRoute
+                        val showBadge = when {
+                            tab.route == com.example.familibalance.navigation.ChildTasksRoute ->
+                                hasClaimableTasks
+                            tab.route == com.example.familibalance.navigation.ChildAchievementsRoute ->
+                                hasClaimableAchievements
+                            else -> false
+                        }
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { onNavigateToTab(tab.route) },
+                            icon = {
+                                val a11y = stringResource(tab.a11yRes)
+                                val iconModifier = Modifier.alpha(if (selected) 1f else 0.65f)
+                                if (showBadge) {
+                                    BadgedBox(badge = { PulseBadge() }) {
+                                        CloudStyleIcon(
+                                            type = tab.icon,
+                                            size = 28.dp,
+                                            modifier = iconModifier,
+                                            contentDescription = a11y
+                                        )
+                                    }
+                                } else {
+                                    CloudStyleIcon(
+                                        type = tab.icon,
+                                        size = 28.dp,
+                                        modifier = iconModifier,
+                                        contentDescription = a11y
+                                    )
+                                }
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(tab.titleRes),
+                                    color = if (selected) {
+                                        LocalAppPalette.current.primaryNeon
+                                    } else {
+                                        navInactiveColor
+                                    },
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = LocalAppPalette.current.primaryNeon,
+                                selectedTextColor = LocalAppPalette.current.primaryNeon,
+                                unselectedIconColor = navInactiveColor,
+                                unselectedTextColor = navInactiveColor,
+                                indicatorColor = LocalAppPalette.current.primaryNeon.copy(alpha = 0.18f)
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

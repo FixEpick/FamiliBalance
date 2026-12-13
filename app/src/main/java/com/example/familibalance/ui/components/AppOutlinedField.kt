@@ -4,15 +4,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.CardBgDark
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassStroke
+import com.example.familibalance.ui.theme.PenaltyRed
 import com.example.familibalance.ui.theme.TextPrimary
 
 /**
@@ -47,6 +50,9 @@ fun appOutlinedFieldColorsNeon(): TextFieldColors = OutlinedTextFieldDefaults.co
 /**
  * Единое поле ввода приложения: скругление 10.dp по умолчанию,
  * цвета по умолчанию — [appOutlinedFieldColors] (стеклянный стиль).
+ *
+ * [errorText] — понятное сообщение об ошибке под полем: включает красную
+ * рамку и подпись вместо безликой общей ошибки.
  */
 @Composable
 fun AppOutlinedField(
@@ -57,8 +63,10 @@ fun AppOutlinedField(
     singleLine: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(10.dp),
-    colors: TextFieldColors = appOutlinedFieldColors()
+    colors: TextFieldColors = appOutlinedFieldColors(),
+    errorText: String? = null
 ) {
+    val visibleError = errorText?.takeIf { it.isNotBlank() }
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -67,6 +75,12 @@ fun AppOutlinedField(
         singleLine = singleLine,
         keyboardOptions = keyboardOptions,
         shape = shape,
-        colors = colors
+        colors = colors,
+        isError = visibleError != null,
+        supportingText = if (visibleError != null) {
+            { Text(text = visibleError, color = PenaltyRed, fontSize = 12.sp) }
+        } else {
+            null
+        }
     )
 }

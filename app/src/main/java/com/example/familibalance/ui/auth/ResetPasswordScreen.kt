@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -41,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.familibalance.R
 import com.example.familibalance.ui.components.CyberBackground
+import com.example.familibalance.ui.components.FieldErrorText
 import com.example.familibalance.ui.components.GameButton
 import com.example.familibalance.ui.components.GameButtonVariant
 import com.example.familibalance.ui.components.GameIcon
@@ -53,7 +53,6 @@ import io.github.jan.supabase.auth.status.SessionStatus
 private val ResetTextPrimary = Color(0xFFE2E8F0)
 private val ResetTextSecondary = Color(0xFF94A3B8)
 private val ResetPanelBg = Color(0xFF0F172A).copy(alpha = 0.85f)
-private val ResetSlate = Color(0xFF1E293B)
 private val ResetSlateBorder = Color(0xFF334155)
 private val ResetLime = Color(0xFFA3E635)
 private val ResetRed = Color(0xFFEF4444)
@@ -84,15 +83,31 @@ fun ResetPasswordScreen(
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    var newPasswordTouched by remember { mutableStateOf(false) }
+    var confirmPasswordTouched by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     @StringRes var errorRes by remember { mutableStateOf<Int?>(null) }
     var errorDetail by remember { mutableStateOf<String?>(null) }
-    val keyboardController = LocalSoftwareKeyboardController.current
     val newPasswordFieldState = rememberBoundTextFieldState(newPassword) {
-        newPassword = it; errorRes = null
+        newPassword = it
+        newPasswordTouched = true
+        errorRes = null
     }
     val confirmPasswordFieldState = rememberBoundTextFieldState(confirmPassword) {
-        confirmPassword = it; errorRes = null
+        confirmPassword = it
+        confirmPasswordTouched = true
+        errorRes = null
+    }
+
+    val newPasswordError = if (newPasswordTouched) {
+        passwordFieldError(newPassword, isRegisterMode = true)
+    } else {
+        null
+    }
+    val confirmPasswordError = if (confirmPasswordTouched) {
+        passwordConfirmFieldError(newPassword, confirmPassword)
+    } else {
+        null
     }
 
     // Recovery-сессия импортируется из deeplink асинхронно (сетевой
@@ -185,6 +200,12 @@ fun ResetPasswordScreen(
                         },
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (newPasswordError != null) {
+                        FieldErrorText(
+                            text = stringResource(newPasswordError),
+                            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
@@ -199,6 +220,12 @@ fun ResetPasswordScreen(
                         colors = ResetFieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (confirmPasswordError != null) {
+                        FieldErrorText(
+                            text = stringResource(confirmPasswordError),
+                            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+                        )
+                    }
 
                     if (sessionFailed) {
                         Spacer(modifier = Modifier.height(10.dp))

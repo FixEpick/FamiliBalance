@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.components.AppOutlinedField
+import com.example.familibalance.ui.components.FormSubmitButton
 import com.example.familibalance.ui.theme.*
 import com.example.familibalance.viewmodel.actions.*
 
@@ -75,6 +76,9 @@ fun AchievementsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     var newTarget by rememberSaveable { mutableStateOf("5") }
     var newReward by rememberSaveable { mutableStateOf("50") }
     var newQuestKey by rememberSaveable { mutableStateOf("DIARY") }
+    var newTitleTouched by rememberSaveable { mutableStateOf(false) }
+    var newTargetTouched by rememberSaveable { mutableStateOf(false) }
+    var newRewardTouched by rememberSaveable { mutableStateOf(false) }
 
     var editingAch by remember { mutableStateOf<AchievementConfig?>(null) }
     var editTitle by rememberSaveable { mutableStateOf("") }
@@ -82,6 +86,9 @@ fun AchievementsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     var editTarget by rememberSaveable { mutableStateOf("") }
     var editReward by rememberSaveable { mutableStateOf("") }
     var editQuestKey by rememberSaveable { mutableStateOf("DIARY") }
+    var editTitleTouched by rememberSaveable { mutableStateOf(false) }
+    var editTargetTouched by rememberSaveable { mutableStateOf(false) }
+    var editRewardTouched by rememberSaveable { mutableStateOf(false) }
 
     var deletingAch by remember { mutableStateOf<AchievementConfig?>(null) }
     val switchColors = SwitchDefaults.colors(
@@ -139,6 +146,11 @@ fun AchievementsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     }
 
     if (showCreateDialog) {
+        val newTargetValue = newTarget.toIntOrNull()
+        val newRewardValue = newReward.toIntOrNull()
+        val newFormValid = newTitle.isNotBlank() &&
+            newTargetValue != null && newTargetValue > 0 &&
+            newRewardValue != null && newRewardValue > 0
         AppDialog(
             onDismissRequest = { showCreateDialog = false },
             title = { Text(stringResource(R.string.achadm_new_title), color = AccentColor, fontWeight = FontWeight.Bold) },
@@ -147,38 +159,65 @@ fun AchievementsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     modifier = Modifier.imePadding(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    AppOutlinedField(value = newTitle, onValueChange = { newTitle = it }, label = { Text(stringResource(R.string.achadm_field_name), color = TextPrimary) }, singleLine = true)
+                    AppOutlinedField(
+                        value = newTitle,
+                        onValueChange = { newTitle = it; newTitleTouched = true },
+                        label = { Text(stringResource(R.string.achadm_field_name), color = TextPrimary) },
+                        singleLine = true,
+                        errorText = if (newTitleTouched && newTitle.isBlank()) stringResource(R.string.form_err_required) else null
+                    )
                     AppOutlinedField(value = newDesc, onValueChange = { newDesc = it }, label = { Text(stringResource(R.string.achadm_field_desc), color = TextPrimary) })
-                    AppOutlinedField(value = newTarget, onValueChange = { newTarget = it }, label = { Text(stringResource(R.string.achadm_field_target_short), color = TextPrimary) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    AppOutlinedField(value = newReward, onValueChange = { newReward = it }, label = { Text(currencyString(R.string.achadm_field_reward), color = TextPrimary) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    AppOutlinedField(
+                        value = newTarget,
+                        onValueChange = { newTarget = it.filter(Char::isDigit).take(6); newTargetTouched = true },
+                        label = { Text(stringResource(R.string.achadm_field_target_short), color = TextPrimary) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        errorText = if (newTargetTouched && (newTargetValue == null || newTargetValue <= 0)) stringResource(R.string.admin_err_target_positive) else null
+                    )
+                    AppOutlinedField(
+                        value = newReward,
+                        onValueChange = { newReward = it.filter(Char::isDigit).take(6); newRewardTouched = true },
+                        label = { Text(currencyString(R.string.achadm_field_reward), color = TextPrimary) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        errorText = if (newRewardTouched && (newRewardValue == null || newRewardValue <= 0)) stringResource(R.string.admin_err_reward_positive) else null
+                    )
                     QuestDropdownSelector(activeQuests = activeQuests, selectedKey = newQuestKey, onSelectOption = { newQuestKey = it.key })
                 }
             },
             confirmButton = {
-                Button(
-                    enabled = newTitle.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentColor, contentColor = SpaceBgStart, disabledContainerColor = AccentColor.copy(alpha = 0.25f), disabledContentColor = Color.White.copy(alpha = 0.5f)),
-                    shape = AccentButtonShape,
-                    modifier = Modifier.bounceClick(),
+                FormSubmitButton(
+                    text = stringResource(R.string.admin_set_create),
+                    enabled = newFormValid,
                     onClick = {
-                        val opt = activeQuests.firstOrNull { it.key == newQuestKey }
-                        viewModel.addAchievement(
-                            child.id,
-                            newTitle.trim(),
-                            newDesc.trim(),
-                            newTarget.trim().toIntOrNull() ?: 1,
-                            newReward.trim().toIntOrNull() ?: 20,
-                            opt?.branch ?: AchievementBranch.DIARY,
-                            opt?.questId
-                        )
-                        newTitle = ""; newDesc = ""; newTarget = "5"; newReward = "50"; showCreateDialog = false
+                        val target = newTarget.toIntOrNull()
+                        val reward = newReward.toIntOrNull()
+                        if (newTitle.isNotBlank() && target != null && target > 0 && reward != null && reward > 0) {
+                            val opt = activeQuests.firstOrNull { it.key == newQuestKey }
+                            viewModel.addAchievement(
+                                child.id,
+                                newTitle.trim(),
+                                newDesc.trim(),
+                                target,
+                                reward,
+                                opt?.branch ?: AchievementBranch.DIARY,
+                                opt?.questId
+                            )
+                            newTitle = ""; newDesc = ""; newTarget = "5"; newReward = "50"; showCreateDialog = false
+                        }
                     }
-                ) { Text(stringResource(R.string.admin_set_create), fontWeight = FontWeight.Bold) }
+                )
             },
             dismissButton = { TextButton(onClick = { showCreateDialog = false }) { Text(stringResource(R.string.action_cancel), color = TextSecondary) } }
         )
     }
     editingAch?.let { ach ->
+        val editTargetValue = editTarget.toIntOrNull()
+        val editRewardValue = editReward.toIntOrNull()
+        val editFormValid = editTitle.isNotBlank() &&
+            editTargetValue != null && editTargetValue > 0 &&
+            editRewardValue != null && editRewardValue > 0
         AppDialog(
             onDismissRequest = { editingAch = null },
             title = { Text(stringResource(R.string.achadm_edit_dialog_title), color = AccentColor, fontWeight = FontWeight.Bold) },
@@ -187,36 +226,58 @@ fun AchievementsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     modifier = Modifier.imePadding(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    AppOutlinedField(value = systemTitle(editTitle), onValueChange = { editTitle = it }, label = { Text(stringResource(R.string.achadm_field_name), color = TextPrimary) }, singleLine = true)
+                    AppOutlinedField(
+                        value = systemTitle(editTitle),
+                        onValueChange = { editTitle = it; editTitleTouched = true },
+                        label = { Text(stringResource(R.string.achadm_field_name), color = TextPrimary) },
+                        singleLine = true,
+                        errorText = if (editTitleTouched && editTitle.isBlank()) stringResource(R.string.form_err_required) else null
+                    )
                     AppOutlinedField(value = systemDesc(editDesc), onValueChange = { editDesc = it }, label = { Text(stringResource(R.string.achadm_field_desc), color = TextPrimary) })
-                    AppOutlinedField(value = editTarget, onValueChange = { editTarget = it }, label = { Text(stringResource(R.string.achadm_field_target_short), color = TextPrimary) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    AppOutlinedField(value = editReward, onValueChange = { editReward = it }, label = { Text(currencyString(R.string.achadm_field_reward), color = TextPrimary) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    AppOutlinedField(
+                        value = editTarget,
+                        onValueChange = { editTarget = it.filter(Char::isDigit).take(6); editTargetTouched = true },
+                        label = { Text(stringResource(R.string.achadm_field_target_short), color = TextPrimary) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        errorText = if (editTargetTouched && (editTargetValue == null || editTargetValue <= 0)) stringResource(R.string.admin_err_target_positive) else null
+                    )
+                    AppOutlinedField(
+                        value = editReward,
+                        onValueChange = { editReward = it.filter(Char::isDigit).take(6); editRewardTouched = true },
+                        label = { Text(currencyString(R.string.achadm_field_reward), color = TextPrimary) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        errorText = if (editRewardTouched && (editRewardValue == null || editRewardValue <= 0)) stringResource(R.string.admin_err_reward_positive) else null
+                    )
                     QuestDropdownSelector(activeQuests = activeQuests, selectedKey = editQuestKey, onSelectOption = { editQuestKey = it.key })
                 }
             },
             confirmButton = {
-                Button(
-                    enabled = editTitle.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentColor, contentColor = SpaceBgStart, disabledContainerColor = AccentColor.copy(alpha = 0.25f), disabledContentColor = Color.White.copy(alpha = 0.5f)),
-                    shape = AccentButtonShape,
-                    modifier = Modifier.bounceClick(),
+                FormSubmitButton(
+                    text = stringResource(R.string.action_save),
+                    enabled = editFormValid,
                     onClick = {
-                        val opt = activeQuests.firstOrNull { it.key == editQuestKey }
-                        val targetBranch = if (opt != null) opt.branch else ach.branch
-                        val targetQuestId = if (opt != null) opt.questId else ach.questId
-                        viewModel.updateAchievement(
-                            child.id,
-                            ach.id,
-                            editTitle.trim(),
-                            editDesc.trim(),
-                            editTarget.trim().toIntOrNull() ?: ach.targetCount,
-                            editReward.trim().toIntOrNull() ?: ach.reward,
-                            targetBranch,
-                            targetQuestId
-                        )
-                        editingAch = null
+                        val target = editTarget.toIntOrNull()
+                        val reward = editReward.toIntOrNull()
+                        if (target != null && reward != null && editFormValid) {
+                            val opt = activeQuests.firstOrNull { it.key == editQuestKey }
+                            val targetBranch = if (opt != null) opt.branch else ach.branch
+                            val targetQuestId = if (opt != null) opt.questId else ach.questId
+                            viewModel.updateAchievement(
+                                child.id,
+                                ach.id,
+                                editTitle.trim(),
+                                editDesc.trim(),
+                                target,
+                                reward,
+                                targetBranch,
+                                targetQuestId
+                            )
+                            editingAch = null
+                        }
                     }
-                ) { Text(stringResource(R.string.action_save), fontWeight = FontWeight.Bold) }
+                )
             },
             dismissButton = { TextButton(onClick = { editingAch = null }) { Text(stringResource(R.string.action_cancel), color = TextSecondary) } }
         )

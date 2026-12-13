@@ -165,7 +165,6 @@
     <string name="info_sheet_tab_economy">Тарифы и награды</string>
     <string name="child_cashout_dialog_title">Вывести наличные</string>
     <string name="child_cashout_amount_label">Сумма (₽)</string>
-    <string name="child_cashout_insufficient">Недостаточно средств на балансе</string>
     <string name="child_cashout_comment_label">Комментарий</string>
     <string name="child_cashout_submit">Отправить заявку</string>
 
@@ -271,10 +270,21 @@
     <string name="home_no_tasks">На сегодня заданий нет</string>
     <string name="home_goals_title">Цели и время</string>
     <string name="home_more_title">Ещё</string>
+    <string name="home_achievements_title">Достижения</string>
+    <string name="home_achievements_all">Все</string>
+    <string name="home_achievements_empty">Первые достижения уже близко</string>
+    <string name="home_style_title">Стиль и темы</string>
+    <string name="home_style_themes">Темы</string>
+    <string name="home_style_avatars">Аватары</string>
     <string name="home_gifts_title">Подарки родителям</string>
     <string name="home_gifts_available">Доступно: %1$d из %2$d</string>
     <string name="home_honest_subtitle">Расскажи правду и получи жетон</string>
-    <string name="home_honest_cooldown">Доступно через %1$d дн.</string>
+    <plurals name="home_honest_cooldown">
+        <item quantity="one">Доступно через %1$d день</item>
+        <item quantity="few">Доступно через %1$d дня</item>
+        <item quantity="many">Доступно через %1$d дней</item>
+        <item quantity="other">Доступно через %1$d дней</item>
+    </plurals>
     <string name="home_streak_days">Серия: %1$d/7</string>
     <string name="home_streak_checkin">Отметиться</string>
     <string name="home_streak_checked">Отмечено</string>
@@ -345,6 +355,11 @@
     <string name="theme_buy_confirm">Купить</string>
     <string name="theme_buy_no_funds">Недостаточно средств</string>
     <string name="theme_preview_badge">👁 Предпросмотр</string>
+    <string name="theme_preview_live_title">Живое превью</string>
+    <string name="theme_preview_live_subtitle">Фон, карточки и контраст текста</string>
+    <string name="theme_demo_balance_sample">Пример</string>
+    <string name="theme_my_theme">Моя тема</string>
+    <string name="theme_default">По умолчанию</string>
     <string name="theme_preview_title">Предпросмотр: %1$s</string>
     <string name="theme_preview_title_timer">Предпросмотр: %1$s · %2$dс</string>
     <string name="theme_buy_for">Купить за %1$s</string>
@@ -828,23 +843,23 @@
 
     <!-- Onboarding: parent slides -->
     <string name="onboarding_p_welcome_title">Добро пожаловать в Семейный Баланс!</string>
-    <string name="onboarding_p_welcome_desc">Инструмент для развития самостоятельности: понятные задачи, мотивация и контроль прогресса.</string>
+    <string name="onboarding_p_welcome_desc">Понятные задачи, награды и прогресс — в одном месте.</string>
     <string name="onboarding_p_quests_achievements_title">Квесты и достижения</string>
-    <string name="onboarding_p_quests_achievements_desc">Задавайте задачи, проверяйте отчёты и начисляйте награды. Серии выполненных дел закрепляются достижениями и прогрессом.</string>
+    <string name="onboarding_p_quests_achievements_desc">Ставьте квесты и подтверждайте отчёты одним касанием.</string>
     <string name="onboarding_p_coins_rewards_title">Монеты и награды</string>
-    <string name="onboarding_p_coins_rewards_desc">Ребёнок видит баланс, копит на цели и обменивает монеты на согласованные награды — подтверждение за вами.</string>
+    <string name="onboarding_p_coins_rewards_desc">Монеты, цели и награды — прозрачно для всей семьи.</string>
     <string name="onboarding_p_diary_screentime_title">Дневник и экранное время</string>
-    <string name="onboarding_p_diary_screentime_desc">Учебные результаты — в дневник, а экранное время ребёнок зарабатывает монетами. Лимиты и бонусы под вашим контролем.</string>
+    <string name="onboarding_p_diary_screentime_desc">Дневник, экранное время и лимиты под вашим контролем.</string>
 
     <!-- Onboarding: child slides -->
     <string name="onboarding_c_missions_title">Миссии и фотоотчёт</string>
-    <string name="onboarding_c_missions_desc">Твоя база заданий и прокачки: бери миссии, присылай фотоотчёт и забирай награду, когда всё готово.</string>
+    <string name="onboarding_c_missions_desc">Бери миссии, присылай фотоотчёт и получай награду.</string>
     <string name="onboarding_c_coins_title">Монеты и цели</string>
-    <string name="onboarding_c_coins_desc">За каждую миссию монеты летят в кошелёк и приближают к мечте. Держи серию дней и собирай достижения.</string>
+    <string name="onboarding_c_coins_desc">Копи монеты на мечту и не теряй серию дней.</string>
     <string name="onboarding_c_diary_time_title">Дневник и экранное время</string>
-    <string name="onboarding_c_diary_time_desc">Отмечай успехи в школе: за пятёрки — бонусные монеты. А на квестах зарабатывай минуты для игр.</string>
+    <string name="onboarding_c_diary_time_desc">Пятёрки в дневнике — бонусные монеты и игровое время.</string>
     <string name="onboarding_c_rewards_title">Награды и призы</string>
-    <string name="onboarding_c_rewards_desc">Копи монеты и обменивай их на настоящие призы и подарки — проверку делает родитель.</string>
+    <string name="onboarding_c_rewards_desc">Обменивай монеты на призы и подарки для семьи.</string>
 
     <!-- Системный контент: встроенные квесты -->
     <string name="sys_quest_wardrobe_title">Фото шкафа</string>
@@ -934,4 +949,27 @@
     <string name="push_bonus_quest_body">Появилось задание «%1$s» на +%2$s %3$s.</string>
     <string name="push_balance_title">Обновление баланса: −%1$s %2$s</string>
     <string name="push_balance_body">Списан штраф: %1$s.</string>
+
+    <!-- Формы: подсказки, ошибки под полями и состояния кнопок -->
+    <string name="a11y_form_locked">Кнопка заблокирована: заполните обязательные поля</string>
+    <string name="auth_err_pin_required">Введите PIN-код</string>
+    <string name="auth_err_password_required">Введите пароль</string>
+    <string name="auth_err_password_confirm_required">Повторите пароль</string>
+    <string name="auth_err_name_required">Введите имя</string>
+    <string name="cashout_available_hint">Доступно к выводу: %1$d ₽</string>
+    <string name="cashout_err_amount_required">Введите сумму</string>
+    <string name="cashout_err_amount_positive">Сумма должна быть больше нуля</string>
+    <string name="cashout_err_exceeds_available">Недостаточно средств. Доступно: %1$d ₽</string>
+    <string name="cashout_err_pending_exists">Уже есть заявка на проверке. Дождитесь ответа родителя.</string>
+    <string name="cashout_btn_pending">Заявка на проверке</string>
+    <string name="cashout_approve_failed_title">Не удалось одобрить</string>
+    <string name="cashout_approve_failed_balance">Не удалось одобрить заявку: баланс изменился или заявка уже обработана.</string>
+    <string name="dream_err_title_required">Введите название цели</string>
+    <string name="dream_err_amount_positive">Сумма должна быть больше нуля</string>
+    <string name="honest_counter">%1$d / %2$d</string>
+    <string name="admin_err_reason_required">Укажите причину отклонения</string>
+    <string name="form_err_required">Заполните поле</string>
+    <string name="admin_err_reward_positive">Укажите награду больше нуля</string>
+    <string name="admin_err_target_positive">Укажите количество больше нуля</string>
+    <string name="admin_err_amount_positive">Введите сумму больше нуля</string>
 </resources>

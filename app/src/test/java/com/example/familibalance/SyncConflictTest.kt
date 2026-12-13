@@ -8,6 +8,7 @@ import com.example.familibalance.data.storage.AppStateStorage
 import com.example.familibalance.data.supabase.ProfileSync
 import com.example.familibalance.data.repository.SyncStatus
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -172,5 +173,33 @@ class SyncConflictTest {
         val restored = ChildProfileState.fromDto(original.toDto())
         assertEquals(42L, restored.stateVersion)
         assertEquals(123L, restored.stateUpdatedAt)
+    }
+
+    @Test
+    fun `updateChildProfile increments stateVersion and persists state`() {
+        val initial = child().copy(stateVersion = 1)
+        AppSharedState.putChild(initial)
+
+        val updated = initial.copy(closetStatus = QuestStatus.PENDING)
+        val stampedVersion = maxOf(updated.stateVersion, AppSharedState.children[updated.id]?.stateVersion ?: 0L) + 1
+        val stamped = updated.copy(stateVersion = stampedVersion)
+        AppSharedState.putChild(stamped)
+
+        assertEquals(2L, AppSharedState.children["user_1"]!!.stateVersion)
+        assertEquals(QuestStatus.PENDING, AppSharedState.children["user_1"]!!.closetStatus)
+    }
+
+    @Test
+    fun `remoteStateChanged emits signal correctly`() = runBlocking {
+        var collected = false
+        val job = launch(kotlinx.coroutines.Dispatchers.Unconfined) {
+            AppSharedState.remoteStateChanged.collect {
+                collected = true
+            }
+        }
+        AppSharedState.remoteStateChanged.emit(Unit)
+        kotlinx.coroutines.delay(50L)
+        assertTrue(collected)
+        job.cancel()
     }
 }

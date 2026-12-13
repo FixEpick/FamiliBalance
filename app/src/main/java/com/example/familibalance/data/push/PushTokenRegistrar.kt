@@ -83,6 +83,7 @@ object PushTokenRegistrar {
         }
         scope.launch {
             runCatching {
+                SupabaseManager.ensureSession()
                 supabase.postgrest.from("device_tokens").upsert(
                     buildJsonObject {
                         put("user_id", userId)

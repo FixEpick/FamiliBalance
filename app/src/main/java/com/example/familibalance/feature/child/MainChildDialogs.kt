@@ -82,7 +82,7 @@ fun MainChildBottomDialogs(
     child: ChildProfileState,
     showCashOutDialog: Boolean,
     isProcessingAction: Boolean,
-    onCashOutSubmit: (Int, String) -> Unit,
+    onCashOutSubmit: (Int, String) -> Boolean,
     onCashOutDismiss: () -> Unit,
     showGiftsSheet: Boolean,
     onGiftsDismiss: () -> Unit,

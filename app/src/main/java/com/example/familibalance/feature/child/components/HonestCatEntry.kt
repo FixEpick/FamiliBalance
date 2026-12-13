@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,7 +49,11 @@ fun HonestCatEntry(
         cooldownDaysLeft <= 0
     val subtitle = when {
         status == QuestStatus.AVAILABLE && cooldownDaysLeft > 0 ->
-            stringResource(R.string.home_honest_cooldown, cooldownDaysLeft)
+            pluralStringResource(
+                R.plurals.home_honest_cooldown,
+                cooldownDaysLeft,
+                cooldownDaysLeft
+            )
         status == QuestStatus.PENDING -> stringResource(R.string.child_honest_pending)
         status == QuestStatus.READY_TO_CLAIM -> stringResource(R.string.child_honest_ready)
         status == QuestStatus.CLAIMED -> stringResource(R.string.child_honest_claimed)

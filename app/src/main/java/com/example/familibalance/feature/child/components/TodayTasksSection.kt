@@ -20,6 +20,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.data.model.QuestStatus
+import com.example.familibalance.feature.child.countTodayTasksDone
+import com.example.familibalance.feature.child.selectTodayTasksPreview
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.AccentOnColor
 import com.example.familibalance.ui.theme.GlassBackground
@@ -69,14 +72,9 @@ fun TodayTasksSection(
     onAllTasksClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val ordered = tasks.sortedBy { statusPriority(it.status) }
-    val preview = ordered.take(3)
+    val preview = selectTodayTasksPreview(tasks)
     val total = tasks.size
-    val done = tasks.count {
-        it.status == QuestStatus.READY_TO_CLAIM ||
-            it.status == QuestStatus.CLAIMED ||
-            it.status == QuestStatus.APPROVED
-    }
+    val done = countTodayTasksDone(tasks)
     val progress = if (total > 0) done.toFloat() / total.toFloat() else 0f
 
     Column(
@@ -101,7 +99,7 @@ fun TodayTasksSection(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 64.dp)
+                        .heightIn(min = 72.dp)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -151,6 +149,27 @@ fun TodayTasksSection(
                     onClaim = { onClaim(task) }
                 )
             }
+
+            OutlinedButton(
+                onClick = onAllTasksClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, AccentColor.copy(alpha = 0.45f)),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = AccentColor.copy(alpha = 0.08f),
+                    contentColor = AccentColor
+                )
+            ) {
+                Text(
+                    text = stringResource(R.string.home_tasks_all),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(text = "→", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
@@ -172,25 +191,25 @@ private fun TodayTaskRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 68.dp)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .heightIn(min = 84.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(AccentColor.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(task.emoji, fontSize = 19.sp)
+                Text(task.emoji, fontSize = 23.sp)
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = task.title,
                     color = TextPrimary,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -200,7 +219,7 @@ private fun TodayTaskRow(
                     Text(
                         text = task.reward,
                         color = AccentColor,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
                     )
@@ -220,7 +239,7 @@ private fun TodayTaskRow(
             when (task.status) {
                 QuestStatus.READY_TO_CLAIM -> Button(
                     onClick = onClaim,
-                    modifier = Modifier.height(36.dp),
+                    modifier = Modifier.height(40.dp),
                     shape = RoundedCornerShape(12.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
                         horizontal = 12.dp,
@@ -275,12 +294,4 @@ private fun StatusChip(text: String, color: androidx.compose.ui.graphics.Color) 
             maxLines = 1
         )
     }
-}
-
-private fun statusPriority(status: QuestStatus): Int = when (status) {
-    QuestStatus.READY_TO_CLAIM -> 0
-    QuestStatus.AVAILABLE -> 1
-    QuestStatus.PENDING -> 2
-    QuestStatus.CLAIMED -> 3
-    QuestStatus.APPROVED -> 4
 }

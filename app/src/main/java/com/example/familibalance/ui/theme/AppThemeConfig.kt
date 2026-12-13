@@ -85,7 +85,7 @@ val AllAppThemes = listOf(
         primaryText = Color(0xFFFAF5FF),
         secondaryText = Color(0xFFD8B4FE),
         accent = Color(0xFFF43F5E),
-        onAccentText = Color(0xFFFFFFFF),
+        onAccentText = Color(0xFF1A0B2E),
         pattern = BackgroundPattern.PLANETS,
         unlockRule = ThemeUnlockRule.Paid(price = 250)
     ),
@@ -136,7 +136,7 @@ val AllAppThemes = listOf(
         primaryText = Color(0xFF064E3B),
         secondaryText = Color(0xFF047857),
         accent = Color(0xFF10B981),
-        onAccentText = Color(0xFFFFFFFF),
+        onAccentText = Color(0xFF052E22),
         pattern = BackgroundPattern.PIXELS,
         unlockRule = ThemeUnlockRule.Paid(price = 150)
     ),
@@ -152,7 +152,7 @@ val AllAppThemes = listOf(
         primaryText = Color(0xFF500724),
         secondaryText = Color(0xFF831843),
         accent = Color(0xFFEC4899),
-        onAccentText = Color(0xFFFFFFFF),
+        onAccentText = Color(0xFF2A0011),
         pattern = BackgroundPattern.CANDY,
         unlockRule = ThemeUnlockRule.Paid(price = 200)
     ),
@@ -168,7 +168,7 @@ val AllAppThemes = listOf(
         primaryText = Color(0xFF451A03),
         secondaryText = Color(0xFF78350F),
         accent = Color(0xFFEA580C),
-        onAccentText = Color(0xFFFFFFFF),
+        onAccentText = Color(0xFF2A0F02),
         pattern = BackgroundPattern.SUN_RAYS,
         unlockRule = ThemeUnlockRule.Achievement(
             achievementTitle = "Архитектор Уюта",

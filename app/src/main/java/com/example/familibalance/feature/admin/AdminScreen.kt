@@ -2,11 +2,7 @@ package com.example.familibalance.feature.admin
 
 import com.example.familibalance.feature.child.screens.*
 import com.example.familibalance.feature.admin.verification.VerificationAdminContent
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
@@ -27,12 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -40,7 +32,6 @@ import kotlinx.coroutines.launch
 
 import com.example.familibalance.R
 import com.example.familibalance.MainViewModel
-import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.theme.*
 import com.example.familibalance.*
 import com.example.familibalance.data.model.*
@@ -194,115 +185,17 @@ fun AdminScreen(
         }
     }
 
-    // Диалог выдачи наличных: сумма + «Макс», динамический текст и кнопка.
-    var cashoutAmountText by remember { mutableStateOf("") }
-    LaunchedEffect(showCashOutDialog, child.id) {
-        if (showCashOutDialog) cashoutAmountText = child.balance.toString()
-    }
+    // Диалог выдачи наличных: сумма + «Макс», валидация и замок вынесены
+    // в отдельный composable, чтобы экран оставался компактным.
     if (showCashOutDialog) {
-        val cashoutAmount = cashoutAmountText.toIntOrNull()
-        val cashoutValid = cashoutAmount != null && cashoutAmount > 0 && cashoutAmount <= child.balance
-        val cashoutRemaining = child.balance - (cashoutAmount ?: 0)
-        AppDialog(
-            onDismissRequest = { showCashOutDialog = false },
-            title = { AppLocaleContent { Text(stringResource(R.string.admin_cashout_title), color = AccentColor, fontWeight = FontWeight.Bold) } },
-            text = {
-                AppLocaleContent {
-                    Column(
-                        modifier = Modifier.imePadding(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            currencyString(
-                                R.string.admin_cashout_available,
-                                child.balance,
-                                cashoutRemaining
-                            ),
-                            color = TextPrimary,
-                            fontSize = 14.sp
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedTextField(
-                                value = cashoutAmountText,
-                                onValueChange = { cashoutAmountText = it.filter(Char::isDigit) },
-                                label = { Text(currencyString(R.string.admin_cashout_amount_label), color = TextPrimary) },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = SpaceBgStart,
-                                    unfocusedContainerColor = SpaceBgStart,
-                                    focusedBorderColor = AccentColor,
-                                    unfocusedBorderColor = GlassStroke,
-                                    focusedTextColor = Color.White,
-                                    unfocusedTextColor = Color.White
-                                )
-                            )
-                            Surface(
-                                onClick = { cashoutAmountText = child.balance.toString() },
-                                shape = RoundedCornerShape(10.dp),
-                                color = AccentColor.copy(alpha = 0.15f),
-                                border = BorderStroke(1.dp, AccentColor.copy(alpha = 0.6f))
-                            ) {
-                                Text(
-                                    stringResource(R.string.admin_cashout_max),
-                                    color = AccentColor,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-                                )
-                            }
-                        }
-                    }
-                }
+        AdminCashoutDialog(
+            balance = child.balance,
+            isProcessingAction = isProcessingAction,
+            onConfirm = { amount ->
+                viewModel.adminCashoutAmount(child.id, amount)
+                showCashOutDialog = false
             },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        cashoutAmount?.let { viewModel.adminCashoutAmount(child.id, it) }
-                        showCashOutDialog = false
-                    },
-                    enabled = cashoutValid && !isProcessingAction,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .accentButtonChrome()
-                        .bounceClick(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Transparent,
-                        contentColor = AccentOnColor,
-                        disabledContainerColor = Color.Transparent,
-                        disabledContentColor = TextSecondary
-                    ),
-                    shape = AccentButtonShape
-                ) {
-                    AppLocaleContent {
-                        Text(
-                            if (cashoutAmount == child.balance) {
-                                stringResource(R.string.admin_cashout_confirm)
-                            } else {
-                                currencyString(R.string.admin_cashout_submit_partial, cashoutAmount ?: 0)
-                            },
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            },
-            dismissButton = {
-                OutlinedButton(
-                    onClick = { showCashOutDialog = false },
-                    border = BorderStroke(1.dp, GlassStroke),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextSecondary),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    AppLocaleContent { Text(stringResource(R.string.action_cancel)) }
-                }
-            }
+            onDismiss = { showCashOutDialog = false }
         )
     }
 

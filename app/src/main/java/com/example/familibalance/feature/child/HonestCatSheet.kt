@@ -18,7 +18,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.AppLocaleContent
 import com.example.familibalance.R
+import com.example.familibalance.ui.components.FormSubmitButton
 import com.example.familibalance.ui.theme.*
+
+/** Максимальная длина честного признания. */
+private const val HONEST_MAX_LENGTH = 500
 
 /** Шторка «Честного признания»: кошечка, поле текста и кнопка отправки папе. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -29,8 +33,11 @@ fun HonestCatSheet(
     onSendClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = SpaceBgStart,
         scrimColor = Color.Black.copy(alpha = 0.6f),
         dragHandle = {
@@ -41,6 +48,7 @@ fun HonestCatSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 32.dp)
                     .verticalScroll(rememberScrollState())
@@ -121,7 +129,7 @@ fun HonestCatSheet(
                 // Поле ввода — в стиле диалогов «Вывести наличные» / «Цель-мечта»
                 OutlinedTextField(
                     value = admissionText,
-                    onValueChange = onTextChange,
+                    onValueChange = { onTextChange(it.take(HONEST_MAX_LENGTH)) },
                     label = { Text(stringResource(R.string.honest_input_label)) },
                     placeholder = { Text(stringResource(R.string.honest_placeholder), color = TextMuted) },
                     modifier = Modifier
@@ -139,26 +147,27 @@ fun HonestCatSheet(
                     )
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Нижняя бирюзовая кнопка
-                Button(
-                    onClick = onSendClick,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AccentColor,
-                        contentColor = AccentOnColor
+                Text(
+                    text = stringResource(
+                        R.string.honest_counter,
+                        admissionText.length,
+                        HONEST_MAX_LENGTH
                     ),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.honest_submit),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                    color = TextMuted,
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Кнопка отправки: пустое признание отправить нельзя.
+                FormSubmitButton(
+                    text = stringResource(R.string.honest_submit),
+                    enabled = admissionText.isNotBlank(),
+                    onClick = onSendClick,
+                    height = 54.dp
+                )
             }
         }
     }

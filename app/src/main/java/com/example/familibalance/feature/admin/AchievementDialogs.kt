@@ -30,6 +30,7 @@ import com.example.familibalance.data.model.AchievementBranch
 import com.example.familibalance.data.model.AchievementConfig
 import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.components.AppOutlinedField
+import com.example.familibalance.ui.components.FormSubmitButton
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.PenaltyRed
@@ -52,6 +53,15 @@ fun AchievementEditDialog(
     var editTarget by remember(achievement.id) { mutableStateOf(achievement.targetCount.toString()) }
     var editReward by remember(achievement.id) { mutableStateOf(achievement.reward.toString()) }
     var editBranch by remember(achievement.id) { mutableStateOf(achievement.branch) }
+    var titleTouched by remember(achievement.id) { mutableStateOf(false) }
+    var targetTouched by remember(achievement.id) { mutableStateOf(false) }
+    var rewardTouched by remember(achievement.id) { mutableStateOf(false) }
+
+    val targetValue = editTarget.toIntOrNull()
+    val rewardValue = editReward.toIntOrNull()
+    val formValid = editTitle.isNotBlank() &&
+        targetValue != null && targetValue > 0 &&
+        rewardValue != null && rewardValue > 0
 
     AppDialog(
         onDismissRequest = onDismiss,
@@ -66,9 +76,10 @@ fun AchievementEditDialog(
             Column(modifier = Modifier.imePadding()) {
                 AppOutlinedField(
                     value = systemTitle(editTitle),
-                    onValueChange = { editTitle = it },
+                    onValueChange = { editTitle = it; titleTouched = true },
                     label = { Text(stringResource(R.string.achadm_field_name), color = TextPrimary) },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    errorText = if (titleTouched && editTitle.isBlank()) stringResource(R.string.form_err_required) else null
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 AppOutlinedField(
@@ -80,18 +91,20 @@ fun AchievementEditDialog(
                 Spacer(modifier = Modifier.height(8.dp))
                 AppOutlinedField(
                     value = editTarget,
-                    onValueChange = { editTarget = it },
+                    onValueChange = { editTarget = it.filter(Char::isDigit).take(6); targetTouched = true },
                     label = { Text(stringResource(R.string.achadm_field_target), color = TextPrimary) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    errorText = if (targetTouched && (targetValue == null || targetValue <= 0)) stringResource(R.string.admin_err_target_positive) else null
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 AppOutlinedField(
                     value = editReward,
-                    onValueChange = { editReward = it },
+                    onValueChange = { editReward = it.filter(Char::isDigit).take(6); rewardTouched = true },
                     label = { Text(currencyString(R.string.achadm_field_reward), color = TextPrimary) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    errorText = if (rewardTouched && (rewardValue == null || rewardValue <= 0)) stringResource(R.string.admin_err_reward_positive) else null
                 )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
@@ -128,27 +141,24 @@ fun AchievementEditDialog(
                 }
         },
         confirmButton = {
-            Button(
+            FormSubmitButton(
+                text = stringResource(R.string.action_save),
+                enabled = formValid,
+                height = 50.dp,
                 onClick = {
-                    val title = editTitle.trim()
-                    if (title.isBlank()) return@Button
-                    onSave(
-                        title,
-                        editDescription.trim(),
-                        editTarget.toIntOrNull() ?: 0,
-                        editReward.toIntOrNull() ?: 0,
-                        editBranch
-                    )
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AccentColor,
-                    contentColor = SpaceBgStart
-                ),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth().height(50.dp)
-            ) {
-                Text(stringResource(R.string.action_save), fontWeight = FontWeight.Bold)
-            }
+                    val target = editTarget.toIntOrNull()
+                    val reward = editReward.toIntOrNull()
+                    if (formValid && target != null && reward != null) {
+                        onSave(
+                            editTitle.trim(),
+                            editDescription.trim(),
+                            target,
+                            reward,
+                            editBranch
+                        )
+                    }
+                }
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {

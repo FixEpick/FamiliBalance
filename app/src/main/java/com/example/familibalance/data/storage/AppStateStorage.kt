@@ -308,7 +308,11 @@ object AppStateStorage {
                 AppSharedState.mutateAll { child ->
                     val reset = child.copy(
                         boughtMinutesToday = 0,
-                        bonusQuests = child.bonusQuests.filter { it.status != QuestStatus.CLAIMED }
+                        bonusQuests = child.bonusQuests.filter { bq ->
+                            bq.status == QuestStatus.PENDING ||
+                            bq.status == QuestStatus.READY_TO_CLAIM ||
+                            bq.status != QuestStatus.CLAIMED
+                        }
                     )
                     if (reset != child) changedChildren += reset
                     reset

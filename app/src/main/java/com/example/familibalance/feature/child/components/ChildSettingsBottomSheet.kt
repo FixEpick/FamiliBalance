@@ -3,6 +3,8 @@ package com.example.familibalance.feature.child.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,18 +49,23 @@ fun ChildSettingsBottomSheet(
     val langRu = stringResource(R.string.language_ru)
     val langEn = stringResource(R.string.language_en)
 
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
         containerColor = theme.background,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
         AppLocaleContent {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp)
-        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp)
+            ) {
             // Заголовок
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CloudStyleIcon(type = CloudIconType.SETTINGS, size = 26.dp)

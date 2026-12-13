@@ -164,7 +164,6 @@
     <string name="info_sheet_tab_economy">Rates and rewards</string>
     <string name="child_cashout_dialog_title">Withdraw cash</string>
     <string name="child_cashout_amount_label">Amount (₽)</string>
-    <string name="child_cashout_insufficient">Insufficient funds</string>
     <string name="child_cashout_comment_label">Comment</string>
     <string name="child_cashout_submit">Submit request</string>
 
@@ -268,10 +267,19 @@
     <string name="home_no_tasks">No tasks for today</string>
     <string name="home_goals_title">Goals &amp; time</string>
     <string name="home_more_title">More</string>
+    <string name="home_achievements_title">Achievements</string>
+    <string name="home_achievements_all">All</string>
+    <string name="home_achievements_empty">Your first achievements are close</string>
+    <string name="home_style_title">Style &amp; themes</string>
+    <string name="home_style_themes">Themes</string>
+    <string name="home_style_avatars">Avatars</string>
     <string name="home_gifts_title">Gifts for parents</string>
     <string name="home_gifts_available">Available: %1$d of %2$d</string>
     <string name="home_honest_subtitle">Tell the truth and earn a token</string>
-    <string name="home_honest_cooldown">Available in %1$d days</string>
+    <plurals name="home_honest_cooldown">
+        <item quantity="one">Available in %1$d day</item>
+        <item quantity="other">Available in %1$d days</item>
+    </plurals>
     <string name="home_streak_days">Streak: %1$d/7</string>
     <string name="home_streak_checkin">Check in</string>
     <string name="home_streak_checked">Checked in</string>
@@ -334,6 +342,11 @@
     <string name="theme_buy_confirm">Buy</string>
     <string name="theme_buy_no_funds">Not enough coins</string>
     <string name="theme_preview_badge">👁 Preview</string>
+    <string name="theme_preview_live_title">Live preview</string>
+    <string name="theme_preview_live_subtitle">Background, cards and text contrast</string>
+    <string name="theme_demo_balance_sample">Sample</string>
+    <string name="theme_my_theme">My theme</string>
+    <string name="theme_default">Default</string>
     <string name="theme_preview_title">Preview: %1$s</string>
     <string name="theme_preview_title_timer">Preview: %1$s · %2$ds</string>
     <string name="theme_buy_for">Buy for %1$s</string>
@@ -813,23 +826,23 @@
 
     <!-- Onboarding: parent slides -->
     <string name="onboarding_p_welcome_title">Welcome to Family Balance!</string>
-    <string name="onboarding_p_welcome_desc">A tool for growing independence: clear tasks, motivation and progress tracking.</string>
+    <string name="onboarding_p_welcome_desc">Clear tasks, rewards and progress — all in one place.</string>
     <string name="onboarding_p_quests_achievements_title">Quests and achievements</string>
-    <string name="onboarding_p_quests_achievements_desc">Set tasks, review reports and grant rewards. Streaks of completed work are reinforced with achievements and progress.</string>
+    <string name="onboarding_p_quests_achievements_desc">Create quests and approve reports with a single tap.</string>
     <string name="onboarding_p_coins_rewards_title">Coins and rewards</string>
-    <string name="onboarding_p_coins_rewards_desc">Your child sees their balance, saves for goals and trades coins for agreed rewards — approval stays with you.</string>
+    <string name="onboarding_p_coins_rewards_desc">Coins, goals and rewards — transparent for the whole family.</string>
     <string name="onboarding_p_diary_screentime_title">Diary and screen time</string>
-    <string name="onboarding_p_diary_screentime_desc">School results go into the diary, and your child earns screen time with coins. Limits and bonuses stay under your control.</string>
+    <string name="onboarding_p_diary_screentime_desc">Diary, screen time and limits under your control.</string>
 
     <!-- Onboarding: child slides -->
     <string name="onboarding_c_missions_title">Missions and photo reports</string>
-    <string name="onboarding_c_missions_desc">Your quest and upgrade base: take missions, send a photo report and grab your reward when it\'s done.</string>
+    <string name="onboarding_c_missions_desc">Take missions, send a photo report and earn your reward.</string>
     <string name="onboarding_c_coins_title">Coins and goals</string>
-    <string name="onboarding_c_coins_desc">Every finished mission sends coins to your wallet and gets you closer to your dream. Keep streaks and earn achievements.</string>
+    <string name="onboarding_c_coins_desc">Save coins for your dream and keep your streak alive.</string>
     <string name="onboarding_c_diary_time_title">Diary and screen time</string>
-    <string name="onboarding_c_diary_time_desc">Mark your school wins: A grades give bonus coins. Earn extra game minutes on quests.</string>
+    <string name="onboarding_c_diary_time_desc">A grades bring bonus coins and extra game time.</string>
     <string name="onboarding_c_rewards_title">Rewards and prizes</string>
-    <string name="onboarding_c_rewards_desc">Save coins and trade them for real prizes and gifts — a parent approves.</string>
+    <string name="onboarding_c_rewards_desc">Trade coins for prizes and family gifts.</string>
 
     <!-- System content: built-in quests -->
     <string name="sys_quest_wardrobe_title">Wardrobe photo</string>
@@ -919,4 +932,27 @@
     <string name="push_bonus_quest_body">A task "%1$s" for +%2$s %3$s has appeared.</string>
     <string name="push_balance_title">Balance update: −%1$s %2$s</string>
     <string name="push_balance_body">Fine charged: %1$s.</string>
+
+    <!-- Forms: hints, field errors and button states -->
+    <string name="a11y_form_locked">Button locked: fill in the required fields</string>
+    <string name="auth_err_pin_required">Enter PIN code</string>
+    <string name="auth_err_password_required">Enter password</string>
+    <string name="auth_err_password_confirm_required">Repeat password</string>
+    <string name="auth_err_name_required">Enter name</string>
+    <string name="cashout_available_hint">Available to withdraw: %1$d ₽</string>
+    <string name="cashout_err_amount_required">Enter an amount</string>
+    <string name="cashout_err_amount_positive">Amount must be greater than zero</string>
+    <string name="cashout_err_exceeds_available">Insufficient funds. Available: %1$d ₽</string>
+    <string name="cashout_err_pending_exists">A request is already under review. Wait for your parent\'s response.</string>
+    <string name="cashout_btn_pending">Request under review</string>
+    <string name="cashout_approve_failed_title">Could not approve</string>
+    <string name="cashout_approve_failed_balance">Could not approve the request: the balance changed or the request was already processed.</string>
+    <string name="dream_err_title_required">Enter the goal name</string>
+    <string name="dream_err_amount_positive">Amount must be greater than zero</string>
+    <string name="honest_counter">%1$d / %2$d</string>
+    <string name="admin_err_reason_required">Enter a rejection reason</string>
+    <string name="form_err_required">Fill in this field</string>
+    <string name="admin_err_reward_positive">Enter a reward greater than zero</string>
+    <string name="admin_err_target_positive">Enter a quantity greater than zero</string>
+    <string name="admin_err_amount_positive">Enter an amount greater than zero</string>
 </resources>

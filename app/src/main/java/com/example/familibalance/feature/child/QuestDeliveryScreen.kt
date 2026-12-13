@@ -58,6 +58,7 @@ import com.example.familibalance.ui.theme.*
 import com.example.familibalance.ui.components.EmojiIcon
 import com.example.familibalance.ui.components.GameIcon
 import com.example.familibalance.ui.components.GameIconType
+import com.example.familibalance.ui.components.LockIconSlot
 import com.example.familibalance.feature.child.components.CameraCaptureScreen
 
 @Composable
@@ -379,6 +380,11 @@ private fun QuestDeliveryScreenContent(
                     strokeWidth = 2.dp
                 )
             } else {
+                // Пока не приложено обязательное фото, кнопка заблокирована.
+                LockIconSlot(
+                    visible = photoRequired && capturedImageUri == null,
+                    tint = TextSecondary
+                )
                 Text(
                     text = stringResource(R.string.delivery_submit),
                     fontSize = 15.sp,

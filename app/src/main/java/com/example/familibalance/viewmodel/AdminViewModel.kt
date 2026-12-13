@@ -73,6 +73,14 @@ class AdminViewModel(
 
     private var pollJob: Job? = null
 
+    init {
+        viewModelScope.launch {
+            AppSharedState.remoteStateChanged.collect {
+                loadPendingRequests()
+            }
+        }
+    }
+
     /** Запустить/возобновить polling (каждые 10с). Идемпотентно. */
     fun onResume() {
         if (pollJob?.isActive == true) return

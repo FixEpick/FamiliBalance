@@ -37,8 +37,11 @@ fun InfoBottomSheet(
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
+        sheetState = sheetState,
         containerColor = SpaceBgStart,
         scrimColor = Color.Black.copy(alpha = 0.6f),
         dragHandle = {
@@ -46,12 +49,14 @@ fun InfoBottomSheet(
         }
     ) {
         AppLocaleContent {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp)
-        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 32.dp)
+            ) {
             // Переключатель вкладок
             Row(
                 modifier = Modifier

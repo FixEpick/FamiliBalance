@@ -257,7 +257,8 @@ fun getAchievements(child: ChildProfileState): List<AchievementItemData> {
                     rewardInt = ach.reward,
                     isReadyToClaim = !ach.isClaimed && !isLocked && currentCount >= ach.targetCount,
                     conditionKind = conditionKind,
-                    conditionCount = ach.targetCount
+                    conditionCount = ach.targetCount,
+                    progressCurrent = currentCount.coerceAtMost(ach.targetCount)
                 )
             )
             prevClaimed = ach.isClaimed
@@ -292,7 +293,8 @@ fun getAchievements(child: ChildProfileState): List<AchievementItemData> {
                     rewardInt = ach.reward,
                     isReadyToClaim = !ach.isClaimed && !isLocked && currentCount >= ach.targetCount,
                     conditionKind = null,
-                    conditionCount = ach.targetCount
+                    conditionCount = ach.targetCount,
+                    progressCurrent = currentCount.coerceAtMost(ach.targetCount)
                 )
             )
             prevClaimed = ach.isClaimed

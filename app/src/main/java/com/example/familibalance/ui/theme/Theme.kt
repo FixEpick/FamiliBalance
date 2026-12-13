@@ -1,6 +1,8 @@
 package com.example.familibalance.ui.theme
 
 import android.app.Activity
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -8,6 +10,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
@@ -39,9 +42,44 @@ fun FamiliBalanceTheme(
     dynamicColor: Boolean = false, // Отключаем динамические цвета, чтобы не ломать нашу тему
     content: @Composable () -> Unit
 ) {
-    val config = getThemeById(themeId)
+    val baseConfig = getThemeById(themeId)
     // Фактическая тёмность определяется темой, а не системной настройкой.
-    val useDark = config.isDark
+    val useDark = baseConfig.isDark
+
+    // Плавно перекрашиваем поверхности и акцент. Текст оставляем целевым
+    // сразу: промежуточный серый текст на сером фоне был бы нечитаемым.
+    val animatedBackground by animateColorAsState(
+        targetValue = baseConfig.background,
+        animationSpec = tween(320),
+        label = "themeBackground"
+    )
+    val animatedBackgroundEnd by animateColorAsState(
+        targetValue = baseConfig.backgroundGradientEnd,
+        animationSpec = tween(320),
+        label = "themeBackgroundEnd"
+    )
+    val animatedCardBackground by animateColorAsState(
+        targetValue = baseConfig.cardBackground,
+        animationSpec = tween(320),
+        label = "themeCardBackground"
+    )
+    val animatedCardBorder by animateColorAsState(
+        targetValue = baseConfig.cardBorder,
+        animationSpec = tween(320),
+        label = "themeCardBorder"
+    )
+    val animatedAccent by animateColorAsState(
+        targetValue = baseConfig.accent,
+        animationSpec = tween(320),
+        label = "themeAccent"
+    )
+    val config = baseConfig.copy(
+        background = animatedBackground,
+        backgroundGradientEnd = animatedBackgroundEnd,
+        cardBackground = animatedCardBackground,
+        cardBorder = animatedCardBorder,
+        accent = animatedAccent
+    )
 
     val colorScheme = if (useDark) {
         darkColorScheme(

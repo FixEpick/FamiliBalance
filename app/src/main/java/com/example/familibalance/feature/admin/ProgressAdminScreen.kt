@@ -51,7 +51,9 @@ fun ProgressAdminContent(viewModel: MainViewModel) {
     var showAchievementsDialog by remember { mutableStateOf(false) }
     var showDreamGoalDialog by remember { mutableStateOf(false) }
     var dreamTitle by remember { mutableStateOf(child.dreamTitle) }
-    var dreamTargetVal by remember { mutableIntStateOf(child.dreamTarget) }
+    var dreamTargetText by remember { mutableStateOf(if (child.dreamTarget > 0) child.dreamTarget.toString() else "") }
+    var dreamTitleTouched by remember { mutableStateOf(false) }
+    var dreamTargetTouched by remember { mutableStateOf(false) }
 
     // Тяжёлые вычисления — только при смене child, не на каждую рекомпозицию.
     val validHistory = remember(child) {
@@ -74,7 +76,9 @@ fun ProgressAdminContent(viewModel: MainViewModel) {
             OutlinedButton(
                 onClick = {
                     dreamTitle = child.dreamTitle
-                    dreamTargetVal = child.dreamTarget
+                    dreamTargetText = if (child.dreamTarget > 0) child.dreamTarget.toString() else ""
+                    dreamTitleTouched = false
+                    dreamTargetTouched = false
                     showDreamGoalDialog = true
                 },
                 modifier = Modifier.fillMaxWidth().height(48.dp).bounceClick(),
@@ -159,6 +163,8 @@ fun ProgressAdminContent(viewModel: MainViewModel) {
         }
     }
     if (showDreamGoalDialog) {
+        val dreamTargetValue = dreamTargetText.toIntOrNull()
+        val dreamFormValid = dreamTitle.isNotBlank() && dreamTargetValue != null && dreamTargetValue > 0
         AppDialog(
             onDismissRequest = { showDreamGoalDialog = false },
             title = { Text(if (child.dreamTarget > 0) stringResource(R.string.admin_dream_edit) else stringResource(R.string.admin_dream_set), color = AccentColor, fontWeight = FontWeight.Bold) },
@@ -169,27 +175,37 @@ fun ProgressAdminContent(viewModel: MainViewModel) {
                         .imePadding(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    AppOutlinedField(value = dreamTitle, onValueChange = { dreamTitle = it }, label = { Text(stringResource(R.string.admin_goal_name_label), color = TextPrimary) }, singleLine = true, colors = editorFieldColors())
-                    AppOutlinedField(value = if (dreamTargetVal > 0) dreamTargetVal.toString() else "", onValueChange = { dreamTargetVal = it.toIntOrNull() ?: 0 }, label = { Text(currencyString(R.string.child_cashout_amount_label), color = TextPrimary) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, colors = editorFieldColors())
+                    AppOutlinedField(
+                        value = dreamTitle,
+                        onValueChange = { dreamTitle = it; dreamTitleTouched = true },
+                        label = { Text(stringResource(R.string.admin_goal_name_label), color = TextPrimary) },
+                        singleLine = true,
+                        colors = editorFieldColors(),
+                        errorText = if (dreamTitleTouched && dreamTitle.isBlank()) stringResource(R.string.form_err_required) else null
+                    )
+                    AppOutlinedField(
+                        value = dreamTargetText,
+                        onValueChange = { dreamTargetText = it.filter(Char::isDigit).take(7); dreamTargetTouched = true },
+                        label = { Text(currencyString(R.string.child_cashout_amount_label), color = TextPrimary) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        colors = editorFieldColors(),
+                        errorText = if (dreamTargetTouched && (dreamTargetValue == null || dreamTargetValue <= 0)) stringResource(R.string.dream_err_amount_positive) else null
+                    )
                 }
             },
             confirmButton = {
-                Button(
-                    enabled = dreamTitle.isNotBlank() && dreamTargetVal > 0,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .accentButtonChrome()
-                        .bounceClick(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Transparent,
-                        contentColor = AccentOnColor,
-                        disabledContainerColor = Color.Transparent,
-                        disabledContentColor = TextSecondary
-                    ),
-                    shape = AccentButtonShape,
-                    onClick = { viewModel.setDreamGoal(child.id, dreamTitle.trim(), dreamTargetVal); showDreamGoalDialog = false }
-                ) { Text(stringResource(R.string.action_save), fontWeight = FontWeight.Bold) }
+                FormSubmitButton(
+                    text = stringResource(R.string.action_save),
+                    enabled = dreamFormValid,
+                    onClick = {
+                        val target = dreamTargetText.toIntOrNull()
+                        if (dreamFormValid && target != null) {
+                            viewModel.setDreamGoal(child.id, dreamTitle.trim(), target)
+                            showDreamGoalDialog = false
+                        }
+                    }
+                )
             },
             dismissButton = { TextButton(onClick = { showDreamGoalDialog = false }) { Text(stringResource(R.string.action_cancel), color = TextSecondary) } }
         )

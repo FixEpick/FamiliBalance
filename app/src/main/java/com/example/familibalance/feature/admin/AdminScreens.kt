@@ -7,7 +7,6 @@ import com.example.familibalance.data.model.*
 import com.example.familibalance.util.*
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.components.AppOutlinedField
+import com.example.familibalance.ui.components.FormSubmitButton
 import com.example.familibalance.ui.theme.*
 import com.example.familibalance.viewmodel.actions.*
 
@@ -106,11 +106,15 @@ fun QuestsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     var newReward by rememberSaveable { mutableStateOf("50") }
     var newFreq by rememberSaveable { mutableStateOf(QuestFrequency.DAILY) }
     var newRequiresPhoto by rememberSaveable { mutableStateOf(true) }
+    var newTitleTouched by rememberSaveable { mutableStateOf(false) }
+    var newRewardTouched by rememberSaveable { mutableStateOf(false) }
     var editKind by rememberSaveable { mutableStateOf<String?>(null) }
     var editQuestId by rememberSaveable { mutableStateOf("") }
     var editTitle by rememberSaveable { mutableStateOf("") }
     var editDesc by rememberSaveable { mutableStateOf("") }
     var editReward by rememberSaveable { mutableStateOf("") }
+    var editTitleTouched by rememberSaveable { mutableStateOf(false) }
+    var editRewardTouched by rememberSaveable { mutableStateOf(false) }
     var editFreq by rememberSaveable { mutableStateOf(QuestFrequency.DAILY) }
     var editRequiresPhoto by rememberSaveable { mutableStateOf(true) }
     var deleteConfirmAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -193,6 +197,7 @@ fun QuestsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         }
     }
     if (showCreateDialog) {
+        val newRewardValue = newReward.toIntOrNull()
         AppDialog(
             onDismissRequest = { showCreateDialog = false },
             title = { Text(stringResource(R.string.quested_new_title), color = AccentColor, fontWeight = FontWeight.Bold) },
@@ -201,9 +206,24 @@ fun QuestsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     modifier = Modifier.imePadding(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    AppOutlinedField(value = newTitle, onValueChange = { newTitle = it }, label = { Text(stringResource(R.string.achadm_field_name), color = TextPrimary) }, singleLine = true, colors = editorFieldColors())
+                    AppOutlinedField(
+                        value = newTitle,
+                        onValueChange = { newTitle = it; newTitleTouched = true },
+                        label = { Text(stringResource(R.string.achadm_field_name), color = TextPrimary) },
+                        singleLine = true,
+                        colors = editorFieldColors(),
+                        errorText = if (newTitleTouched && newTitle.isBlank()) stringResource(R.string.form_err_required) else null
+                    )
                     AppOutlinedField(value = newDesc, onValueChange = { newDesc = it }, label = { Text(stringResource(R.string.achadm_field_desc), color = TextPrimary) }, colors = editorFieldColors())
-                    AppOutlinedField(value = newReward, onValueChange = { newReward = it }, label = { Text(currencyString(R.string.achadm_field_reward), color = TextPrimary) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), colors = editorFieldColors())
+                    AppOutlinedField(
+                        value = newReward,
+                        onValueChange = { newReward = it.filter(Char::isDigit).take(6); newRewardTouched = true },
+                        label = { Text(currencyString(R.string.achadm_field_reward), color = TextPrimary) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = editorFieldColors(),
+                        errorText = if (newRewardTouched && (newRewardValue == null || newRewardValue <= 0)) stringResource(R.string.admin_err_reward_positive) else null
+                    )
                     Text(stringResource(R.string.quested_frequency), color = TextPrimary, fontSize = 13.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { newFreq = QuestFrequency.ONCE }, border = BorderStroke(1.dp, if (newFreq == QuestFrequency.ONCE) AccentColor else GlassStroke), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
@@ -234,21 +254,25 @@ fun QuestsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                Button(
-                    enabled = newTitle.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentColor, contentColor = SpaceBgStart, disabledContainerColor = AccentColor.copy(alpha = 0.25f), disabledContentColor = Color.White.copy(alpha = 0.5f)),
-                    shape = AccentButtonShape,
-                    modifier = Modifier.bounceClick(),
+                FormSubmitButton(
+                    text = stringResource(R.string.admin_set_create),
+                    enabled = newTitle.isNotBlank() && newRewardValue != null && newRewardValue > 0,
                     onClick = {
-                        viewModel.addCustomQuest(child.id, newTitle.trim(), newReward.trim().toIntOrNull() ?: 50, newFreq, newDesc.trim(), newRequiresPhoto)
-                        newTitle = ""; newDesc = ""; newReward = "50"; newRequiresPhoto = true; showCreateDialog = false
+                        val reward = newReward.toIntOrNull()
+                        if (reward != null && newTitle.isNotBlank()) {
+                            viewModel.addCustomQuest(child.id, newTitle.trim(), reward, newFreq, newDesc.trim(), newRequiresPhoto)
+                            newTitle = ""; newDesc = ""; newReward = "50"; newRequiresPhoto = true; showCreateDialog = false
+                        }
                     }
-                ) { Text(stringResource(R.string.admin_set_create), fontWeight = FontWeight.Bold) }
+                )
             },
             dismissButton = { TextButton(onClick = { showCreateDialog = false }) { Text(stringResource(R.string.action_cancel), color = TextSecondary) } }
         )
     }
     if (editKind != null) {
+        val editRewardValue = editReward.toIntOrNull()
+        val rewardRequired = editKind != "diary"
+        val editFormValid = editTitle.isNotBlank() && (!rewardRequired || (editRewardValue != null && editRewardValue > 0))
         AppDialog(
             onDismissRequest = { editKind = null },
             title = { Text(stringResource(R.string.quested_edit_title), color = AccentColor, fontWeight = FontWeight.Bold) },
@@ -260,10 +284,25 @@ fun QuestsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     // Для системных (не изменённых родителем) названий/описаний
                     // показываем перевод; state хранит исходный русский текст,
                     // поэтому сохранение без правок не ломает data-контракт.
-                    AppOutlinedField(value = systemTitle(editTitle), onValueChange = { editTitle = it }, label = { Text(stringResource(R.string.achadm_field_name), color = TextPrimary) }, singleLine = true, colors = editorFieldColors())
+                    AppOutlinedField(
+                        value = systemTitle(editTitle),
+                        onValueChange = { editTitle = it; editTitleTouched = true },
+                        label = { Text(stringResource(R.string.achadm_field_name), color = TextPrimary) },
+                        singleLine = true,
+                        colors = editorFieldColors(),
+                        errorText = if (editTitleTouched && editTitle.isBlank()) stringResource(R.string.form_err_required) else null
+                    )
                     AppOutlinedField(value = systemDesc(editDesc), onValueChange = { editDesc = it }, label = { Text(stringResource(R.string.achadm_field_desc), color = TextPrimary) }, colors = editorFieldColors())
-                    if (editKind != "diary") {
-                        AppOutlinedField(value = editReward, onValueChange = { editReward = it }, label = { Text(currencyString(R.string.achadm_field_reward), color = TextPrimary) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), colors = editorFieldColors())
+                    if (rewardRequired) {
+                        AppOutlinedField(
+                            value = editReward,
+                            onValueChange = { editReward = it.filter(Char::isDigit).take(6); editRewardTouched = true },
+                            label = { Text(currencyString(R.string.achadm_field_reward), color = TextPrimary) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            colors = editorFieldColors(),
+                            errorText = if (editRewardTouched && (editRewardValue == null || editRewardValue <= 0)) stringResource(R.string.admin_err_reward_positive) else null
+                        )
                     }
                     Text(stringResource(R.string.quested_frequency), color = TextPrimary, fontSize = 13.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -307,13 +346,12 @@ fun QuestsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                Button(
-                    enabled = editTitle.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentColor, contentColor = SpaceBgStart, disabledContainerColor = AccentColor.copy(alpha = 0.25f), disabledContentColor = Color.White.copy(alpha = 0.5f)),
-                    shape = AccentButtonShape,
-                    modifier = Modifier.bounceClick(),
+                FormSubmitButton(
+                    text = stringResource(R.string.action_save),
+                    enabled = editFormValid,
                     onClick = {
-                        val r = editReward.trim().toIntOrNull() ?: 50
+                        // Для дневника поле награды скрыто — сохраняем прежний дефолт.
+                        val r = editReward.toIntOrNull() ?: 50
                         when (editKind) {
                             "wardrobe" -> {
                                 viewModel.updateBuiltInQuest(child.id, "wardrobe", editTitle.trim(), editDesc.trim(), r)
@@ -334,7 +372,7 @@ fun QuestsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                         }
                         editKind = null
                     }
-                ) { Text(stringResource(R.string.action_save), fontWeight = FontWeight.Bold) }
+                )
             },
             dismissButton = { TextButton(onClick = { editKind = null }) { Text(stringResource(R.string.action_cancel), color = TextSecondary) } }
         )

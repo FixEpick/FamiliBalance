@@ -11,6 +11,9 @@ import androidx.core.content.ContextCompat
 import com.example.familibalance.R
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * Приём FCM-пушей. Data-payload от Edge Function send-push:
@@ -80,6 +83,12 @@ class FamiliBalanceMessagingService : FirebaseMessagingService() {
                     (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
                     notification
                 )
+            }
+        }
+        val appContext = applicationContext
+        CoroutineScope(Dispatchers.IO).launch {
+            runCatching {
+                com.example.familibalance.data.supabase.SupabaseManager.pullFromCloud(appContext)
             }
         }
     }

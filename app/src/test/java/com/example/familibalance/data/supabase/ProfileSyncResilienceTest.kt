@@ -165,8 +165,8 @@ class ProfileSyncResilienceTest {
         assertEquals(30, merged.boughtMinutesToday)
         // Pending-квесты объединены.
         assertEquals(2, merged.pendingQuests.size)
-        // Bonus: локальный PENDING отличается от серверного APPROVED → берём локальный.
-        assertEquals(QuestStatus.PENDING, merged.bonusQuests.first { it.id == "bq1" }.status)
+        // Bonus: серверный APPROVED побеждает локальный PENDING (родитель подтвердил в облаке).
+        assertEquals(QuestStatus.APPROVED, merged.bonusQuests.first { it.id == "bq1" }.status)
         // Custom: серверный READY_TO_CLAIM побеждает (статусы равны? нет — локальный cq1 отсутствует,
         // cq2 только локальный → добавляется).
         assertTrue(merged.customQuests.any { it.id == "cq1" && it.status == QuestStatus.READY_TO_CLAIM })

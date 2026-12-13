@@ -540,32 +540,13 @@ internal object ProfileSync {
     }
 
     /**
-     * Слияние при конфликте версий save_profile_state: серверная версия
-     * побеждает по статусам квестов, но локальные изменения, которых нет
-     * на сервере, сохраняются (pendingQuests/customQuests/bonusQuests —
-     * объединение, balance/boughtMinutes — max). Версия = max+1, чтобы
-     * следующий push гарантированно прошёл оптимистичную блокировку.
+     * Слияние при конфликте версий save_profile_state: делегируется в [ProfileMerge].
      */
     internal fun mergeConflictState(
         serverChild: ChildProfileState,
         freshLocal: ChildProfileState,
         serverVersion: Long
-    ): ChildProfileState = serverChild.copy(
-        balance = maxOf(serverChild.balance, freshLocal.balance),
-        boughtMinutesToday = maxOf(serverChild.boughtMinutesToday, freshLocal.boughtMinutesToday),
-        pendingQuests = (serverChild.pendingQuests + freshLocal.pendingQuests).distinctBy { it.title to it.description },
-        bonusQuests = serverChild.bonusQuests.map { serverBq ->
-            val localBq = freshLocal.bonusQuests.firstOrNull { it.id == serverBq.id }
-            if (localBq != null && localBq.status != serverBq.status) localBq else serverBq
-        } + freshLocal.bonusQuests.filter { serverChild.bonusQuests.none { b -> b.id == it.id } },
-        customQuests = serverChild.customQuests.map { serverCq ->
-            val localCq = freshLocal.customQuests.firstOrNull { it.id == serverCq.id }
-            if (localCq != null && localCq.status != serverCq.status) localCq else serverCq
-        } + freshLocal.customQuests.filter { serverChild.customQuests.none { c -> c.id == it.id } },
-        historyItems = (serverChild.historyItems + freshLocal.historyItems).distinctBy { it.date to it.time },
-        stateVersion = maxOf(serverVersion, freshLocal.stateVersion) + 1,
-        stateUpdatedAt = System.currentTimeMillis()
-    )
+    ): ChildProfileState = ProfileMerge.mergeConflictState(serverChild, freshLocal, serverVersion)
 
     fun isRlsOrAuthError(e: Exception): Boolean {
         val msg = e.message.orEmpty()
