@@ -69,7 +69,6 @@ internal fun FrameShopContent(
     onCelebrate: () -> Unit,
     onDone: () -> Unit
 ) {
-    val doneLabel = stringResource(R.string.theme_done)
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var previewFrameId by rememberSaveable { mutableStateOf(selectedFrameId) }
@@ -190,20 +189,7 @@ internal fun FrameShopContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
-        Button(
-            onClick = onDone,
-            modifier = Modifier
-                .fillMaxWidth()
-                .bounceClick(),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = AccentColor,
-                contentColor = AccentOnColor
-            ),
-            shape = AccentButtonShape
-        ) {
-            Text(doneLabel, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        }
+        // «Готово» рисует сама шторка внизу (закреплённая кнопка).
     }
 }
 

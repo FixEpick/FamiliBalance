@@ -13,6 +13,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -46,7 +51,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
+import com.example.familibalance.ui.theme.AccentButtonShape
 import com.example.familibalance.ui.theme.AccentColor
+import com.example.familibalance.ui.theme.AccentOnColor
+import com.example.familibalance.ui.theme.bounceClick
 import com.example.familibalance.ui.theme.AvatarFrameType
 import com.example.familibalance.ui.theme.CloudAvatarType
 import com.example.familibalance.ui.theme.CloudStyleIcon
@@ -126,16 +134,18 @@ fun ThemeSelectionBottomSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    // Занимаем всё доступное место: контент вкладок скроллится
+                    // внутри, а «Готово» закреплена внизу шторки.
+                    .weight(1f)
                     .windowInsetsPadding(WindowInsets.navigationBars)
             ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     // Высота вкладок разная (темы/аватары/рамки) — без этой
                     // анимации шторка «прыгала» при переключении.
                     .animateContentSize()
                     .padding(horizontal = 16.dp)
-                    .padding(bottom = 20.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ThemedIconBadge(icon = Icons.Rounded.Palette, size = 38.dp, iconSize = 22.dp)
@@ -183,6 +193,11 @@ fun ThemeSelectionBottomSheet(
                 // подменялся мгновенно и вёрстка дёргалась.
                 AnimatedContent(
                     targetState = tab,
+                    // Контент вкладки скроллится сам: кнопка «Готово» ниже
+                    // больше не перекрывается сеткой карточек.
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
                     transitionSpec = {
                         fadeIn(tween(180, easing = FastOutSlowInEasing)) togetherWith
                             fadeOut(tween(140, easing = FastOutSlowInEasing))
@@ -280,6 +295,28 @@ fun ThemeSelectionBottomSheet(
                     onDismiss = { framePurchaseTarget = null }
                 )
             }
+        }
+
+        // «Готово» закреплена внизу шторки (как bottomBar): раньше кнопка
+        // уезжала за край или перекрывалась рядом карточек.
+        Button(
+            onClick = onDismissRequest,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .height(48.dp)
+                .bounceClick(),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = AccentColor,
+                contentColor = AccentOnColor
+            ),
+            shape = AccentButtonShape
+        ) {
+            Text(
+                text = stringResource(R.string.theme_done),
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp
+            )
         }
     }
 }

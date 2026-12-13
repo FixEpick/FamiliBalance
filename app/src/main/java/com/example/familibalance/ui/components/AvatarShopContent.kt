@@ -64,29 +64,12 @@ internal fun AvatarShopContent(
     onCelebrate: () -> Unit,
     onDone: () -> Unit
 ) {
-    val doneLabel = stringResource(R.string.theme_done)
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val lockedHint = stringResource(R.string.avatar_locked_hint)
 
-    // Кнопка «Готово» сверху — как во вкладках «Темы» и «Рамки».
-    // Внизу она уезжала за край экрана при длинной сетке аватаров.
-    Button(
-        onClick = onDone,
-        modifier = Modifier
-            .fillMaxWidth()
-            .bounceClick(),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = AccentColor,
-            contentColor = AccentOnColor
-        ),
-        shape = AccentButtonShape
-    ) {
-        Text(doneLabel, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-    }
-
-    Spacer(modifier = Modifier.height(10.dp))
-
+    // «Готово» рисует сама шторка внизу (закреплённая кнопка),
+    // поэтому здесь её больше нет.
     LazyVerticalGrid(
         columns = GridCells.Fixed(4),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

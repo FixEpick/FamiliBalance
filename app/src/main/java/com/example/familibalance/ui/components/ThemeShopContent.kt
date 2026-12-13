@@ -201,25 +201,8 @@ internal fun ThemeShopContent(
                     onReturnToMine = { onPreviewTheme(null) },
                     onInspect = onDone
                 )
-            } else {
-                Button(
-                    onClick = onDone,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AccentColor,
-                        contentColor = AccentOnColor
-                    ),
-                    shape = AccentButtonShape
-                ) {
-                    Text(
-                        text = stringResource(R.string.theme_done),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    )
-                }
             }
+            // «Готово» рисует сама шторка внизу (закреплённая кнопка).
         }
     }
 }

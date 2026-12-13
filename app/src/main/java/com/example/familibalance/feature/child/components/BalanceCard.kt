@@ -231,19 +231,14 @@ fun BalanceCard(
                             Text(
                                 text = stringResource(R.string.child_xp_progress, xpIntoLevel, xpForNext),
                                 color = contentColor.copy(alpha = 0.8f),
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Medium,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false
                             )
-                            if (onLevelClick != null) {
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "›",
-                                    color = contentColor.copy(alpha = 0.75f),
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                            // Стрелка убрана: в половине ширины карточки
+                            // она «съедала» место у счётчика XP. Клик по всему
+                            // блоку по-прежнему открывает историю уровня.
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         val xpFraction = if (xpForNext > 0) {
@@ -300,6 +295,9 @@ fun BalanceCard(
                             visible = !cashoutEnabled,
                             tint = cashoutContentColor.copy(alpha = 0.6f)
                         )
+                        // Подпись в одну строку и мельче: в половине ширины
+                        // карточки «Забрать наличными» переносилось и
+                        // обрезалось по нижнему краю кнопки.
                         Text(
                             text = if (cashoutPending) {
                                 stringResource(R.string.cashout_btn_pending)
@@ -307,7 +305,10 @@ fun BalanceCard(
                                 stringResource(R.string.child_cashout_btn)
                             },
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                     }
                 }
