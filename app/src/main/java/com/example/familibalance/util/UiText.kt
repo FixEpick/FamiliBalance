@@ -6,6 +6,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 
 /**
+ * Убирает ведущие эмодзи/значки и пробелы из названия задания:
+ * иконка рисуется отдельной плашкой, а в самом тексте («📚 Дневник»)
+ * она была бы дублем.
+ */
+fun String.stripLeadingEmoji(): String = trimStart { !it.isLetterOrDigit() }
+
+/**
  * Локализуемый текст для ViewModel → UI.
  * ViewModel не имеет доступа к ресурсам, поэтому вместо String
  * эмитит [Res] (resId + аргументы) или [RawString] (динамический текст).

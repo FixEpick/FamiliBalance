@@ -285,7 +285,7 @@
     <string name="home_style_title">Style &amp; themes</string>
     <string name="home_style_themes">Themes</string>
     <string name="home_style_avatars">Avatars</string>
-    <string name="home_gifts_title">Gifts for parents</string>
+    <string name="home_gifts_title">Coupons</string>
     <string name="home_gifts_available">Available: %1$d of %2$d</string>
     <string name="home_honest_subtitle">Tell the truth and earn a token</string>
     <plurals name="home_honest_cooldown">

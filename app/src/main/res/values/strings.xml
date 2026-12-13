@@ -288,7 +288,7 @@
     <string name="home_style_title">Стиль и темы</string>
     <string name="home_style_themes">Темы</string>
     <string name="home_style_avatars">Аватары</string>
-    <string name="home_gifts_title">Подарки родителям</string>
+    <string name="home_gifts_title">Купоны</string>
     <string name="home_gifts_available">Доступно: %1$d из %2$d</string>
     <string name="home_honest_subtitle">Расскажи правду и получи жетон</string>
     <plurals name="home_honest_cooldown">

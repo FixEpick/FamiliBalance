@@ -89,6 +89,7 @@ internal fun TasksList(
                 val key = "bonus:${quest.id}"
                 TaskCard(
                     title = quest.title,
+                    emoji = "🎁",
                     description = quest.description.ifBlank {
                         stringResource(R.string.tasks_bonus_default_desc)
                     },
@@ -107,6 +108,7 @@ internal fun TasksList(
             item {
                 TaskCard(
                     title = systemTitle(child.wardrobeTitle),
+                    emoji = "👕",
                     description = systemDesc(child.wardrobeDesc),
                     reward = "+${child.wardrobeReward} ${rewardCurrencySymbol()}",
                     frequencyBadge = builtInFreqBadge(child.wardrobeFrequency),
@@ -123,6 +125,7 @@ internal fun TasksList(
             item {
                 TaskCard(
                     title = systemTitle(child.roomTitle),
+                    emoji = "🧹",
                     description = systemDesc(child.roomDesc),
                     reward = "+${child.roomReward} ${rewardCurrencySymbol()}",
                     frequencyBadge = builtInFreqBadge(child.roomFrequency),
@@ -170,6 +173,7 @@ internal fun TasksList(
                 val key = "custom:${quest.id}"
                 TaskCard(
                     title = quest.title,
+                    emoji = "📋",
                     description = quest.description.ifBlank {
                         stringResource(R.string.tasks_custom_default_desc)
                     },

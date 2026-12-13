@@ -41,6 +41,7 @@ import com.example.familibalance.data.model.QuestStatus
 import com.example.familibalance.feature.child.countTodayTasksDone
 import com.example.familibalance.feature.child.selectTodayTasksPreview
 import com.example.familibalance.ui.components.AppDialog
+import com.example.familibalance.util.stripLeadingEmoji
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.AccentOnColor
 import com.example.familibalance.ui.theme.GlassBackground
@@ -260,7 +261,8 @@ private fun TodayTaskRow(
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = task.title,
+                    // Эмодзи уже показан отдельной плашкой слева — из названия убираем.
+                    text = task.title.stripLeadingEmoji(),
                     color = TextPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,

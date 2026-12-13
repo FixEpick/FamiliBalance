@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.familibalance.AppLocaleState
 import com.example.familibalance.LocalizedAppContent
 import com.example.familibalance.R
+import com.example.familibalance.util.stripLeadingEmoji
 import com.example.familibalance.data.model.ChildProfileState
 import org.junit.Before
 import org.junit.Rule
@@ -60,9 +61,11 @@ class TasksListTest {
         composeRule.onNodeWithText(string(R.string.sys_quest_wardrobe_title)).assertExists()
         composeRule.onNodeWithText(string(R.string.sys_quest_room_title)).assertExists()
 
+        // Эмодзи из названия убирается: иконка рисуется отдельной плашкой.
+        val diaryTitle = string(R.string.sys_quest_diary_title).stripLeadingEmoji()
         composeRule.onNode(hasScrollAction())
-            .performScrollToNode(hasText(string(R.string.sys_quest_diary_title)))
-        composeRule.onNodeWithText(string(R.string.sys_quest_diary_title)).assertExists()
+            .performScrollToNode(hasText(diaryTitle))
+        composeRule.onNodeWithText(diaryTitle).assertExists()
     }
 
     @Test
