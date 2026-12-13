@@ -58,10 +58,15 @@
 ### Шаг 3: Сборка и хэширование
 1. Выполни `./gradlew clean assembleRelease` (обязательно `clean`!).
    ⚠️ **ЖЁСТКИЙ ЗАПРЕТ НА ГЕНЕРАЦИЮ КЛЮЧЕЙ:** Категорически запрещено генерировать новый keystore (`keytool -genkey`) или перезаписывать `key.properties` (рабочий ключ подписи — `familibalance-release.jks`). Если `key.properties` или файл ключа по указанному пути отсутствует/пароль не известен, агент ОБЯЗАН остановить сборку и запросить правильный путь и пароль у пользователя, а не создавать новый ключ.
-2. Скопируй APK: `Copy-Item app/build/outputs/apk/release/app-release.apk -Destination FamiliBalance_X.Y.Z.apk -Force`.
-3. Посчитай хэш: `(certutil -hashfile FamiliBalance_X.Y.Z.apk SHA256)[1].Trim()`.
-4. Создай файл `FamiliBalance_X.Y.Z.apk.sha256` с полученным хэшем.
-5. Впиши этот хэш в `RELEASE_NOTES.md` в блок текущей версии.
+2. ⚠️ **ОБЯЗАТЕЛЬНАЯ ПРОВЕРКА ПОДПИСИ (до копирования APK и подсчёта хэша):**
+   Выполни `apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk`.
+   Сертификат ОБЯЗАН иметь SHA-256 `7e7b6c44492443f9eedf3bb70cfc4ea5c2e3f9211a29e975cd54c5ca31b29e70` (alias `familibalance`, DN `CN=epick, OU=fix, O=f, L=f, ST=f, C=f`).
+   Если отпечаток другой — **КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО** загружать релиз на GitHub. Сначала восстанови правильный `key.properties` (`storeFile=familibalance-release.jks`, `keyAlias=familibalance`).
+   Та же проверка автоматически выполняется в `app/build.gradle.kts` (`guardReleaseBuild`): при неверном сертификате задача `assembleRelease`/`bundleRelease` падает с `GradleException` ещё до сборки.
+3. Скопируй APK: `Copy-Item app/build/outputs/apk/release/app-release.apk -Destination FamiliBalance_X.Y.Z.apk -Force`.
+4. Посчитай хэш: `(certutil -hashfile FamiliBalance_X.Y.Z.apk SHA256)[1].Trim()`.
+5. Создай файл `FamiliBalance_X.Y.Z.apk.sha256` с полученным хэшем.
+6. Впиши этот хэш в `RELEASE_NOTES.md` в блок текущей версии.
    ⚠️ КРИТИЧЕСКИ ВАЖНО: После генерации хэша **ЗАПРЕЩЕНО** пересобирать APK. Иначе хэш не сойдётся, и автоапдейтер выдаст ошибку.
 
 ### Шаг 4: Публикация на GitHub

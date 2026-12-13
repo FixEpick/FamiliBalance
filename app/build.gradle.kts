@@ -1,4 +1,6 @@
 import java.io.File
+import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -152,10 +154,16 @@ baselineProfile {
     mergeIntoMain = true
 }
 
+// Эталонный отпечаток сертификата релизного ключа (SHA-256, alias `familibalance`).
+// МЕНЯТЬ ЗАПРЕЩЕНО: другой сертификат не даст установить APK поверх прошлых версий
+// и сломает автообновление у всех пользователей.
+val releaseCertSha256 =
+    "7E:7B:6C:44:49:24:43:F9:EE:DF:3B:B7:0C:FC:4E:A5:C2:E3:F9:21:1A:29:E9:75:CD:54:C5:CA:31:B2:9E:70"
+
 // Release guard lives in a top-level function: the doFirst lambda must not
 // capture the Gradle script object, otherwise the configuration cache cannot
 // serialize it (fails on assembleRelease/packageRelease* tasks).
-fun Task.guardReleaseBuild(kpPath: String, repo: String) {
+fun Task.guardReleaseBuild(kpPath: String, repo: String, expectedSha256: String) {
     doFirst {
         val kpFile = File(kpPath)
         val kp = Properties().apply {
@@ -176,6 +184,47 @@ fun Task.guardReleaseBuild(kpPath: String, repo: String) {
                     "(local.properties or -PGITHUB_REPO=owner/name)."
             )
         }
+
+        // Жёсткая проверка сертификата подписи: ключ должен существовать, пароль — подходить,
+        // а отпечаток сертификата — строго совпадать с эталоном. Иначе релиз собрать нельзя.
+        val storeFilePath = kp.getProperty("storeFile")?.trim().orEmpty()
+        if (storeFilePath.isEmpty()) {
+            throw GradleException(
+                "key.properties: storeFile is empty! Release build is forbidden."
+            )
+        }
+        // storeFile в key.properties задаётся относительно корня проекта (там же, где лежит key.properties).
+        val storeFile = File(storeFilePath).let {
+            if (it.isAbsolute) it else File(kpFile.parentFile, storeFilePath)
+        }
+        if (!storeFile.exists()) {
+            throw GradleException(
+                "Keystore not found: ${storeFile.absolutePath}. Release build is forbidden."
+            )
+        }
+        val alias = kp.getProperty("keyAlias")?.trim().orEmpty()
+        val certificate = try {
+            KeyStore.getInstance(storeFile, kp.getProperty("storePassword").toCharArray())
+                .getCertificate(alias)
+        } catch (e: Exception) {
+            throw GradleException(
+                "Cannot open keystore '${storeFile.name}' (alias '$alias'): ${e.message}. " +
+                    "Check storePassword / keyAlias in key.properties.",
+                e
+            )
+        } ?: throw GradleException(
+            "Alias '$alias' not found in '${storeFile.name}'. Release build is forbidden."
+        )
+        val actualSha256 = MessageDigest.getInstance("SHA-256")
+            .digest(certificate.encoded)
+            .joinToString(":") { "%02X".format(it) }
+        if (!actualSha256.equals(expectedSha256, ignoreCase = true)) {
+            throw GradleException(
+                "WRONG SIGNING CERTIFICATE! Keystore: ${storeFile.name}, alias: $alias. " +
+                    "Expected SHA-256: $expectedSha256, actual: $actualSha256. " +
+                    "Release build is forbidden - use the original release key only."
+            )
+        }
     }
 }
 
@@ -183,7 +232,7 @@ tasks.matching {
     it.name.contains("Release", ignoreCase = true) &&
         (it.name.startsWith("assemble") || it.name.startsWith("bundle") || it.name.startsWith("package"))
 }.configureEach {
-    guardReleaseBuild(keyPropertiesPath, githubRepo)
+    guardReleaseBuild(keyPropertiesPath, githubRepo, releaseCertSha256)
 }
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
