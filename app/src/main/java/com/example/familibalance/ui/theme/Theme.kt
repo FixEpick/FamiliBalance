@@ -13,6 +13,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
@@ -107,13 +108,20 @@ fun FamiliBalanceTheme(
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
             WindowCompat.getInsetsController(window, view).apply {
-                // Статус-бар ВСЕГДА тёмный (SystemStatusBarScrim / цвет из темы),
-                // поэтому время и иконки всегда светлые (белые). Привязка к
-                // config.isDark давала чёрные цифры на тёмном фоне в светлых темах.
-                isAppearanceLightStatusBars = false
+                // SystemStatusBarScrim теперь берёт цвет из темы: в тёмных
+                // темах он тёмно-синий (светлые иконки), в светлых — цвет
+                // шапки (тёмные иконки). Флаг должен следовать за темой,
+                // иначе часы и батарея пропадают.
+                isAppearanceLightStatusBars = !config.isDark
                 // Навигационная панель прозрачная — там ориентируемся на тему.
                 isAppearanceLightNavigationBars = !config.isDark
             }
+            // API < 35: красим системный статус-бар в цвет шапки темы, иначе
+            // между полосой системы и верхней панелью виден шов чужого цвета
+            // (а на светлой теме белые часы на светлом фоне не читались).
+            // На API 35+ значение игнорируется — там полосу рисует SystemStatusBarScrim().
+            @Suppress("DEPRECATION")
+            window.statusBarColor = config.statusBarColor.toArgb()
         }
     }
 

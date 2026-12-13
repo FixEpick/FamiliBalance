@@ -2,7 +2,9 @@ package com.example.familibalance.ui.auth
 
 import com.example.familibalance.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Понятные ошибки полей форм авторизации. */
@@ -32,6 +34,25 @@ class AuthValidatorsTest {
         assertEquals(R.string.auth_err_pin_required, pinFieldError(""))
         assertEquals(R.string.auth_err_pin, pinFieldError("123"))
         assertNull(pinFieldError("1234"))
+    }
+
+    @Test
+    fun `player login form is invalid while any field is empty`() {
+        // Регрессия: пустая форма считалась валидной, потому что ошибки полей
+        // скрывались до первого касания — кнопка «Войти» оставалась активной
+        // и сервер отвечал «Неверный email, никнейм или PIN-код».
+        assertFalse(isPlayerLoginFormValid("", "", ""))
+        assertFalse(isPlayerLoginFormValid("parent@example.com", "", ""))
+        assertFalse(isPlayerLoginFormValid("parent@example.com", "Masha", ""))
+        assertFalse(isPlayerLoginFormValid("parent@example.com", "Masha", "123"))
+        assertFalse(isPlayerLoginFormValid("parent@example", "Masha", "1234"))
+        assertTrue(isPlayerLoginFormValid("parent@example.com", "Masha", "1234"))
+    }
+
+    @Test
+    fun `player login form ignores blank name but trims email`() {
+        assertFalse(isPlayerLoginFormValid("parent@example.com", "   ", "1234"))
+        assertTrue(isPlayerLoginFormValid(" parent@example.com ", "Masha", "1234"))
     }
 
     @Test

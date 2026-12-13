@@ -12,10 +12,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.example.familibalance.ui.theme.LocalAppPalette
 import kotlin.math.sin
 import kotlin.random.Random
+
+/** Количество частиц: меньше → плавнее кадры и текст под ними читается. */
+private const val PARTICLE_COUNT = 56
+
+/** Общая прозрачность роя: карточки под ним должны оставаться читаемыми. */
+private const val PARTICLE_ALPHA = 0.9f
 
 private class ConfettiParticle(
     val startX: Float,      // 0..1 по ширине
@@ -50,7 +57,7 @@ fun ConfettiOverlay(modifier: Modifier = Modifier, trigger: Int = 0) {
     }
     val particles = remember(particleColors) {
         val rnd = Random(System.nanoTime())
-        List(90) {
+        List(PARTICLE_COUNT) {
             ConfettiParticle(
                 startX = rnd.nextFloat(),
                 startY = -0.15f + rnd.nextFloat() * 0.25f,
@@ -74,7 +81,11 @@ fun ConfettiOverlay(modifier: Modifier = Modifier, trigger: Int = 0) {
         }
     }
 
-    Canvas(modifier = modifier) {
+    // graphicsLayer изолирует рой в собственный слой: каждый кадр анимации
+    // перерисовывается только он, а контент под ним берётся из кэша. Без слоя
+    // текст карточек перерисовывался вместе с частицами и в записи экрана
+    // выглядел смазанным/сдвоенным.
+    Canvas(modifier = modifier.graphicsLayer { alpha = 0.98f }) {
         val t = progress.value
         val w = size.width
         val h = size.height
@@ -86,7 +97,7 @@ fun ConfettiOverlay(modifier: Modifier = Modifier, trigger: Int = 0) {
             val alpha = if (localT > 0.85f) ((1f - localT) / 0.15f).coerceIn(0f, 1f) else 1f
             rotate(degrees = p.rotation * localT * 360f, pivot = Offset(x, y)) {
                 drawRect(
-                    color = p.color.copy(alpha = alpha),
+                    color = p.color.copy(alpha = alpha * PARTICLE_ALPHA),
                     topLeft = Offset(x, y),
                     size = Size(p.widthDp.dp.toPx(), p.heightDp.dp.toPx())
                 )

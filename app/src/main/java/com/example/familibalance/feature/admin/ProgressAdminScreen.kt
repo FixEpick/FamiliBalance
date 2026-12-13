@@ -171,8 +171,7 @@ fun ProgressAdminContent(viewModel: MainViewModel) {
             text = {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .imePadding(),
+                        .fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AppOutlinedField(

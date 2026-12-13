@@ -3,38 +3,32 @@ package com.example.familibalance
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.SystemBarStyle
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.WindowCompat
-import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.ViewModelProvider
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
-import com.example.familibalance.navigation.AdminRoute
-import com.example.familibalance.navigation.AppNavGraph
-import com.example.familibalance.navigation.ChildRoute
-import com.example.familibalance.ui.AppSessionEffects
-import com.example.familibalance.ui.auth.ResetPasswordScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.familibalance.ui.AppRootContent
 import com.example.familibalance.ui.components.AppSplashScreen
-import com.example.familibalance.ui.components.ExitConfirmDialog
 import com.example.familibalance.ui.components.StatusBarColor
 import com.example.familibalance.ui.components.SystemStatusBarScrim
 import com.example.familibalance.ui.components.hideKeyboardOnTap
-import com.example.familibalance.ui.theme.*
-import com.example.familibalance.ui.update.UpdateDialog
-import com.example.familibalance.util.finishApp
+import com.example.familibalance.ui.theme.FamiliBalanceTheme
+import com.example.familibalance.ui.theme.SpaceBgStart
+import com.example.familibalance.ui.theme.ThemePreviewState
 import com.example.familibalance.viewmodel.AuthViewModel
 import com.example.familibalance.viewmodel.UpdateViewModel
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -48,6 +42,12 @@ import io.github.jan.supabase.auth.status.SessionStatus
  * заставка не живёт — приложение всё равно открывает экран входа.
  */
 private const val SPLASH_MAX_MS = 6_000L
+
+/** Время показа заставки: хватает, чтобы экран входа не мигал на тёплом старте. */
+private const val SPLASH_MIN_MS = 900L
+
+/** Кроссфейд заставка → контент: убирает резкую смену прямоугольного блока. */
+private const val SPLASH_FADE_MS = 280
 
 // ComponentActivity, а не FragmentActivity: фрагменты в приложении не используются
 // (FragmentActivity остался с тех времён, когда был нужен BiometricPrompt).
@@ -66,7 +66,6 @@ class MainActivity : ComponentActivity() {
         intents.handle(intent)
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Защита від скриншотов и записи экрана (только в release-сборке)
@@ -124,24 +123,16 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(StatusBarColor.toArgb()),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
-        // Тема приложения светлая (Material.Light), поэтому система рисует
+        // Тема приложения подложки тёмная, но система по умолчанию рисует
         // в статус-баре чёрные цифры и иконки — на тёмном фоне их не видно.
         // Принудительно включаем светлые (белые) значки.
         WindowCompat.getInsetsController(window, window.decorView)
             .isAppearanceLightStatusBars = false
         setContent {
-            // Светлые иконки статус-бара нужны с первого кадра — до того, как
-            // отрисуется тема. Дальше флаг держит FamiliBalanceTheme
-            // (см. ui/theme/Theme.kt), поэтому SideEffect на КАЖДОМ кадре
-            // здесь был лишним: он дёргал WindowInsetsController при любой
-            // рекомпозиции без пользы.
-            val insetsController = remember(window) {
-                WindowCompat.getInsetsController(window, window.decorView)
-            }
-            LaunchedEffect(insetsController) {
-                insetsController.isAppearanceLightStatusBars = false
-            }
-            val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
+            // Цвет иконок статус-бара теперь ведёт FamiliBalanceTheme
+            // (ui/theme/Theme.kt): он зависит от темы (тёмная/светлая).
+            // Дублировать флаг здесь нельзя — эффект перетирал значение
+            // из темы и в светлых темах давал белые иконки на светлом баре.
             LaunchedEffect(Unit) { updateViewModel.checkOnLaunch() }
 
             val familyState by viewModel.familyState.collectAsStateWithLifecycle()
@@ -155,21 +146,22 @@ class MainActivity : ComponentActivity() {
             val currentThemeId = ThemePreviewState.previewThemeId
                 ?: themeChild?.selectedThemeId ?: "COSMIC_BLUE"
             LocalizedAppContent {
-            // Корневой Box: под контентом рисуем непрозрачную полосу статус-бара
-            // (Box — inline, поэтому return@FamiliBalanceTheme ниже продолжает работать).
-            // Тап по пустому месту закрывает клавиатуру. Один модификатор на
-            // всё приложение: раньше clearFocus() был только на части экранов,
-            // и клавиатура «залипала» поверх контента.
-            Box(modifier = Modifier.fillMaxSize().hideKeyboardOnTap()) {
+            // Корневой Box: непрозрачный тёмный фон рисуем сразу, ещё до того,
+            // как тема и контент посчитают свои цвета. Раньше первый кадр мог
+            // быть прозрачным и на холодном старте мелькал светлый фон окна.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(SpaceBgStart)
+                    .hideKeyboardOnTap()
+            ) {
             FamiliBalanceTheme(themeId = currentThemeId) {
-                // Пока грузится локальный стейт и Supabase восстанавливает сессию —
-                // показываем splash, чтобы не мигал экран входа перед админкой.
                 // Минимальное время показа заставки. Было 2400 мс — на
                 // тёплом старте приложение уже готово, а пользователь ждал
                 // «логотип». 900 мс хватает, чтобы не было мигания.
                 var splashMinTimeElapsed by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) {
-                    kotlinx.coroutines.delay(900)
+                    kotlinx.coroutines.delay(SPLASH_MIN_MS)
                     splashMinTimeElapsed = true
                 }
                 // supabase-kt на Android может кратковременно эмитить
@@ -203,100 +195,30 @@ class MainActivity : ComponentActivity() {
                     splashWatchdogFired = true
                 }
                 val splashBlocked = (!sessionReady || isInitializing) && !splashWatchdogFired
-                if (!splashMinTimeElapsed || splashBlocked) {
-                    AppSplashScreen()
-                    return@FamiliBalanceTheme
-                }
+                val showSplash = !splashMinTimeElapsed || splashBlocked
 
-                // Сценарий сброса пароля по deep link: recovery-сессия уже
-                // импортирована, показываем экран нового пароля вместо NavHost.
-                if (passwordResetPending.value) {
-                    ResetPasswordScreen(
-                        viewModel = authViewModel,
-                        onDone = { passwordResetPending.value = false },
-                        onCancel = { passwordResetPending.value = false }
-                    )
-                    return@FamiliBalanceTheme
-                }
-
-                val navController = rememberNavController()
-
-                // «Назад» на главных разделах (ChildRoute / AdminRoute) —
-                // диалог подтверждения выхода вместо двойного нажатия.
-                // На экранах входа/регистрации и внутренних маршрутах
-                // работает обычная навигация (popBackStack).
-                val topBackStackEntry by navController.currentBackStackEntryAsState()
-                val isMainSection = topBackStackEntry?.destination?.let {
-                    it.hasRoute<ChildRoute>() || it.hasRoute<AdminRoute>()
-                } == true
-                // Родительский предпросмотр детского интерфейса: «Назад»
-                // возвращает в админку, а не показывает диалог выхода.
-                val isChildPreview = topBackStackEntry?.let { entry ->
-                    entry.destination.hasRoute<ChildRoute>() &&
-                        runCatching { entry.toRoute<ChildRoute>().asParent }.getOrDefault(false)
-                } == true
-                var showExitDialog by remember { mutableStateOf(false) }
-                val activity = LocalActivity.current
-                BackHandler(enabled = isMainSection) {
-                    if (isChildPreview) {
-                        while (navController.popBackStack()) {
-                            // pop до пустого стека, затем чистый корень
-                        }
-                        navController.navigate(AdminRoute)
+                // Заставка и основной контент — две ветки одного кроссфейда:
+                // переход становится плавным растворением, а не резкой сменой
+                // прямоугольного блока с иконкой на тёмном фоне.
+                Crossfade(
+                    targetState = showSplash,
+                    animationSpec = tween(durationMillis = SPLASH_FADE_MS),
+                    label = "splashCrossfade"
+                ) { splashVisible ->
+                    if (splashVisible) {
+                        AppSplashScreen()
                     } else {
-                        showExitDialog = true
+                        AppRootContent(
+                            viewModel = viewModel,
+                            authViewModel = authViewModel,
+                            updateViewModel = updateViewModel,
+                            sessionStatus = sessionStatus,
+                            autoLoginChildId = autoLoginChildId,
+                            passwordResetPending = passwordResetPending.value,
+                            onPasswordResetFinished = { passwordResetPending.value = false }
+                        )
                     }
                 }
-
-                // Жизненный цикл синхронизации (Realtime + forceSync +
-                // проверка обновлений) — в AppSessionEffects.
-                AppSessionEffects(
-                    viewModel = viewModel,
-                    updateViewModel = updateViewModel,
-                    sessionStatus = sessionStatus
-                )
-
-                // Анонимная сессия (устройство ребёнка) не считается родительской:
-                // в AdminRoute пускаем только пользователей с email.
-                val isParentSession = (sessionStatus as? SessionStatus.Authenticated)
-                    ?.session?.user?.email?.isNotBlank() == true
-
-                AppNavGraph(
-                    navController = navController,
-                    viewModel = viewModel,
-                    authViewModel = authViewModel,
-                    isParentSession = isParentSession,
-                    autoLoginChildId = autoLoginChildId,
-                    sessionStatus = sessionStatus
-                )
-
-                // Строки диалога выхода вычисляем здесь, а не внутри AlertDialog:
-                // Dialog создаёт отдельное окно и может потерять локализованный контекст.
-                val exitDialogTitle = stringResource(R.string.exit_dialog_title)
-                val exitDialogMessage = stringResource(R.string.exit_dialog_message)
-                val exitDialogConfirm = stringResource(R.string.exit_dialog_confirm)
-                val exitDialogCancel = stringResource(R.string.action_cancel)
-
-                if (showExitDialog) {
-                    ExitConfirmDialog(
-                        title = exitDialogTitle,
-                        message = exitDialogMessage,
-                        confirmText = exitDialogConfirm,
-                        cancelText = exitDialogCancel,
-                        onConfirm = {
-                            showExitDialog = false
-                            activity?.finishApp()
-                        },
-                        onDismiss = { showExitDialog = false }
-                    )
-                }
-
-
-                UpdateDialog(
-                    state = updateState,
-                    onUpdate = { updateViewModel.startDownload() },
-                    onDismiss = { updateViewModel.dismiss() }
-                )
             }
 
             SystemStatusBarScrim()

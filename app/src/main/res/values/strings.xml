@@ -264,6 +264,7 @@
     <string name="home_tasks_title">Задания на сегодня</string>
     <string name="home_tasks_all">Все задания</string>
     <string name="home_tasks_progress">Выполнено %1$d из %2$d</string>
+    <string name="home_tasks_all_done">Все задания выполнены</string>
     <string name="home_task_claim">Забрать</string>
     <string name="home_task_do">Выполнить</string>
     <string name="home_task_done">Готово</string>
@@ -578,6 +579,7 @@
     <string name="delivery_retake">🔄 Переснять фото</string>
     <string name="delivery_comment_hint">Напиши родителю пару слов к фото, если хочешь (например: «Всё сложил по местам!»)</string>
     <string name="delivery_submit">Прикрепить фото и отправить на проверку</string>
+    <string name="camera_starting">Запускаем камеру…</string>
     <string name="camera_capture_close">Закрыть камеру</string>
     <string name="camera_capture_switch">Переключить камеру</string>
     <string name="camera_capture_shoot">Сделать фото</string>
@@ -929,11 +931,11 @@
     <string name="sys_reason_grade2">Оценка 2</string>
 
     <!-- Пуш-уведомления (резолвятся на устройстве получателя через PushTexts) -->
-    <string name="push_photo_report_title">Новый фотоотчёт на проверку</string>
+    <string name="push_photo_report_title">Фотоотчёт на проверку</string>
     <string name="push_photo_report_body">%1$s сдал(а) квест «%2$s» (+%3$s %4$s).</string>
     <string name="push_cashout_req_title">Запрос на вывод средств</string>
     <string name="push_cashout_req_body">%1$s хочет вывести %2$s %3$s.</string>
-    <string name="push_honest_sub_title">Честное признание от ребёнка</string>
+    <string name="push_honest_sub_title">Честное признание</string>
     <string name="push_honest_sub_body">%1$s отправил(а) признание. Проверьте сообщение.</string>
     <string name="push_dream_title">Цель-мечта накоплена!</string>
     <string name="push_dream_body">%1$s накопил(а) на «%2$s» (%3$s %4$s).</string>
@@ -958,6 +960,7 @@
     <string name="auth_err_password_required">Введите пароль</string>
     <string name="auth_err_password_confirm_required">Повторите пароль</string>
     <string name="auth_err_name_required">Введите имя</string>
+    <string name="auth_form_incomplete_hint">Заполните email, имя и 4-значный PIN</string>
     <string name="cashout_available_hint">Доступно к выводу: %1$d ₽</string>
     <string name="cashout_err_amount_required">Введите сумму</string>
     <string name="cashout_err_amount_positive">Сумма должна быть больше нуля</string>

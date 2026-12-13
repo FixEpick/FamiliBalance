@@ -203,7 +203,6 @@ fun QuestsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             title = { Text(stringResource(R.string.quested_new_title), color = AccentColor, fontWeight = FontWeight.Bold) },
             text = {
                 Column(
-                    modifier = Modifier.imePadding(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AppOutlinedField(
@@ -278,7 +277,6 @@ fun QuestsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
             title = { Text(stringResource(R.string.quested_edit_title), color = AccentColor, fontWeight = FontWeight.Bold) },
             text = {
                 Column(
-                    modifier = Modifier.imePadding(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Для системных (не изменённых родителем) названий/описаний

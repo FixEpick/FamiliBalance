@@ -11,6 +11,9 @@ import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,7 +24,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -33,9 +38,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.exifinterface.media.ExifInterface
+import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.familibalance.R
 import com.example.familibalance.ui.theme.TextPrimary
+import com.example.familibalance.ui.theme.TextSecondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -81,6 +88,22 @@ fun CameraCaptureScreen(
 
     var lensFacing by remember { mutableIntStateOf(CameraSelector.LENS_FACING_BACK) }
     var isCapturing by remember { mutableStateOf(false) }
+    // Первый кадр с камеры приходит не сразу: пока StreamState != STREAMING,
+    // вместо чёрного экрана показываем плейсхолдер и плавно проявляем превью.
+    var previewReady by remember { mutableStateOf(false) }
+    val previewAlpha by animateFloatAsState(
+        targetValue = if (previewReady) 1f else 0f,
+        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+        label = "cameraPreviewAlpha"
+    )
+
+    DisposableEffect(previewView, lifecycleOwner) {
+        val observer = Observer<PreviewView.StreamState> { state ->
+            previewReady = state == PreviewView.StreamState.STREAMING
+        }
+        previewView.previewStreamState.observe(lifecycleOwner, observer)
+        onDispose { previewView.previewStreamState.removeObserver(observer) }
+    }
 
     // Activity больше не пересоздаётся при повороте (configChanges в
     // манифесте), поэтому PreviewView сам подстраивает превью, а
@@ -169,9 +192,14 @@ fun CameraCaptureScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
+        // Плейсхолдер лежит под превью и виден ровно до первого кадра.
+        CameraPreviewPlaceholder()
+
         AndroidView(
             factory = { previewView },
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(previewAlpha)
         )
 
         // Верхняя панель: закрыть + переключить камеру
@@ -230,6 +258,34 @@ fun CameraCaptureScreen(
                     .size(58.dp)
                     .clip(CircleShape)
                     .background(if (isCapturing) Color.Gray else Color.White)
+            )
+        }
+    }
+}
+
+/**
+ * Заглушка на время запуска камеры: тёмный градиент, иконка и подпись.
+ * Убирает «чёрный кадр» на полсекунды при открытии съёмки.
+ */
+@Composable
+private fun CameraPreviewPlaceholder() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF0B1120), Color(0xFF1E293B))
+                )
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("📷", fontSize = 44.sp)
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.camera_starting),
+                color = TextSecondary,
+                fontSize = 13.sp
             )
         }
     }

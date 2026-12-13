@@ -29,17 +29,21 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
-import com.example.familibalance.ui.theme.AccentColor
-import com.example.familibalance.ui.theme.SpaceBgEnd
-import com.example.familibalance.ui.theme.SpaceBgStart
-import com.example.familibalance.ui.theme.TextPrimary
+import com.example.familibalance.ui.theme.LocalAppTheme
 
 /**
- * Стартовый экран: тёмный космический градиент, парящая иконка семьи
+ * Стартовый экран: градиент текущей темы, парящая иконка семьи
  * и название приложения. Чистый Compose — без видео и Media3.
+ *
+ * Цвета берутся из активной темы (LocalAppTheme), а не из констант
+ * COSMIC-палитры. Иначе у ребёнка со светлой темой заставка была тёмной
+ * и после загрузки профиля экран резко «прыгал» в белый.
+ * Тема анимирует свои цвета, поэтому при поздней загрузке профиля
+ * заставка плавно перекрашивается в нужную палитру.
  */
 @Composable
 fun AppSplashScreen() {
+    val theme = LocalAppTheme.current
     val transition = rememberInfiniteTransition(label = "splash")
     val floatOffset by transition.animateFloat(
         initialValue = -10f,
@@ -65,7 +69,7 @@ fun AppSplashScreen() {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(SpaceBgStart, SpaceBgEnd)
+                    colors = listOf(theme.background, theme.backgroundGradientEnd)
                 )
             ),
         contentAlignment = Alignment.Center
@@ -79,13 +83,13 @@ fun AppSplashScreen() {
                         .shadow(
                             elevation = 40.dp,
                             shape = CircleShape,
-                            ambientColor = AccentColor,
-                            spotColor = AccentColor
+                            ambientColor = theme.accent,
+                            spotColor = theme.accent
                         )
                 )
                 GameIcon(
                     icon = GameIconType.Family,
-                    tint = AccentColor,
+                    tint = theme.accent,
                     size = 96.dp,
                     modifier = Modifier.offset { IntOffset(0, floatOffset.dp.roundToPx()) }
                 )
@@ -93,7 +97,7 @@ fun AppSplashScreen() {
             Spacer(modifier = Modifier.height(28.dp))
             Text(
                 text = stringResource(R.string.app_name),
-                color = TextPrimary,
+                color = theme.primaryText,
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.sp
@@ -101,4 +105,3 @@ fun AppSplashScreen() {
         }
     }
 }
-

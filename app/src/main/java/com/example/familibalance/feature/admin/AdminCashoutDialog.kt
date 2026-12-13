@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -75,7 +74,6 @@ fun AdminCashoutDialog(
         text = {
             AppLocaleContent {
                 Column(
-                    modifier = Modifier.imePadding(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(

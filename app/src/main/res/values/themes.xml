@@ -1,17 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.FamiliBalance" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- Родитель темы — ТЁМНЫЙ Material, а не Light.
+         С Material.Light платформа подставляла светлые дефолтные поверхности
+         (окно, диалоги, ripple), и при холодном старте перед первым кадром
+         Compose успевала мелькнуть светлая плашка. Тёмный родитель + тёмный
+         windowBackground/colorBackground убирают этот кадр. -->
+    <style name="Theme.FamiliBalance" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:colorBackground">@color/splash_background</item>
         <item name="android:dialogTheme">@style/Theme.FamiliBalance.Dialog</item>
-        <!-- Статус-бар: тёмный непрозрачный фон + БЕЛЫЕ (светлые) время и иконки.
-             Тема светлая (Material.Light), поэтому без явного windowLightStatusBar=false
-             система рисует в баре чёрные цифры и значки. -->
+        <!-- Статус-бар: тёмный непрозрачный фон + БЕЛЫЕ (светлые) время и иконки. -->
         <item name="android:statusBarColor">@color/status_bar</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
-    <style name="Theme.FamiliBalance.Dialog" parent="android:Theme.Material.Light.Dialog">
+    <style name="Theme.FamiliBalance.Dialog" parent="android:Theme.Material.Dialog">
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>
 </resources>

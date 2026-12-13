@@ -66,7 +66,7 @@ fun DreamGoalDialog(
             }
         },
         text = {
-            Column(modifier = Modifier.imePadding()) {
+            Column {
                 AppOutlinedField(
                     value = title,
                     onValueChange = { title = it.take(40); titleTouched = true },

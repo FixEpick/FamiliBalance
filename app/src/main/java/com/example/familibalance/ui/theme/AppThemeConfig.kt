@@ -202,6 +202,18 @@ fun achievementThemeIds(claimedAchievementTitles: Set<String>): Set<String> =
         if (rule.achievementTitle in claimedAchievementTitles) theme.id else null
     }.toSet()
 
+/**
+ * Цвет системной полосы статус-бара для темы: совпадает с верхней
+ * панелью приложения (cardBackground), а если карточки темы
+ * полупрозрачные — с фоном экрана.
+ *
+ * Один и тот же цвет ставят и SystemStatusBarScrim (Compose), и
+ * FamiliBalanceTheme через window.statusBarColor (API < 35), поэтому
+ * между системной полосой и шапкой нет шва из чужого цвета.
+ */
+val AppThemeConfig.statusBarColor: Color
+    get() = if (cardBackground.alpha >= 1f) cardBackground else background
+
 val LocalAppTheme = staticCompositionLocalOf { AllAppThemes.first() }
 
 fun getThemeById(id: String?): AppThemeConfig =

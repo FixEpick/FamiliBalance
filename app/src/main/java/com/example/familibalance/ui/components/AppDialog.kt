@@ -1,6 +1,7 @@
 package com.example.familibalance.ui.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -25,6 +26,12 @@ import androidx.compose.ui.Modifier
 @Composable
 fun AppDialog(
     onDismissRequest: () -> Unit,
+    /**
+     * Дополнительный модификатор окна диалога. Нужен диалогам с полями ввода:
+     * `Modifier.imePadding()` поднимает всё окно над клавиатурой, иначе
+     * кнопки прижимаются к её верхнему краю.
+     */
+    modifier: Modifier = Modifier,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
     confirmButton: @Composable () -> Unit = {},
@@ -35,7 +42,10 @@ fun AppDialog(
     AlertDialog(
         onDismissRequest = onDismissRequest,
         properties = properties,
-        modifier = Modifier.glassCard(),
+        // imePadding применяется ко ВСЕМ диалогам приложения: диалог живёт
+        // в отдельном окне, и без него кнопки прижимаются к клавиатуре.
+        // Внутри слотов (text/confirmButton) imePadding больше добавлять не нужно.
+        modifier = modifier.imePadding().glassCard(),
         shape = GlassCardShape,
         containerColor = containerColor,
         title = title?.let { slot -> { AppLocaleContent { slot() } } },

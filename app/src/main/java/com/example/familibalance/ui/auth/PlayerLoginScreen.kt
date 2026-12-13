@@ -86,16 +86,15 @@ fun PlayerLoginScreen(
     BackHandler { showExitDialog = true }
 
     /** Форма валидна: корректный email, имя не пусто, PIN ровно 4 цифры. */
-    val loginFormValid = emailFieldError(parentEmail) == null &&
-        playerNameFieldError(childName) == null &&
-        pinFieldError(pin) == null
+    val loginFormValid = isPlayerLoginFormValid(parentEmail, childName, pin)
 
     fun submitLogin() {
         if (isLoading) return
-        if (!loginFormValid) {
-            loginError = LoginResult.InvalidCredentials
-            return
-        }
+        // Кнопка «Войти» заблокирована, пока форма невалидна. Страховка без
+        // подмены серверной ошибки: раньше здесь выставлялся
+        // LoginResult.InvalidCredentials, и пользователь с пустыми полями
+        // читал «Неверный email, никнейм или PIN-код».
+        if (!loginFormValid) return
         isLoading = true
         loginError = null
         viewModel.loginChild(parentEmail, childName, pin) { result ->

@@ -1,6 +1,7 @@
 package com.example.familibalance.ui.auth
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,33 @@ class PlayerLoginFormTest {
 
     private fun string(resId: Int): String =
         ApplicationProvider.getApplicationContext<android.content.Context>().getString(resId)
+
+    @Test
+    fun `empty form keeps submit locked and shows fill hint`() {
+        composeRule.setContent {
+            LocalizedAppContent {
+                PlayerLoginForm(
+                    parentEmail = "",
+                    onParentEmailChange = {},
+                    childName = "",
+                    onChildNameChange = {},
+                    pin = "",
+                    onPinChange = {},
+                    isLoading = false,
+                    serverErrorText = null,
+                    onSubmit = {}
+                )
+            }
+        }
+
+        // Пустая форма не должна выглядеть готовой к отправке:
+        // кнопка заблокирована (замок), подсказка видна, ложной
+        // серверной ошибки нет.
+        composeRule.onNodeWithText(string(R.string.login_submit)).assertIsNotEnabled()
+        composeRule.onNodeWithText(string(R.string.auth_form_incomplete_hint)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.error_invalid_credentials)).assertDoesNotExist()
+        composeRule.onNodeWithText(string(R.string.auth_err_pin_required)).assertDoesNotExist()
+    }
 
     @Test
     fun `pin error appears only after input and returns after clearing`() {

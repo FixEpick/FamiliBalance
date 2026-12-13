@@ -128,7 +128,7 @@ fun QuestVerificationCard(
             onDismissRequest = { showRejectDialog = false },
             title = { Text(stringResource(R.string.admin_reject_reason_title), color = TextPrimary) },
             text = {
-                Column(modifier = Modifier.imePadding()) {
+                Column {
                     RejectReasonTemplateChips(onSelect = { rejectReasonText = it })
                     Spacer(modifier = Modifier.height(8.dp))
                     AppOutlinedField(

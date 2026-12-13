@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -73,7 +72,7 @@ fun AchievementEditDialog(
             )
         },
         text = {
-            Column(modifier = Modifier.imePadding()) {
+            Column {
                 AppOutlinedField(
                     value = systemTitle(editTitle),
                     onValueChange = { editTitle = it; titleTouched = true },

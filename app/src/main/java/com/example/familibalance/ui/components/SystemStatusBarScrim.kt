@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.example.familibalance.ui.theme.LocalAppTheme
+import com.example.familibalance.ui.theme.statusBarColor
 
-/** Цвет системного статус-бара — совпадает с верхними панелями приложения. */
+/** Цвет системного статус-бара по умолчанию (тёмная тема). */
 val StatusBarColor = Color(0xFF0F172A)
 
 /**
@@ -26,12 +28,16 @@ val StatusBarColor = Color(0xFF0F172A)
  */
 @Composable
 fun SystemStatusBarScrim() {
+    // Цвет полосы берём из темы: в светлых темах тёмно-синяя плашка
+    // над белой шапкой выглядела как «отрезанная» чёрная полоса,
+    // в тёмных — не совпадала с цветом верхней панели.
+    val theme = LocalAppTheme.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
             // Та же величина, которую экраны отступают через statusBarsPadding() —
             // полоса и контент совпадают пиксель в пиксель.
             .windowInsetsTopHeight(WindowInsets.statusBars)
-            .background(StatusBarColor)
+            .background(theme.statusBarColor)
     )
 }

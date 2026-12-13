@@ -6,6 +6,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,6 +46,15 @@ fun CashOutDialog(
     val validation = validateCashoutAmount(amountText, availableBalance)
     val canSubmit = validation == null && !hasPendingRequest
 
+    // Закрывать клавиатуру нужно самим: диалог живёт в отдельном окне,
+    // и без явного hide() она остаётся висеть над уже закрытой шторкой.
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    fun hideKeyboard() {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
+
     val errorText: String? = when {
         hasPendingRequest || submitFailed -> stringResource(R.string.cashout_err_pending_exists)
         !amountTouched -> null
@@ -57,7 +68,13 @@ fun CashOutDialog(
     }
 
     AppDialog(
-        onDismissRequest = onDismiss,
+        // imePadding на окне, а не на колонке контента: иначе кнопки
+        // «Отправить заявку»/«Отмена» прижимаются к краю клавиатуры.
+        modifier = Modifier.imePadding(),
+        onDismissRequest = {
+            hideKeyboard()
+            onDismiss()
+        },
         title = {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 CloudBadge(type = CloudIconType.BANK, size = 32.dp)
@@ -70,7 +87,7 @@ fun CashOutDialog(
             }
         },
         text = {
-            Column(modifier = Modifier.imePadding()) {
+            Column {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = currencyString(R.string.cashout_available_hint, availableBalance),
@@ -106,7 +123,7 @@ fun CashOutDialog(
         confirmButton = {
             // Кнопки стопкой на всю ширину: «Отправить» сверху,
             // «Отмена» по центру снизу — симметрично и без прилипания к краю.
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                 FormSubmitButton(
                     text = if (hasPendingRequest) {
                         stringResource(R.string.cashout_btn_pending)
@@ -118,13 +135,17 @@ fun CashOutDialog(
                     onClick = {
                         val amount = amountText.toIntOrNull()
                         if (amount != null && canSubmit) {
+                            hideKeyboard()
                             val success = onSubmit(amount, commentText)
                             if (!success) submitFailed = true
                         }
                     }
                 )
                 TextButton(
-                    onClick = onDismiss,
+                    onClick = {
+                        hideKeyboard()
+                        onDismiss()
+                    },
                     modifier = Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally),
                     colors = ButtonDefaults.textButtonColors(contentColor = TextMuted)
                 ) {

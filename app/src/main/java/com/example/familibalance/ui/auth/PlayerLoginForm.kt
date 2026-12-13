@@ -104,10 +104,13 @@ fun PlayerLoginForm(
         }
     }
 
+    // Ошибки под полями показываем только после того, как пользователь тронул
+    // поле, а вот саму валидность считаем по сырым значениям: иначе пустая
+    // форма выглядела валидной и кнопка «Войти» была активна.
     val emailError = if (emailTouched) emailFieldError(parentEmail) else null
     val nameError = if (nameTouched) playerNameFieldError(childName) else null
     val pinError = if (pinTouched) pinFieldError(pin) else null
-    val formValid = emailError == null && nameError == null && pinError == null
+    val formValid = isPlayerLoginFormValid(parentEmail, childName, pin)
 
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -215,6 +218,20 @@ fun PlayerLoginForm(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
+
+            // Подсказка вместо ложной серверной ошибки: пока форма не готова,
+            // пользователь сразу видит, чего не хватает для входа.
+            if (!formValid) {
+                Text(
+                    text = stringResource(R.string.auth_form_incomplete_hint),
+                    color = LoginTextSecondary,
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                )
+            }
 
             GameButton(
                 text = if (isLoading) stringResource(R.string.login_loading) else stringResource(R.string.login_submit),
