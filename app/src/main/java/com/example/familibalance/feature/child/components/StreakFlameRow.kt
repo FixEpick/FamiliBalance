@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.ui.components.EmojiIcon
+import com.example.familibalance.ui.theme.CloudIconType
+import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
 import com.example.familibalance.ui.theme.LocalAppPalette
@@ -134,15 +136,12 @@ fun StreakFlameCard(
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(FireOrange.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = "🔥", fontSize = 20.sp)
-                }
+                // Иллюстрация вместо эмодзи: тот же набор, что в навигации
+                // и карточках заданий.
+                CloudStyleIcon(
+                    type = CloudIconType.STREAK,
+                    size = 36.dp
+                )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = stringResource(

@@ -126,7 +126,8 @@ internal fun ChildBottomBar(
                                             type = tab.icon,
                                             modifier = iconModifier,
                                             size = 26.dp,
-                                            contentDescription = a11y
+                                            contentDescription = a11y,
+                                            compact = true
                                         )
                                     }
                                 } else {
@@ -134,7 +135,8 @@ internal fun ChildBottomBar(
                                         type = tab.icon,
                                         modifier = iconModifier,
                                         size = 26.dp,
-                                        contentDescription = a11y
+                                        contentDescription = a11y,
+                                        compact = true
                                     )
                                 }
                             },

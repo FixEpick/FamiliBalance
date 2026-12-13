@@ -9,7 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -64,36 +66,65 @@ fun CloudStyleIcon(
     type: CloudIconType,
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
-    contentDescription: String? = null
+    contentDescription: String? = null,
+    /**
+     * Компактный вариант для мелких мест (нижняя навигация): без облака и
+     * мини-облачков, на плотной акцентной плашке. На 26 dp детали облака
+     * сливались в кашу, поэтому там рисуется только сам объект.
+     */
+    compact: Boolean = false
 ) {
     val theme = LocalAppTheme.current
     val outline = if (theme.isDark) CloudOutlineDark else CloudOutlineLight
     val cloudBg = if (theme.isDark) theme.accent.copy(alpha = 0.22f) else CloudBgLight
+    // Плашка должна быть видна на светлом фоне: у светлых тем подложка плотнее.
+    val badgeColor = theme.accent.copy(alpha = if (theme.isDark) 0.20f else 0.16f)
     val mod = if (contentDescription != null) {
         modifier.semantics { this.contentDescription = contentDescription }
     } else modifier
-    Box(modifier = mod.size(size)) {
-        // Светлые темы: мягкая акцентная подложка — светлые иллюстрации
-        // не теряются на белых карточках («Цель-мечта», «Экранное время»).
-        if (!theme.isDark) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(RoundedCornerShape(size * 0.3f))
-                    .background(theme.accent.copy(alpha = 0.10f))
-            )
-        }
+
+    Box(modifier = mod.size(size), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.matchParentSize()) {
-        val unit = this.size.width / 100f
-        withTransform({ scale(unit, unit, Offset.Zero) }) {
-            // Слой 1: облако-подложка
-            drawCloudUnit(50f, 60f, 34f, cloudBg)
-            // Слой 2: основной объект
-            drawCloudObject(type, outline, theme.cardBackground)
-            // Слой 3: маленькие белые облачка у нижнего края
-            drawMiniCloudUnit(26f, 92f, 9f, outline)
-            drawMiniCloudUnit(74f, 94f, 7.5f, outline)
-        }
+            val unit = this.size.width / 100f
+            // Толщина контура в единицах сетки, но получена из реальных dp:
+            // раньше было жёстко 1.8 единицы — на 26 dp это 0.47 dp, и
+            // иконки в навигации почти исчезали, особенно на светлых темах.
+            val stroke = (1.4.dp.toPx() / unit).coerceIn(3f, 7f)
+
+            if (compact) {
+                // Плотная плашка вместо облака — читается в любом размере.
+                drawRoundRect(
+                    color = badgeColor,
+                    topLeft = Offset(4f * unit, 4f * unit),
+                    size = Size(this.size.width - 8f * unit, this.size.height - 8f * unit),
+                    cornerRadius = CornerRadius(this.size.width * 0.28f)
+                )
+                withTransform({ scale(unit, unit, Offset.Zero) }) {
+                    scale(1.22f, 1.22f, Offset(50f, 52f)) {
+                        drawCloudObject(type, outline, theme.cardBackground, stroke)
+                    }
+                }
+            } else {
+                // Светлые темы: мягкая акцентная подложка — светлые иллюстрации
+                // не теряются на белых карточках («Цель-мечта», «Экранное время»).
+                if (!theme.isDark) {
+                    drawRoundRect(
+                        color = badgeColor.copy(alpha = 0.10f),
+                        topLeft = Offset.Zero,
+                        size = Size(this.size.width, this.size.height),
+                        cornerRadius = CornerRadius(this.size.width * 0.3f)
+                    )
+                }
+                withTransform({ scale(unit, unit, Offset.Zero) }) {
+                    // Слой 1: облако-подложка
+                    drawCloudUnit(50f, 60f, 34f, cloudBg)
+                    // Слой 2: основной объект
+                    drawCloudObject(type, outline, theme.cardBackground, stroke)
+                    // Слой 3: маленькие белые облачка у нижнего края
+                    drawMiniCloudUnit(26f, 92f, 9f, outline)
+                    drawMiniCloudUnit(74f, 94f, 7.5f, outline)
+                }
+            }
         }
     }
 }
@@ -130,9 +161,10 @@ internal fun DrawScope.drawMiniCloudUnit(cx: Float, cy: Float, r: Float, outline
 private fun DrawScope.drawCloudObject(
     type: CloudIconType,
     outline: Color,
-    holeColor: Color
+    holeColor: Color,
+    /** Толщина контура в единицах сетки 0..100 (считается из размера иконки). */
+    sw: Float
 ) {
-    val sw = 1.8f // толщина контура в единицах 0..100 (~1.8dp на 40dp иконке)
     when (type) {
         CloudIconType.HOME -> drawHome(outline, sw)
         CloudIconType.TASKS -> drawTasks(outline, sw)
