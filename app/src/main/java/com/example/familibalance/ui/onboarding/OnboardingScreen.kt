@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,19 +41,28 @@ fun OnboardingScreen(
     Box(modifier = modifier.fillMaxSize()) {
         CyberBackground()
 
-        when (val currentRole = role) {
-            null -> OnboardingRoleSelect(
-                onParentClick = { role = OnboardingRole.Parent },
-                onChildClick = { role = OnboardingRole.Child }
-            )
-            else -> OnboardingPager(
-                slides = onboardingSlidesFor(currentRole),
-                onFinish = {
-                    if (currentRole == OnboardingRole.Parent) onParentClick() else onChildClick()
-                },
-                onFirstPageBack = { role = null },
-                onExitRequest = { showExitDialog = true }
-            )
+        // Контент начинается строго под системным статус-баром: там рисуется
+        // непрозрачная полоса (SystemStatusBarScrim), и кнопка выбора языка
+        // больше не прячется за ней.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+        ) {
+            when (val currentRole = role) {
+                null -> OnboardingRoleSelect(
+                    onParentClick = { role = OnboardingRole.Parent },
+                    onChildClick = { role = OnboardingRole.Child }
+                )
+                else -> OnboardingPager(
+                    slides = onboardingSlidesFor(currentRole),
+                    onFinish = {
+                        if (currentRole == OnboardingRole.Parent) onParentClick() else onChildClick()
+                    },
+                    onFirstPageBack = { role = null },
+                    onExitRequest = { showExitDialog = true }
+                )
+            }
         }
 
         if (showExitDialog) {

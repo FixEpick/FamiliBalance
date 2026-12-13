@@ -10,7 +10,6 @@ import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.postgrest.rpc
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -60,10 +59,19 @@ class AuthRepository private constructor(private val client: SupabaseClient) {
     val sessionStatus: Flow<SessionStatus>
         get() = client.auth.sessionStatus
 
+    /**
+     * Нормализует email перед отправкой в Supabase.
+     *
+     * Supabase Auth сравнивает адреса без учёта регистра, но клиентский
+     * автозаполнение/клавиатура часто добавляют пробел или заглавные буквы —
+     * из-за этого вход падал с «Invalid login credentials».
+     */
+    private fun normalizeEmail(email: String): String = email.trim().lowercase()
+
     /** Обычный вход по email/паролю. */
     suspend fun signIn(email: String, password: String) {
         client.auth.signInWith(Email) {
-            this.email = email
+            this.email = normalizeEmail(email)
             this.password = password
         }
     }
@@ -71,7 +79,7 @@ class AuthRepository private constructor(private val client: SupabaseClient) {
     /** Регистрация родителя (владелец семейного профиля). */
     suspend fun signUpParent(email: String, password: String) {
         client.auth.signUpWith(Email) {
-            this.email = email
+            this.email = normalizeEmail(email)
             this.password = password
             // Роль сохраняется в user_metadata для будущей маршрутизации
             data = buildJsonObject { put("role", JsonPrimitive("parent")) }
@@ -84,14 +92,14 @@ class AuthRepository private constructor(private val client: SupabaseClient) {
      */
     suspend fun signUpChild(email: String, password: String) {
         client.auth.signUpWith(Email) {
-            this.email = email
+            this.email = normalizeEmail(email)
             this.password = password
         }
     }
 
     /** Отправляет письмо для сброса пароля на указанный email. */
     suspend fun resetPassword(email: String) {
-        client.auth.resetPasswordForEmail(email.trim())
+        client.auth.resetPasswordForEmail(normalizeEmail(email))
     }
 
     /** Устанавливает новый пароль для текущей recovery-сессии (после deep link). */
@@ -119,7 +127,7 @@ class AuthRepository private constructor(private val client: SupabaseClient) {
      * Возвращает найденный профиль или null.
      */
     suspend fun findChildProfile(parentEmail: String, childName: String, pin: String): ChildProfileState? {
-        val email = parentEmail.trim()
+        val email = normalizeEmail(parentEmail)
         val name = childName.trim()
         if (email.isEmpty() || name.isEmpty() || pin.isEmpty()) return null
 
@@ -140,27 +148,65 @@ class AuthRepository private constructor(private val client: SupabaseClient) {
             Json.parseToJsonElement(result.data)
         }.getOrNull() ?: return null
 
-        // RPC возвращает массив из 0 или 1 строки { user_id, state_json }.
-        val rows = when (element) {
-            is JsonArray -> element
-            is JsonObject -> JsonArray(listOf(element))
-            else -> return null
-        }
-        return rows.firstNotNullOfOrNull { rowEl ->
-            val row = rowEl as? JsonObject ?: return@firstNotNullOfOrNull null
-            val userId = row["user_id"]?.jsonPrimitive?.contentOrNull
-                ?: row["userId"]?.jsonPrimitive?.contentOrNull
-                ?: return@firstNotNullOfOrNull null
-            val stateJson = row["state_json"]?.jsonPrimitive?.contentOrNull
-                ?: row["stateJson"]?.jsonPrimitive?.contentOrNull
-                ?: return@firstNotNullOfOrNull null
+        // RPC возвращает массив строк { user_id, state_json, state_version }.
+        for (row in parseVerifyLoginRows(element)) {
             val dto = runCatching {
-                profileJson.decodeFromString<ChildProfileDto>(stateJson)
-            }.getOrNull() ?: return@firstNotNullOfOrNull null
-            val profile = ChildProfileState.fromDto(dto).copy(id = userId)
+                profileJson.decodeFromString<ChildProfileDto>(row.stateJson)
+            }.getOrNull() ?: continue
+            val base = ChildProfileState.fromDto(dto)
+            // Версию берём из строки сервера: state_json внутри может
+            // отставать, и тогда первый же push ушёл бы с stale-версией.
+            val profile = base.copy(
+                id = row.userId,
+                stateVersion = if (row.serverVersion > 0) row.serverVersion else base.stateVersion
+            )
             // Defense in depth: даже если RPC не проверяет PIN — отсекаем здесь.
-            if (PinHasher.matches(pin, profile.pinCode)) profile else null
+            if (!PinHasher.matches(pin, profile.pinCode)) continue
+            // Перепривязываем профиль к текущей анонимной сессии: без этого
+            // сервер отклоняет запись ребёнка (auth.uid() != auth_user_id)
+            // и синхронизация после повторного входа полностью ломается.
+            if (!claimChildProfile(row.userId, email, pin)) return null
+            return profile
         }
+        return null
+    }
+
+    /**
+     * Привязывает профиль ребёнка к текущей анонимной сессии (RPC
+     * claim_child_profile, SECURITY DEFINER). Сервер сам сверяет PIN
+     * (sha256, формат как в [PinHasher]) и лимит попыток, затем пишет
+     * auth_user_id = auth.uid().
+     *
+     * Зачем: Supabase создаёт новую анонимную сессию при каждом входе,
+     * а auth_user_id в строке остаётся от сессии регистрации. Пока uid'ы
+     * не совпадают, save_profile_state() и RLS отклоняют любую запись —
+     * изменения ребёнка теряются, а клиент видит «конфликт версий».
+     *
+     * Сетевые ошибки пробрасываются наверх (UI покажет «нет сети»),
+     * false от сервера — повод отказать во входе.
+     */
+    private suspend fun claimChildProfile(
+        childId: String,
+        parentEmail: String,
+        pin: String
+    ): Boolean {
+        SupabaseManager.ensureSession()
+        val response = client.postgrest.rpc(
+            "claim_child_profile",
+            buildJsonObject {
+                put("p_child_id", JsonPrimitive(childId))
+                put("p_parent_email", JsonPrimitive(parentEmail))
+                put("p_pin", JsonPrimitive(pin))
+            }
+        )
+        val claimed = parseClaimResult(response.data)
+        if (!claimed) {
+            android.util.Log.e(
+                "AuthRepository",
+                "claim_child_profile вернул false для $childId — вход отменён, чтобы не терять данные ребёнка"
+            )
+        }
+        return claimed
     }
 
     /**

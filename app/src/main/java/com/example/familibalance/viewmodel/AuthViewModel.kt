@@ -143,7 +143,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             update { copy(isLoading = true, errorMessage = null, highlightCredentials = false) }
             try {
-                repo.signIn(state.email.trim(), state.password)
+                // Нормализацию email (trim + lowercase) делает AuthRepository.
+                repo.signIn(state.email, state.password)
                 _events.emit(AuthEvent.AuthSuccess)
             } catch (e: Exception) {
                 update {
@@ -171,7 +172,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             update { copy(isLoading = true, errorMessage = null, highlightCredentials = false) }
             try {
-                repo.signUpParent(state.email.trim(), state.password)
+                repo.signUpParent(state.email, state.password)
                 _events.emit(AuthEvent.AuthSuccess)
             } catch (e: Exception) {
                 update {
@@ -202,7 +203,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             update { copy(isLoading = true, errorMessage = null, noticeMessage = null, highlightCredentials = false) }
             try {
-                repo.resetPassword(state.email.trim())
+                repo.resetPassword(state.email)
                 val now = System.currentTimeMillis()
                 appPrefs.edit { putLong("last_password_reset_at", now) }
                 update {
@@ -263,7 +264,10 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         if (rest != null) {
             val code = (rest as? AuthRestException)?.errorCode?.value ?: rest.error
             when (code) {
-                "invalid_credentials" -> return UiText.Res(R.string.auth_err_invalid_credentials)
+                // Supabase отдаёт либо invalid_credentials (error_code),
+                // либо invalid_grant (error) для неверного пароля.
+                "invalid_credentials", "invalid_grant" ->
+                    return UiText.Res(R.string.auth_err_invalid_credentials)
                 "email_not_confirmed" -> return UiText.Res(R.string.auth_err_email_not_confirmed)
                 "user_not_found" -> return UiText.Res(R.string.auth_err_user_not_found)
                 "over_request_rate_limit", "over_email_send_rate_limit", "too_many_requests" ->
@@ -273,18 +277,40 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 "email_address_invalid" -> return UiText.Res(R.string.auth_err_email_invalid)
             }
             if (rest.statusCode == 429) return UiText.Res(R.string.auth_err_rate_limited)
+            // RestException в supabase-kt возникает только при полученном
+            // HTTP-ответе (у него обязателен HttpResponse) — значит сеть
+            // работала. Не подменяем реальную ошибку Supabase текстом
+            // про интернет.
+            return UiText.Res(genericResId)
         }
+        // «Нет интернета» — только когда причина действительно сетевая
+        // (DNS, SSL, таймаут, обрыв соединения).
         if (findCause<java.io.IOException>(e) != null) {
-            return UiText.Res(R.string.auth_err_network)
+            return networkError(e)
         }
         return UiText.Res(genericResId)
+    }
+
+    /**
+     * Сетевая ошибка. В DEBUG к тексту добавляется реальная причина —
+     * класс и сообщение корневого исключения плюс SUPABASE_URL. Без этого
+     * невозможно отличить сбой DNS от SSL/SNI-блокировки или пустого
+     * SUPABASE_URL в local.properties.
+     */
+    private fun networkError(e: Exception): UiText {
+        if (!BuildConfig.DEBUG) return UiText.Res(R.string.auth_err_network)
+        val root = generateSequence<Throwable>(e) { it.cause }.last()
+        val url = BuildConfig.SUPABASE_URL.ifBlank { "<ПУСТОЙ SUPABASE_URL>" }
+        val base = getApplication<Application>().getString(R.string.auth_err_network)
+        val cause = "${root::class.java.simpleName}: ${root.message ?: "без сообщения"}"
+        return UiText.RawString("$base\n\n[DEBUG] $cause\n$url")
     }
 
     /** true, если ошибка — неверный email/пароль (для подсветки полей). */
     private fun isInvalidCredentials(e: Exception): Boolean {
         val rest = findCause<RestException>(e) ?: return false
         val code = (rest as? AuthRestException)?.errorCode?.value ?: rest.error
-        return code == "invalid_credentials"
+        return code == "invalid_credentials" || code == "invalid_grant"
     }
 
     private inline fun <reified T : Throwable> findCause(e: Throwable): T? =

@@ -23,9 +23,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.familibalance.BuildConfig
 import com.example.familibalance.MainViewModel
 import com.example.familibalance.R
 import com.example.familibalance.data.model.ChildProfileState
+import com.example.familibalance.data.supabase.ProfileSync
 import com.example.familibalance.ui.components.GameButton
 import com.example.familibalance.ui.components.GameButtonVariant
 import com.example.familibalance.ui.components.GameIcon
@@ -111,6 +113,22 @@ fun PendingRequestScreen(
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center
             )
+            // В DEBUG показываем ответ сервера: без него невозможно отличить
+            // RLS-политику (42501) от отсутствующей RPC или выключенного
+            // Anonymous Sign-Ins.
+            if (BuildConfig.DEBUG) {
+                val detail = ProfileSync.lastPendingRegistrationError
+                if (!detail.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "[DEBUG] $detail",
+                        color = PendingTextSecondary,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
             if (onRetrySync != null) {
                 Spacer(modifier = Modifier.height(12.dp))
                 GameButton(

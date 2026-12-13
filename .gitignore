@@ -21,6 +21,9 @@ key.properties
 
 supabase/.temp/
 
+# Локальные дампы БД (хэши паролей, персональные данные) — не коммитим
+supabase/backups/
+
 release_notes_*.md
 release_v*.md
 

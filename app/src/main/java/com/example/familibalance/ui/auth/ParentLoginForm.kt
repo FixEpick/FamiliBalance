@@ -68,7 +68,11 @@ private fun parentFieldColors(hasError: Boolean) = OutlinedTextFieldDefaults.col
     unfocusedLabelColor = ParentTextSecondary,
     focusedTextColor = ParentTextPrimary,
     unfocusedTextColor = ParentTextPrimary,
-    cursorColor = if (hasError) ParentRed else ParentLime
+    cursorColor = if (hasError) ParentRed else ParentLime,
+    // Без явного errorTextColor Material3 берёт цвет из светлой схемы —
+    // чёрный текст на тёмном фоне виден только в состоянии ошибки.
+    errorTextColor = ParentTextPrimary,
+    errorCursorColor = ParentRed
 )
 
 /**

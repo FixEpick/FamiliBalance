@@ -101,13 +101,17 @@ fun FamiliBalanceTheme(
         )
     }
 
-    // Иконки статус-бара должны контрастировать с фоном: в светлых темах — тёмные.
+    // Иконки системных баров должны контрастировать с фоном.
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
             WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !config.isDark
+                // Статус-бар ВСЕГДА тёмный (SystemStatusBarScrim / цвет из темы),
+                // поэтому время и иконки всегда светлые (белые). Привязка к
+                // config.isDark давала чёрные цифры на тёмном фоне в светлых темах.
+                isAppearanceLightStatusBars = false
+                // Навигационная панель прозрачная — там ориентируемся на тему.
                 isAppearanceLightNavigationBars = !config.isDark
             }
         }

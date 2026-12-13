@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- windowOptOutEdgeToEdgeEnforcement существует только с API 35.
-         На API < 35 атрибут отсутствует — edge-to-edge там не навязывается. -->
+    <!-- windowOptOutEdgeToEdgeEnforcement работает только с API 35.
+         На API < 35 этот атрибут игнорируется, edge-to-edge там не включается. -->
     <style name="Theme.FamiliBalance" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/splash_background</item>
-        <!-- Edge-to-edge включается вручную через enableEdgeToEdge() в MainActivity.
-             Opt-out отключает принудительный edge-to-edge Android 15+ для окон
-             диалогов, чтобы поп-апы не уезжали под статус-бар/вырез. -->
+        <!-- Edge-to-edge отключён: политику задаёт enableEdgeToEdge() в MainActivity.
+             Opt-out отключает принудительный edge-to-edge Android 15+, чтобы
+             верхние панели и системные бары не наезжали друг на друга. -->
         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+        <!-- Статус-бар: тёмный непрозрачный фон + БЕЛЫЕ время и иконки.
+             Тема светлая (Material.Light) — без явного false система рисует
+             в баре чёрные цифры, которые сливаются с тёмным фоном. -->
+        <item name="android:statusBarColor">@color/status_bar</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="android:dialogTheme">@style/Theme.FamiliBalance.Dialog</item>
     </style>
 

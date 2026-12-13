@@ -8,8 +8,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
 import androidx.fragment.app.FragmentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -24,6 +29,8 @@ import com.example.familibalance.ui.AppSessionEffects
 import com.example.familibalance.ui.auth.ResetPasswordScreen
 import com.example.familibalance.ui.components.AppSplashScreen
 import com.example.familibalance.ui.components.ExitConfirmDialog
+import com.example.familibalance.ui.components.StatusBarColor
+import com.example.familibalance.ui.components.SystemStatusBarScrim
 import com.example.familibalance.ui.theme.*
 import com.example.familibalance.ui.update.UpdateDialog
 import com.example.familibalance.util.finishApp
@@ -98,10 +105,24 @@ class MainActivity : FragmentActivity() {
         // Тёмный UI → светлые иконки системных баров (иначе часы/батарея
         // сливаются с тёмным фоном статус-бара).
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            // Статус-бар — отдельная непрозрачная полоса в цвет верхних панелей.
+            // На API < 35 работает этот цвет, на API 35+ системные бары
+            // принудительно прозрачные — там полосу рисует SystemStatusBarScrim().
+            statusBarStyle = SystemBarStyle.dark(StatusBarColor.toArgb()),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
+        // Тема приложения светлая (Material.Light), поэтому система рисует
+        // в статус-баре чёрные цифры и иконки — на тёмном фоне их не видно.
+        // Принудительно включаем светлые (белые) значки.
+        WindowCompat.getInsetsController(window, window.decorView)
+            .isAppearanceLightStatusBars = false
         setContent {
+            // Compose/тема могут сбросить флаг внешнего вида — дублируем его
+            // на каждом кадре, пока активность жива.
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView)
+                    .isAppearanceLightStatusBars = false
+            }
             val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { updateViewModel.checkOnLaunch() }
 
@@ -116,6 +137,9 @@ class MainActivity : FragmentActivity() {
             val currentThemeId = ThemePreviewState.previewThemeId
                 ?: themeChild?.selectedThemeId ?: "COSMIC_BLUE"
             LocalizedAppContent {
+            // Корневой Box: под контентом рисуем непрозрачную полосу статус-бара
+            // (Box — inline, поэтому return@FamiliBalanceTheme ниже продолжает работать).
+            Box(modifier = Modifier.fillMaxSize()) {
             FamiliBalanceTheme(themeId = currentThemeId) {
                 // Пока грузится локальный стейт и Supabase восстанавливает сессию —
                 // показываем splash, чтобы не мигал экран входа перед админкой.
@@ -249,6 +273,9 @@ class MainActivity : FragmentActivity() {
                     onUpdate = { updateViewModel.startDownload() },
                     onDismiss = { updateViewModel.dismiss() }
                 )
+            }
+
+            SystemStatusBarScrim()
             }
             }
         }

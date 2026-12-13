@@ -73,6 +73,17 @@ internal object ProfileSync {
     private val pushMutex = Mutex()
 
     /**
+     * Техническая причина последнего сбоя отправки pending-заявки.
+     * Пишется из [registerPendingProfileCore] и читается UI в DEBUG-сборке
+     * (экран ожидания), чтобы было видно ответ сервера:
+     * «new row violates row-level security policy … (42501)»,
+     * «Could not find the function … register_child_profile» и т.п.
+     */
+    @Volatile
+    var lastPendingRegistrationError: String? = null
+        private set
+
+    /**
      * Last-writer-wins: удалённая версия state_json новее локальной?
      *
      * Основной критерий — монотонный [stateVersion] (не зависит от расхождения
@@ -90,6 +101,34 @@ internal object ProfileSync {
         remoteVersion < localVersion -> false
         else -> remoteTs > 0 && remoteTs > localTs
     }
+
+    /**
+     * Пары версий для save_profile_state.
+     *
+     * Модель версий: при каждом локальном изменении профиль получает
+     * инкремент `stateVersion` (FamilyRepositoryImpl.updateChildProfile).
+     * Значит в момент push `stateVersion` — это НОВАЯ ревизия, а версия
+     * строки на сервере — предыдущая (`stateVersion - 1`).
+     *
+     * RPC save_profile_state обновляет строку только если
+     * `p_expected_version` равен текущей `state_version`, а триггер
+     * enforce_family_profiles_version требует, чтобы
+     * `state_json->>'stateVersion'` было СТРОГО больше версии строки.
+     *
+     * Регресс (исправлено в v2.5.6): клиент отправлял `expected == payload`,
+     * сервер отвечал «конфликт версий», локальные изменения ребёнка
+     * откатывались из облака и никогда не сохранялись.
+     */
+    internal data class PushVersions(val expected: Long, val payload: Long)
+
+    internal fun pushVersionsFor(localVersion: Long): PushVersions = PushVersions(
+        expected = (localVersion - 1).coerceAtLeast(0),
+        payload = localVersion
+    )
+
+    /** JSON для state_json: несёт новую (уже инкрементированную) версию как есть. */
+    internal fun buildPushStateJson(child: ChildProfileState): String =
+        AppStateStorage.serializeSingleChild(child)
 
     /** JSON для чтения stateUpdatedAt из удалённого state_json (last-writer-wins). */
     private val stateJsonFormat = Json {
@@ -145,7 +184,11 @@ internal object ProfileSync {
      * запись подтверждена.
      */
     suspend fun registerPendingProfile(child: ChildProfileState): Boolean {
-        val supabase = SupabaseManager.client ?: return false
+        val supabase = SupabaseManager.client
+        if (supabase == null) {
+            lastPendingRegistrationError = "SupabaseManager.client = null (не задан SUPABASE_URL/ANON_KEY)"
+            return false
+        }
         return try {
             SupabaseManager.ensureSession()
             registerPendingProfileRemote(supabase, child)
@@ -153,6 +196,7 @@ internal object ProfileSync {
             throw e
         } catch (e: Exception) {
             Log.e("SupabaseManager", "registerPendingProfile failed для ${child.id}: ${e.message}", e)
+            lastPendingRegistrationError = "${e::class.simpleName}: ${e.message}".take(400)
             false
         }
     }
@@ -170,7 +214,7 @@ internal object ProfileSync {
         return registerPendingProfileCore(
             child = child,
             rpcCall = {
-                supabase.postgrest.rpc(
+                val result = supabase.postgrest.rpc(
                     "register_child_profile",
                     buildJsonObject {
                         put("p_user_id", JsonPrimitive(child.id))
@@ -179,6 +223,17 @@ internal object ProfileSync {
                         put("p_state_json", JsonPrimitive(jsonString))
                     }
                 )
+                // RPC может вернуть false без исключения (например, родитель
+                // с таким email ещё не зарегистрирован). Раньше это молча
+                // считалось успехом — заявка терялась, а родитель её не видел.
+                // Пустой ответ (функция returns void) — это успех.
+                val raw = result.data.trim().removeSurrounding("\"").lowercase()
+                if (raw == "false" || raw == "0") {
+                    throw IllegalStateException(
+                        "register_child_profile вернул false " +
+                            "(родитель '${child.parentEmail}' не найден в auth.users?)"
+                    )
+                }
             },
             upsertCall = {
                 supabase.from("family_profiles").upsert(
@@ -208,19 +263,29 @@ internal object ProfileSync {
     ): Boolean {
         try {
             rpcCall()
+            lastPendingRegistrationError = null
             Log.d("SupabaseManager", "register_child_profile RPC ok для ${child.id}")
             return true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // Причина сохраняется для DEBUG-диагностики на экране ожидания:
+            // чаще всего это отсутствующая RPC-функция или отключённый Anonymous Sign-Ins.
+            lastPendingRegistrationError =
+                "RPC register_child_profile: ${e::class.simpleName}: ${e.message}".take(400)
             Log.w("SupabaseManager", "register_child_profile RPC недоступен для ${child.id} (${e.message}) — fallback на upsert")
         }
         return try {
             upsertCall()
+            lastPendingRegistrationError = null
             true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            // Именно этот текст чаще всего и есть ответ сервера:
+            // new row violates row-level security policy for table "family_profiles" (42501)
+            lastPendingRegistrationError =
+                "upsert family_profiles: ${e::class.simpleName}: ${e.message}".take(400)
             Log.e("SupabaseManager", "registerPendingProfile upsert failed для ${child.id}: ${e.message}")
             false
         }
@@ -275,6 +340,8 @@ internal object ProfileSync {
             }
             try {
             SupabaseManager.ensureSession()
+            val sessionUid = runCatching { supabase.auth.currentUserOrNull()?.id }.getOrNull()
+            Log.d("SupabaseManager", "push ${child.id}: session=$sessionUid, вход в pushMutex")
             pushMutex.withLock {
                 try {
                     var hasUploadedNewPhoto = false
@@ -407,15 +474,17 @@ internal object ProfileSync {
 
                     while (attempts < 2 && !success) {
                         attempts++
-                        val jsonString = AppStateStorage.serializeSingleChild(currentChildToPush)
+                        // VER: ожидаемая версия строки = payload - 1 (см. pushVersionsFor).
+                        val versions = pushVersionsFor(currentChildToPush.stateVersion)
+                        val jsonString = buildPushStateJson(currentChildToPush)
 
-                        val resp = runCatching {
+                        val respResult = runCatching {
                             val result = supabase.postgrest.rpc(
                                 "save_profile_state",
                                 buildJsonObject {
                                     put("p_user_id", JsonPrimitive(child.id))
                                     put("p_new_state", JsonPrimitive(jsonString))
-                                    put("p_expected_version", JsonPrimitive(currentChildToPush.stateVersion))
+                                    put("p_expected_version", JsonPrimitive(versions.expected))
                                 }
                             )
                             val element = Json.parseToJsonElement(result.data)
@@ -431,7 +500,16 @@ internal object ProfileSync {
                                     actualState = obj["actual_state"]?.jsonPrimitive?.contentOrNull
                                 )
                             } else null
-                        }.getOrNull()
+                        }
+                        respResult.exceptionOrNull()?.let { e ->
+                            if (e is CancellationException) throw e
+                            Log.e("SupabaseManager", "Профиль ${child.id}: save_profile_state упал: ${e.message}", e)
+                        }
+                        val resp = respResult.getOrNull()
+                        Log.d(
+                            "SupabaseManager",
+                            "push ${child.id}: resp success=${resp?.success} current_version=${resp?.currentVersion} null=${resp == null} expected=${versions.expected}"
+                        )
 
                         if (resp?.success == true) {
                             success = true
@@ -454,7 +532,9 @@ internal object ProfileSync {
                         } else if (resp != null && !resp.success) {
                             if (resp.currentVersion == 0L || resp.actualState.isNullOrBlank()) {
                                 Log.d("SupabaseManager", "Профиль ${child.id}: save_profile_state вернул success=false (version=0 или пустой state), выполняем прямой fallback upsert")
-                                val nextVersion = currentChildToPush.stateVersion + 1
+                                // Версия уже инкрементирована локально — пишем её как есть,
+                                // иначе триггер увидит расхождение с state_json.
+                                val nextVersion = versions.payload
                                 supabase.from("family_profiles").upsert(
                                     FamilyProfileRow(
                                         user_id = child.id,

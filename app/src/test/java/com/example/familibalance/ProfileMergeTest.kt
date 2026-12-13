@@ -29,4 +29,23 @@ class ProfileMergeTest {
         val child = ChildProfileState(id = "c1", name = "Test", avatar = "🧒", initialBalance = 100)
         assertTrue(ProfileMerge.verifyLedgerInvariant(child))
     }
+
+    /**
+     * Регресс v2.5.5: локальный счётчик версий ушёл вперёд (15), пока push'и
+     * падали, а сервер остался на 4. При maxOf(local, server) + 1 retry снова
+     * не совпадал с ожидаемой версией — конфликт зацикливался, и изменения
+     * ребёнка никогда не доходили до облака.
+     */
+    @Test
+    fun `merge anchors version to server, not to drifted local counter`() {
+        val serverChild = ChildProfileState(id = "c1", name = "Test", avatar = "🧒", initialBalance = 100)
+            .copy(stateVersion = 4)
+        val freshLocal = ChildProfileState(id = "c1", name = "Test", avatar = "🧒", initialBalance = 100)
+            .copy(stateVersion = 15)
+
+        val merged = ProfileMerge.mergeConflictState(serverChild, freshLocal, serverVersion = 4)
+
+        // Следующая ревизия = серверная + 1, иначе повторный push не сойдётся.
+        assertEquals(5L, merged.stateVersion)
+    }
 }

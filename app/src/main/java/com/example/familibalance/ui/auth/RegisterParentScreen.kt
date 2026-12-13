@@ -2,6 +2,7 @@ package com.example.familibalance.ui.auth
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -87,7 +89,17 @@ fun RegisterParentScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    val focusManager = LocalFocusManager.current
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            // Тап по свободному месту экрана снимает фокус и прячет клавиатуру.
+            .clickable(
+                indication = null,
+                interactionSource = remember { MutableInteractionSource() }
+            ) { focusManager.clearFocus() }
+    ) {
         CyberBackground()
 
         val pending = pendingChild
@@ -98,6 +110,9 @@ fun RegisterParentScreen(
                 onApproved = onPlayerSuccess,
                 syncFailed = pendingSyncFailed,
                 onRetrySync = {
+                    // Сразу прячем ошибку: видно, что запрос действительно ушёл.
+                    // Если снова не удалось — текст вернётся с новой причиной.
+                    pendingSyncFailed = false
                     mainViewModel.retryPendingRegistration(pending) { ok ->
                         pendingSyncFailed = !ok
                     }

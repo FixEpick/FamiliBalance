@@ -57,7 +57,11 @@ object ProfileMerge {
                 resolveCustomQuestStatus(serverCq, localCq)
             } + freshLocal.customQuests.filter { serverChild.customQuests.none { c -> c.id == it.id } },
             historyItems = (serverChild.historyItems + freshLocal.historyItems).distinctBy { it.date to it.time },
-            stateVersion = maxOf(serverVersion, freshLocal.stateVersion) + 1,
+            // Версия якорится к СЕРВЕРНОЙ, а не к локальной: локальный счётчик
+            // мог уйти вперёд, пока push'и падали (revision 15 против 4 на сервере).
+            // При maxOf(local, server)+1 retry снова не совпадал с ожидаемой
+            // версией и конфликт зацикливался — изменения никогда не сохранялись.
+            stateVersion = serverVersion + 1,
             stateUpdatedAt = System.currentTimeMillis()
         )
     }

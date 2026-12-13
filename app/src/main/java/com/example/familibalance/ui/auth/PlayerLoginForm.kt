@@ -55,7 +55,11 @@ private fun loginFieldColors(hasError: Boolean) = OutlinedTextFieldDefaults.colo
     unfocusedLabelColor = LoginTextSecondary,
     focusedTextColor = LoginTextPrimary,
     unfocusedTextColor = LoginTextPrimary,
-    cursorColor = if (hasError) LoginRed else LoginLime
+    cursorColor = if (hasError) LoginRed else LoginLime,
+    // Иначе в состоянии ошибки Material3 красит вводимый текст в цвет
+    // error из светлой схемы — тёмный текст на тёмном фоне.
+    errorTextColor = LoginTextPrimary,
+    errorCursorColor = LoginRed
 )
 
 /**

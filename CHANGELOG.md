@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.5.6] — 2026-12-13
+
+### 🔄 Sync — critical fixes
+- **Child changes are no longer lost:** daily check-in, quests, rewards and fines used to apply locally only and never reached the cloud. They now persist on the server and appear on every device.
+- **Child sign-in from any device:** after a sign-out/reinstall/device change the profile is re-bound to the current session by PIN. Previously the server silently rejected every write, and the app still reported “all synced”.
+- **Version self-healing:** when the local revision counter drifts from the server (long offline, failed pushes) the client re-anchors to the server version and re-sends — no data loss, no endless conflict loop.
+- **Pull-to-refresh** reliably pulls fresh cloud data.
+
+### 🗑️ Account deletion
+- **Fixed:** deleting a child account left the profile row orphaned in the cloud. The profile, PIN attempt counters and the auth user are now all removed.
+
+### 🛡️ Guard against “empty” builds
+- **Release build now fails** when `SUPABASE_URL` / `SUPABASE_ANON_KEY` are missing. This is exactly why v2.5.5 shipped without server access at all.
+
+### ✅ Tests
+- **271 unit tests** (new: child sign-in response contract, PIN hash interop, push version invariant, merge version anchoring).
+- **End-to-end sync smoke test** (`supabase/tools/sync-smoke.ps1`): register → approve → push → re-login → push → delete. 13 checks.
+
 ## [2.5.5] — 2026-12-15
 
 ### 🚀 Splash screen hang fixed

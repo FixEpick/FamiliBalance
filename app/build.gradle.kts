@@ -19,15 +19,28 @@ if (file("google-services.json").exists()) {
 
 // GitHub repo РґР»СЏ РїСЂРѕРІРµСЂРєРё РѕР±РЅРѕРІР»РµРЅРёР№ (owner/name). Р—Р°РјРµРЅРёС‚Рµ РЅР° СЂРµР°Р»СЊРЅС‹Р№.
 // Р§РёС‚Р°РµС‚СЃСЏ РЅР° СѓСЂРѕРІРЅРµ СЃРєСЂРёРїС‚Р°: Р·РЅР°С‡РµРЅРёРµ РЅСѓР¶РЅРѕ Рё РІ defaultConfig, Рё РІ guard release-Р·Р°РґР°С‡.
+// local.properties читается только на этапе конфигурации. Путь нужен и в android{}
+// (ключи Supabase), и ниже — чтобы объявить файл входом generate*BuildConfig.
+val localPropertiesFile = rootProject.file("local.properties")
+
 val githubRepoProps = Properties().apply {
-    val localPropsFile = rootProject.file("local.properties")
-    if (localPropsFile.exists()) {
-        localPropsFile.inputStream().use { load(it) }
+    if (localPropertiesFile.exists()) {
+        localPropertiesFile.inputStream().use { load(it) }
     }
 }
 val githubRepo = githubRepoProps.getProperty("GITHUB_REPO")
     ?: (project.findProperty("GITHUB_REPO") as? String)
     ?: "user/familibalance"
+
+// Значения Supabase продублированы на уровне скрипта (android{} имеет свою область
+// видимости): они нужны guard'у release-задач, который не должен захватывать
+// Gradle-скрипт — иначе configuration cache не сможет его сериализовать.
+val guardSupabaseUrl = githubRepoProps.getProperty("SUPABASE_URL")
+    ?: (project.findProperty("SUPABASE_URL") as? String)
+    ?: ""
+val guardSupabaseAnonKey = githubRepoProps.getProperty("SUPABASE_ANON_KEY")
+    ?: (project.findProperty("SUPABASE_ANON_KEY") as? String)
+    ?: ""
 
 android {
     namespace = "com.example.familibalance"
@@ -40,9 +53,8 @@ android {
     // РљР»СЋС‡Рё Supabase Р±РµСЂСѓС‚СЃСЏ РёР· local.properties / gradle.properties,
     // С‡С‚РѕР±С‹ РЅРµ С…СЂР°РЅРёС‚СЊ РёС… РІ РёСЃС…РѕРґРЅРѕРј РєРѕРґРµ. Fallback вЂ” РїСѓСЃС‚С‹Рµ СЃС‚СЂРѕРєРё.
     val localProps = Properties().apply {
-        val localPropsFile = rootProject.file("local.properties")
-        if (localPropsFile.exists()) {
-            localPropsFile.inputStream().use { load(it) }
+        if (localPropertiesFile.exists()) {
+            localPropertiesFile.inputStream().use { load(it) }
         }
     }
     val supabaseUrl = localProps.getProperty("SUPABASE_URL")
@@ -68,8 +80,8 @@ android {
         applicationId = "com.example.familibalance"
         minSdk = 24
         targetSdk = 37
-        versionCode = 50
-        versionName = "2.5.5"
+        versionCode = 51
+        versionName = "2.5.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -147,6 +159,14 @@ android {
 // Project (РёРЅР°С‡Рµ configuration cache РЅРµ РјРѕР¶РµС‚ СЃРµСЂРёР°Р»РёР·РѕРІР°С‚СЊ Р·Р°РґР°С‡Сѓ).
 val keyPropertiesPath = rootProject.file("key.properties").absolutePath
 
+// local.properties НЕ является входом generate*BuildConfig по умолчанию:
+// после правки SUPABASE_URL / SUPABASE_ANON_KEY задача остаётся UP-TO-DATE
+// и в APK уезжает старое значение из BuildConfig. Регистрируем файл явно.
+tasks.matching { it.name.startsWith("generate") && it.name.endsWith("BuildConfig") }
+    .configureEach {
+        if (localPropertiesFile.exists()) inputs.file(localPropertiesFile)
+    }
+
 // Baseline Profile: единый профиль для всех вариантов, исходник коммитим
 // в репозиторий (src/main/generated/baselineProfiles/).
 baselineProfile {
@@ -163,7 +183,13 @@ val releaseCertSha256 =
 // Release guard lives in a top-level function: the doFirst lambda must not
 // capture the Gradle script object, otherwise the configuration cache cannot
 // serialize it (fails on assembleRelease/packageRelease* tasks).
-fun Task.guardReleaseBuild(kpPath: String, repo: String, expectedSha256: String) {
+fun Task.guardReleaseBuild(
+    kpPath: String,
+    repo: String,
+    expectedSha256: String,
+    supabaseUrl: String,
+    supabaseAnonKey: String
+) {
     doFirst {
         val kpFile = File(kpPath)
         val kp = Properties().apply {
@@ -182,6 +208,25 @@ fun Task.guardReleaseBuild(kpPath: String, repo: String, expectedSha256: String)
             throw GradleException(
                 "Set a real GITHUB_REPO for update checks " +
                     "(local.properties or -PGITHUB_REPO=owner/name)."
+            )
+        }
+
+        // Регресс v2.5.5: релиз собрался с пустыми SUPABASE_URL / SUPABASE_ANON_KEY,
+        // и приложение полностью потеряло вход и синхронизацию (BuildConfig пустой,
+        // SupabaseConfig.isConfigured() = false, SupabaseManager.client = null).
+        // Такой APK выпускать нельзя — падаем до сборки.
+        if (!supabaseUrl.startsWith("http", ignoreCase = true)) {
+            throw GradleException(
+                "SUPABASE_URL is empty or invalid ('$supabaseUrl')! Release build is forbidden. " +
+                    "Set SUPABASE_URL in local.properties (https://<ref>.supabase.co)."
+            )
+        }
+        // Плейсхолдеры из шаблонов содержат нелатинские символы — ловим их, не сравнивая
+        // с конкретной кириллической строкой (хрупко при смене кодировки файла).
+        if (supabaseAnonKey.isBlank() || supabaseAnonKey.any { it.code > 127 }) {
+            throw GradleException(
+                "SUPABASE_ANON_KEY is empty or a placeholder! Release build is forbidden. " +
+                    "Set SUPABASE_ANON_KEY in local.properties."
             )
         }
 
@@ -232,7 +277,13 @@ tasks.matching {
     it.name.contains("Release", ignoreCase = true) &&
         (it.name.startsWith("assemble") || it.name.startsWith("bundle") || it.name.startsWith("package"))
 }.configureEach {
-    guardReleaseBuild(keyPropertiesPath, githubRepo, releaseCertSha256)
+    guardReleaseBuild(
+        keyPropertiesPath,
+        githubRepo,
+        releaseCertSha256,
+        guardSupabaseUrl,
+        guardSupabaseAnonKey
+    )
 }
 dependencies {
     implementation(platform(libs.androidx.compose.bom))

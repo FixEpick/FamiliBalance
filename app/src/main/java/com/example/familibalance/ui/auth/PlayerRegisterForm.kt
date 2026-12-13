@@ -74,7 +74,11 @@ private fun registerFieldColors(hasError: Boolean = false) = OutlinedTextFieldDe
     unfocusedLabelColor = RegisterTextSecondary,
     focusedTextColor = RegisterTextPrimary,
     unfocusedTextColor = RegisterTextPrimary,
-    cursorColor = if (hasError) RegisterRed else RegisterLime
+    cursorColor = if (hasError) RegisterRed else RegisterLime,
+    // В состоянии ошибки Material3 берёт error-цвета из светлой схемы —
+    // вводимый текст становится чёрным и не читается на тёмном фоне.
+    errorTextColor = RegisterTextPrimary,
+    errorCursorColor = RegisterRed
 )
 
 /**

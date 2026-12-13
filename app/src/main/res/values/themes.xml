@@ -4,6 +4,11 @@
     <style name="Theme.FamiliBalance" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/splash_background</item>
         <item name="android:dialogTheme">@style/Theme.FamiliBalance.Dialog</item>
+        <!-- Статус-бар: тёмный непрозрачный фон + БЕЛЫЕ (светлые) время и иконки.
+             Тема светлая (Material.Light), поэтому без явного windowLightStatusBar=false
+             система рисует в баре чёрные цифры и значки. -->
+        <item name="android:statusBarColor">@color/status_bar</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 
     <style name="Theme.FamiliBalance.Dialog" parent="android:Theme.Material.Light.Dialog">

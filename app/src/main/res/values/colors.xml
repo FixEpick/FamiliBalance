@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="splash_background">#070919</color>
+    <!-- Фон системного статус-бара: совпадает с SystemStatusBarScrim (ui/components). -->
+    <color name="status_bar">#0F172A</color>
 </resources>

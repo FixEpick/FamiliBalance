@@ -170,6 +170,12 @@ class FamilyRepositoryImpl(context: Context) : FamilyRepository {
     internal val pushAttemptCount = java.util.concurrent.atomic.AtomicInteger(0)
 
     override fun pushChildProfile(child: ChildProfileState) {
+        // Диагностика: push может быть пропущен молча (pending/sandbox),
+        // и тогда изменения остаются только на устройстве без единой записи в лог.
+        Log.d(
+            "SupabaseManager",
+            "push ${child.id}: status=${child.status} sandbox=${child.isSandbox} v=${child.stateVersion}"
+        )
         if (child.status == "pending") return
         // Песочница (isSandbox) — локальный тестовый профиль:
         // в облако не отправляем, dirty-метку не ставим.
