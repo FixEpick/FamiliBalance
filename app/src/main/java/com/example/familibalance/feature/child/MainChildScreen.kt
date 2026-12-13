@@ -327,11 +327,6 @@ fun MainChildScreen(
                     } else {
                         selectedTheme.title
                     },
-                    themeColors = listOf(
-                        selectedTheme.accent,
-                        selectedTheme.backgroundGradientEnd,
-                        selectedTheme.cardBackground
-                    ),
                     onOpenThemes = { onOpenStyleShop(StyleShopTab.THEMES) }
                 )
             }

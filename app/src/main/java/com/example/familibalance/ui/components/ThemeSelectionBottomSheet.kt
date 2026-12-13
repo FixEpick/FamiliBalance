@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.example.familibalance.AppLocaleContent
@@ -136,7 +138,7 @@ fun ThemeSelectionBottomSheet(
                     .padding(bottom = 20.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    CloudStyleIcon(type = CloudIconType.SHOP_THEMES, size = 30.dp)
+                    ThemedIconBadge(icon = Icons.Rounded.Palette, size = 38.dp, iconSize = 22.dp)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = sheetTitle,
