@@ -62,8 +62,7 @@ data class TodayTaskItem(
     val key: String,
     val title: String,
     val reward: String,
-    val emoji: String,
-    /** Иллюстративная иконка задания; если задана — рисуется вместо [emoji]. */
+    /** Иллюстративная иконка задания; если не задана — рисуется нейтральный «список». */
     val icon: CloudIconType? = null,
     val status: QuestStatus,
     val frequencyBadge: String? = null,
@@ -261,11 +260,8 @@ private fun TodayTaskRow(
                     .background(AccentColor.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
-                if (task.icon != null) {
-                    CloudStyleIcon(type = task.icon, size = 40.dp)
-                } else {
-                    Text(task.emoji, fontSize = 23.sp)
-                }
+                // Всегда глиняный глиф: эмодзи из набора убраны.
+                CloudGlyph(type = task.icon ?: CloudIconType.TASKS, size = 38.dp)
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {

@@ -1,6 +1,5 @@
 package com.example.familibalance.ui.components
 
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -25,18 +24,25 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.familibalance.ui.theme.icons.ClayGameIcon
 
 /**
- * Единый набор векторных иконок Family Balance.
- * Заменяет системные эмодзи там, где нужен единый игровой стиль
- * на любых устройствах. Рисуются Material Symbols — единый контурный стиль.
+ * Единый набор игровых и служебных иконок Family Balance.
+ *
+ * История: сначала здесь были системные эмодзи (разный вид на разных
+ * прошивках), затем Material Symbols на акцентной плашке. Теперь иконки
+ * рисуются «глиной» — тем же объёмом, светом и контуром, что у аватаров
+ * и иконок разделов (`ui.theme.icons`).
+ *
+ * Поле [image] оставлено как совместимый справочник исходного глифа:
+ * оно больше не используется для отрисовки, но не удаляется, чтобы не
+ * ломать существующие ссылки в коде и тестах (см. `AGENTS.md` §5).
  */
 enum class GameIconType(val image: ImageVector) {
     Rocket(Icons.Filled.RocketLaunch),
@@ -65,17 +71,25 @@ enum class GameIconType(val image: ImageVector) {
     Refresh(Icons.Filled.Refresh)
 }
 
+/**
+ * Иконка в «глиняном» стиле.
+ *
+ * [tint] = [Color.Unspecified] — цвет берётся из темы. Явный цвет
+ * передают кнопки и капсулы награды, чтобы иконка совпадала с плашкой.
+ */
 @Composable
 fun GameIcon(
     icon: GameIconType,
     modifier: Modifier = Modifier,
     tint: Color = Color.Unspecified,
-    size: Dp = 24.dp
+    size: Dp = 24.dp,
+    contentDescription: String? = null
 ) {
-    Icon(
-        imageVector = icon.image,
-        contentDescription = null,
+    ClayGameIcon(
+        type = icon,
+        modifier = modifier,
+        size = size,
         tint = tint,
-        modifier = modifier.size(size)
+        contentDescription = contentDescription
     )
 }

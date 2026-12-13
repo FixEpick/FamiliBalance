@@ -8,7 +8,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,9 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -50,36 +46,39 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
-import com.example.familibalance.ui.components.EmojiIcon
 import com.example.familibalance.ui.theme.CloudGlyph
 import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
 import com.example.familibalance.ui.theme.LocalAppPalette
-import com.example.familibalance.ui.theme.TextMuted
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.glassCard
+import com.example.familibalance.ui.theme.icons.ClayIcon
+import com.example.familibalance.ui.theme.icons.ClayStreakCellState
+import com.example.familibalance.ui.theme.icons.ClayStreakDayCell
+import com.example.familibalance.ui.theme.icons.FireAmber
+import com.example.familibalance.ui.theme.icons.FireOrange
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** Тёплая «огненная» палитра — одинакова в тёмной и светлой темах. */
-private val FireOrange = Color(0xFFFF8A3D)
-private val FireAmber = Color(0xFFFFC64D)
-private val FireDeep = Color(0xFFFF6B1A)
-
 /**
- * Карточка серии «Огненные карточки»: заголовок со счётчиком и 7 ячеек-дней.
+ * Карточка серии «Серия без штрафов»: заголовок со счётчиком и 7 ячеек-дней.
+ *
+ * Переработана под общий «глиняный» стиль (см. `ClayStreakDayCell`):
+ * раньше ячейки были плоскими — жёсткий бордер, линейный оранжевый
+ * градиент и `shadow`-свечение, — и на фоне объёмных карточек выглядели
+ * как элементы другого приложения.
  *
  * Состояния ячеек:
- * - пройденный день — тёплый градиент, тёплая рамка и яркий огонёк;
- * - сегодняшний (ещё не засчитан) — светящаяся рамка и подсказка «Жми»,
- *   по тапу — виброотклик, пружинная анимация и чек-ин;
- * - будущие — полупрозрачные с тонкой обводкой.
+ * - пройденный день — тёплый глиняный медальон с пламенем;
+ * - сегодняшний (ещё не засчитан) — пустая плитка с акцентной кромкой
+ *   и подсказкой «Жми», по тапу — виброотклик, пружина и чек-ин;
+ * - будущие — тихие плитки без блика, чтобы не спорить с активными днями.
  *
- * При 7/7 блок коротко «вспыхивает» и под ячейками появляется
- * поздравительный бейдж; со следующего дня шкала начинается заново.
+ * При 7/7 блок коротко «вспыхивает» и под ячейками появляется бейдж;
+ * со следующего дня шкала начинается заново.
  */
 @Composable
 fun StreakFlameCard(
@@ -184,22 +183,26 @@ fun StreakFlameCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(FireOrange.copy(alpha = 0.22f), FireAmber.copy(alpha = 0.22f))
-                            )
-                        )
-                        .border(1.dp, FireAmber.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                        .background(FireAmber.copy(alpha = 0.14f))
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "🎉 $weekDoneText",
-                        color = FireAmber,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Праздник — глиняная хлопушка в тёплом тоне серии.
+                        CloudGlyph(
+                            type = CloudIconType.CELEBRATION,
+                            size = 20.dp,
+                            tint = FireAmber
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = weekDoneText,
+                            color = FireAmber,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }
@@ -207,8 +210,8 @@ fun StreakFlameCard(
 }
 
 /**
- * Одна «огненная» ячейка дня: пройденная — тёплый градиент с огоньком,
- * сегодняшняя — светящаяся рамка с подсказкой, будущая — полупрозрачная.
+ * Одна ячейка дня: вся «глина» — в [ClayStreakDayCell], здесь остаётся
+ * только поведение (тап, виброотклик, пружина) и подсказка «+ / Жми».
  */
 @Composable
 private fun RowScope.FireDayCell(
@@ -221,22 +224,16 @@ private fun RowScope.FireDayCell(
 ) {
     val scope = rememberCoroutineScope()
     val scale = remember { Animatable(1f) }
-    val shape = RoundedCornerShape(12.dp)
-
-    val borderColor = when {
-        isDone -> FireAmber.copy(alpha = 0.85f)
-        isToday -> FireOrange
-        else -> TextMuted.copy(alpha = 0.3f)
-    }
-    val backgroundBrush: Brush = when {
-        isDone -> Brush.linearGradient(listOf(FireDeep, FireAmber))
-        isToday -> Brush.linearGradient(
-            listOf(FireOrange.copy(alpha = 0.12f), FireAmber.copy(alpha = 0.06f))
-        )
-        else -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+    val state = when {
+        isDone -> ClayStreakCellState.DONE
+        isToday -> ClayStreakCellState.TODAY
+        else -> ClayStreakCellState.FUTURE
     }
 
-    Box(
+    ClayStreakDayCell(
+        state = state,
+        // Сегодняшняя ячейка мягко светится всегда — это «приглашение».
+        glowAlpha = if (isDone) glowAlpha else if (isToday) 0.35f else 0f,
         modifier = Modifier
             .weight(1f)
             .height(44.dp)
@@ -244,15 +241,6 @@ private fun RowScope.FireDayCell(
                 scaleX = scale.value
                 scaleY = scale.value
             }
-            .clip(shape)
-            .background(backgroundBrush)
-            .border(if (isToday) 2.dp else 1.dp, borderColor, shape)
-            .shadow(
-                elevation = (10f * glowAlpha).dp,
-                shape = shape,
-                ambientColor = FireAmber,
-                spotColor = FireAmber
-            )
             .then(
                 if (isToday) {
                     Modifier
@@ -277,16 +265,10 @@ private fun RowScope.FireDayCell(
                 } else {
                     Modifier
                 }
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        when {
-            isDone -> CloudGlyph(
-                type = CloudIconType.STREAK,
-                size = 20.dp,
-                tint = FireOrange
             )
-            isToday -> Column(
+    ) {
+        if (isToday) {
+            Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -303,7 +285,6 @@ private fun RowScope.FireDayCell(
                     fontWeight = FontWeight.Medium
                 )
             }
-            else -> Unit
         }
     }
 }
@@ -339,11 +320,12 @@ fun StreakBonusBanner(
                 modifier = Modifier.size(40.dp)
             ) {
                 val closeDesc = stringResource(R.string.a11y_close_button)
-                EmojiIcon(
-                    emoji = "✕",
-                    size = 22.dp,
-                    color = LocalAppPalette.current.primaryNeon,
-                    fontWeight = FontWeight.Bold,
+                // Крестик теперь из общего глиняного набора: та же толщина
+                // и объём, что у остальных иконок, а не текстовый глиф.
+                ClayIcon(
+                    type = CloudIconType.CROSS,
+                    size = 18.dp,
+                    baseColor = LocalAppPalette.current.primaryNeon,
                     contentDescription = closeDesc
                 )
             }

@@ -249,7 +249,7 @@ fun MainViewModel.claimQuestReward(userId: String, questType: String) {
                     fivesCount = updated.fivesCount + c5,
                     historyItems = gradeEntries + updated.historyItems
                 )
-                questTitle = "📚 Итоги недели (Дневник)"
+                questTitle = "Итоги недели (Дневник)"
                 rewardAmount = profile.diaryApprovedReward
                 rewardKind = GamificationEngine.QuestKind.DIARY
                 rewardXpOverride = c5 * GamificationEngine.DIARY_GRADE5_XP +

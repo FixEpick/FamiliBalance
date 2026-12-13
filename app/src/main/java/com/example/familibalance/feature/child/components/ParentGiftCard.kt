@@ -4,8 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,7 +15,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
-import com.example.familibalance.ui.components.ThemedIconBadge
 import com.example.familibalance.data.model.ParentGiftType
 import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.theme.*
@@ -201,13 +198,9 @@ fun ParentGiftEntry(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Купон/билет — векторная иконка в акцентной плашке, как у соседних
-            // блоков главной (вместо эмодзи-подарка).
-            ThemedIconBadge(
-                icon = Icons.Rounded.ConfirmationNumber,
-                size = 34.dp,
-                iconSize = 20.dp
-            )
+            // Подарок — глиняная иконка в объёмной плашке, как у соседних
+            // блоков главной.
+            CloudStyleIcon(type = CloudIconType.GIFT, size = 34.dp)
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

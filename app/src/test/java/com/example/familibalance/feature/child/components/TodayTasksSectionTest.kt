@@ -43,7 +43,6 @@ class TodayTasksSectionTest {
         key = "task-$index",
         title = "Task $index",
         reward = "+10",
-        emoji = "⭐",
         status = status
     )
 

@@ -1,5 +1,33 @@
 # Changelog
 
+## [2.5.12] — 2026-12-14
+
+### 🧱 Clay-style icons
+- **One material with the mascots:** volume, top-left highlight, bevel and outline instead of flat Material glyphs.
+- **27 section icons:** home, tasks, achievements, history, goal, screen time, streak, wallet, closet, room, diary, gift, settings, theme shop, honest cat, coin, star, trophy, camera, eye, lock, check, cross, celebration, info, pencil, trash.
+- **24 game icons** (`GameIconType`): rocket, family, gamepad, person, phone, globe, arrows, refresh, warning, list. Where the meaning matches a section, the same drawing is reused.
+- **Utility icons** (arrows, eye, refresh, language, list) use a bold silhouette without gloss: at 16 dp in input fields the highlight hurt legibility.
+- **Badges and plates** inside cards are now volumetric: settings, goal, honest cat, gifts, screen time, palette.
+
+### 🔥 No-penalty streak
+- **Redrawn end to end:** clay medallions with a flame instead of flat gradients, hard borders and `shadow` glow.
+- **“Today”** is a hollow raised tile with an accent edge and a soft halo, so it clearly invites a tap.
+- **Future days** are quiet tiles without gloss or bevel: the row keeps its rhythm without competing with active days.
+- **7/7 badge** uses a clay party popper in the streak's warm tone; spring animation, haptics and check-in logic are untouched.
+
+### 🚫 Emoji removed from the UI
+- **~40 strings** in RU/EN: section headers, buttons, dialog titles, statuses, economy legends.
+- **Camera, offline status, crosses, checks, coins, shields, onboarding particles** now use clay icons.
+- **`systemTitle()` understands titles without emoji**, so records already stored in the database keep being localized.
+
+### 🧹 Code cleanup
+- Removed the `emoji` parameters from `TaskCard`, `EmptyState`, `IconBadge` and the `TodayTaskItem` field.
+- Deleted the now unused `EmojiIcon` and `ThemedIconBadge` components.
+
+### 🌗 Readability and tests
+- Icon palette is derived from the theme with a guaranteed contrast; the bottom navigation still distinguishes selected and unselected tabs.
+- **424 unit tests**, including contrast checks for streak cells and the icon palette across all 8 themes.
+
 ## [2.5.11] — 2026-12-19
 
 ### 🎬 Onboarding

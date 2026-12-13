@@ -28,6 +28,7 @@ import com.example.familibalance.R
 import com.example.familibalance.ui.theme.AccentButtonShape
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.CloudAvatar
+import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.IconBadge
 import com.example.familibalance.ui.theme.StatusYellow
@@ -44,7 +45,7 @@ fun LazyListScope.pendingRequestsSection(
     item {
         Spacer(modifier = Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(emoji = "📩", size = 30.dp, emojiSize = 15.dp)
+            IconBadge(icon = CloudIconType.TASKS, size = 30.dp)
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.admin_set_requests_title),

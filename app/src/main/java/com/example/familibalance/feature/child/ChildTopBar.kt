@@ -1,6 +1,5 @@
 package com.example.familibalance.feature.child
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,10 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.HelpOutline
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Icon
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -37,11 +32,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.data.model.ChildProfileState
-import com.example.familibalance.ui.components.EmojiIcon
+import com.example.familibalance.ui.components.GameIcon
+import com.example.familibalance.ui.components.GameIconType
 import com.example.familibalance.ui.components.childDisplayName
 import com.example.familibalance.ui.theme.CloudAvatar
 import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.CloudStyleIcon
+import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.ui.theme.LocalAppPalette
 import com.example.familibalance.ui.theme.LocalAppTheme
 import com.example.familibalance.ui.theme.StatusYellowText
@@ -96,37 +93,38 @@ internal fun ChildTopBar(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!isSynced) {
-                    EmojiIcon(
-                        emoji = "📴",
+                    // Офлайн-статус — глиняный треугольник из общего набора.
+                    GameIcon(
+                        icon = GameIconType.Warning,
                         size = 16.dp,
-                        color = StatusYellowText,
+                        tint = StatusYellowText,
                         contentDescription = offlineDesc
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-                // Векторные иконки вместо эмодзи/иллюстраций: цвет берётся
+                // Иконки шапки — из общего глиняного набора: цвет берётся
                 // из темы и контрастен и на тёмной, и на светлой шапке.
                 val headerIconTint = if (isDark) Color.White else theme.primaryText
                 IconButton(
                     onClick = onInfoClick,
                     modifier = Modifier.size(44.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
-                        contentDescription = infoDesc,
-                        tint = headerIconTint,
-                        modifier = Modifier.size(26.dp)
+                    ClayIcon(
+                        type = CloudIconType.INFO,
+                        size = 26.dp,
+                        baseColor = headerIconTint,
+                        contentDescription = infoDesc
                     )
                 }
                 IconButton(
                     onClick = onSettingsClick,
                     modifier = Modifier.size(44.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Settings,
-                        contentDescription = settingsDesc,
-                        tint = headerIconTint,
-                        modifier = Modifier.size(26.dp)
+                    ClayIcon(
+                        type = CloudIconType.SETTINGS,
+                        size = 26.dp,
+                        baseColor = headerIconTint,
+                        contentDescription = settingsDesc
                     )
                 }
             }

@@ -5,9 +5,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,6 +20,7 @@ import com.example.familibalance.util.*
 import com.example.familibalance.R
 import com.example.familibalance.ui.components.AppBottomSheet
 import com.example.familibalance.ui.theme.*
+import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.viewmodel.actions.*
 
 
@@ -142,7 +140,7 @@ internal fun PendingQuestsBottomSheet(
                                 if (!item.comment.isNullOrBlank()) {
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "💬 ${item.comment}",
+                                        text = item.comment.orEmpty(),
                                         color = TextSecondary,
                                         fontSize = 12.sp,
                                         maxLines = 2
@@ -156,11 +154,11 @@ internal fun PendingQuestsBottomSheet(
                                     onEditQuest(item.key)
                                 }
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Edit,
-                                    contentDescription = editDesc,
-                                    tint = AccentColor,
-                                    modifier = Modifier.size(20.dp)
+                                ClayIcon(
+                                    type = CloudIconType.PENCIL,
+                                    size = 20.dp,
+                                    baseColor = AccentColor,
+                                    contentDescription = editDesc
                                 )
                             }
 
@@ -168,11 +166,11 @@ internal fun PendingQuestsBottomSheet(
                             IconButton(
                                 onClick = { viewModel.cancelPendingQuest(child.id, item.key) }
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Delete,
-                                    contentDescription = deleteDesc,
-                                    tint = PenaltyRed,
-                                    modifier = Modifier.size(20.dp)
+                                ClayIcon(
+                                    type = CloudIconType.TRASH,
+                                    size = 20.dp,
+                                    baseColor = PenaltyRed,
+                                    contentDescription = deleteDesc
                                 )
                             }
                         }

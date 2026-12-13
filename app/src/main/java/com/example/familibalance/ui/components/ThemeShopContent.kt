@@ -50,6 +50,7 @@ import com.example.familibalance.ui.theme.ThemeUnlockRule
 import com.example.familibalance.ui.theme.getThemeById
 import com.example.familibalance.ui.theme.isDefaultTheme
 import com.example.familibalance.ui.theme.isThemeUnlocked
+import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.ui.theme.softGlow
 import com.example.familibalance.util.FeedbackManager
 import com.example.familibalance.util.currencyString
@@ -303,8 +304,8 @@ private fun PreviewActions(
                 )
             }
             IconButton(onClick = onInspect) {
-                EmojiIcon(
-                    emoji = "👁",
+                ClayIcon(
+                    type = CloudIconType.EYE,
                     size = 20.dp,
                     contentDescription = stringResource(R.string.theme_inspect)
                 )

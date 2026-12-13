@@ -16,24 +16,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
 import com.example.familibalance.ui.theme.TextMuted
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.glassCard
+import com.example.familibalance.ui.theme.icons.ClayIcon
 
 /**
- * Единое «пустое состояние»: эмодзи-иллюстрация, заголовок и пояснение.
+ * Единое «пустое состояние»: иллюстрация, заголовок и пояснение.
  *
  * Раньше каждый список рисовал своё: где-то одна строка серым, где-то
  * карточка с другим отступом. Теперь пустота выглядит одинаково везде.
+ *
+ * Иллюстрация — глиняная иконка [icon] из общего набора (крупный размер,
+ * поэтому у неё видны все штрихи). Эмодзи из набора убраны: они
+ * выглядят по-разному на разных прошивках и выбиваются из общего стиля.
  */
 @Composable
 fun EmptyState(
-    emoji: String,
+    icon: CloudIconType,
     title: String,
     modifier: Modifier = Modifier,
-    subtitle: String? = null
+    subtitle: String? = null,
 ) {
     Card(
         modifier = modifier
@@ -49,7 +55,7 @@ fun EmptyState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(text = emoji, fontSize = 44.sp)
+            ClayIcon(type = icon, size = 64.dp)
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = title,

@@ -8,10 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.*
-import com.example.familibalance.ui.components.ThemedIconBadge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +27,6 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.example.familibalance.R
 import com.example.familibalance.util.*
-import com.example.familibalance.ui.components.EmojiIcon
 import com.example.familibalance.ui.theme.*
 
 /** Карточка цели-мечты (копилка): прогресс-бар и клейм при достижении. */
@@ -85,7 +81,7 @@ fun DreamGoalCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    ThemedIconBadge(icon = Icons.Rounded.TrackChanges, size = 36.dp)
+                    CloudStyleIcon(type = CloudIconType.GOAL, size = 36.dp)
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = title,
@@ -197,7 +193,7 @@ fun DreamGoalEmptyCard(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ThemedIconBadge(icon = Icons.Rounded.TrackChanges, size = 40.dp)
+            CloudStyleIcon(type = CloudIconType.GOAL, size = 40.dp)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -231,7 +227,8 @@ private fun DreamCooldownStar(cooldownDaysLeft: Int) {
         Box(
             modifier = Modifier.clickable { showHint = !showHint }
         ) {
-            EmojiIcon(emoji = "💫", size = 20.dp)
+            // Звёздочка из общего глиняного набора вместо текстового эмодзи.
+            CloudGlyph(type = CloudIconType.STAR, size = 20.dp)
         }
         if (showHint && cooldownDaysLeft > 0) {
             Popup(

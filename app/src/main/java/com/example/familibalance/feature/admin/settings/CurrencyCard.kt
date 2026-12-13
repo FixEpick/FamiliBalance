@@ -13,8 +13,10 @@ import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.util.RewardCurrency
 import com.example.familibalance.ui.theme.AccentColor
+import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
+import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.util.currencyName
 
 /** Карточка выбора валюты наград: аккордеон со списком валют, свёрнута по умолчанию. */
@@ -61,7 +63,11 @@ fun CurrencyCard(
                     modifier = Modifier.weight(1f)
                 )
                 if (isSelected) {
-                    Text("✓", color = AccentColor, fontWeight = FontWeight.Bold)
+                    ClayIcon(
+                type = CloudIconType.CHECK,
+                size = 16.dp,
+                baseColor = AccentColor
+            )
                 }
             }
         }

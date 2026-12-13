@@ -1,13 +1,10 @@
 package com.example.familibalance.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,15 +26,14 @@ import com.example.familibalance.R
 import com.example.familibalance.util.FeedbackManager
 import com.example.familibalance.util.stripLeadingEmoji
 import com.example.familibalance.ui.theme.*
+import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.*
 import com.example.familibalance.data.model.*
 
 @Composable
 fun TaskCard(
     title: String,
-    /** Эмодзи-иконка задания — запасной вариант, если [icon] не задан. */
-    emoji: String? = null,
-    /** Иллюстративная иконка задания (облачный стиль). Имеет приоритет над [emoji]. */
+    /** Иллюстративная иконка задания; если не задана — рисуется «список». */
     icon: CloudIconType? = null,
     description: String,
     reward: String,
@@ -73,26 +69,13 @@ fun TaskCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Иконка задания. Приоритет — облачная иллюстрация:
-                // эмодзи остаются только там, где своего рисунка пока нет.
-                if (icon != null) {
-                    CloudStyleIcon(
-                        type = icon,
-                        size = 36.dp
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                } else if (emoji != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(AccentColor.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = emoji, fontSize = 17.sp)
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
+                // Иконка задания — всегда глиняная: если тип не задан,
+                // рисуем нейтральный «список».
+                CloudStyleIcon(
+                    type = icon ?: CloudIconType.TASKS,
+                    size = 36.dp
+                )
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = title.stripLeadingEmoji(),
                     color = TextPrimary,
@@ -188,11 +171,10 @@ fun TaskCard(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.HelpOutline,
-                                contentDescription = null,
-                                tint = AccentColor,
-                                modifier = Modifier.size(14.dp)
+                            ClayIcon(
+                                type = CloudIconType.INFO,
+                                size = 14.dp,
+                                baseColor = AccentColor
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(

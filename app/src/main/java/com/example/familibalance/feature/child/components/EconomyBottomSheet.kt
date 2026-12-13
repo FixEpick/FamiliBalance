@@ -65,7 +65,7 @@ internal fun EconomySheetContent(
                 EconomyRow(stringResource(R.string.eco_diary_grade4), "+30 $curSym")
             }
             item {
-                EconomyRow("⚡ " + stringResource(R.string.eco_xp), stringResource(R.string.eco_xp_value))
+                EconomyRow(stringResource(R.string.eco_xp), stringResource(R.string.eco_xp_value))
             }
 
             // ===== Секция 2: Бонусы и множители =====
@@ -76,16 +76,16 @@ internal fun EconomySheetContent(
                 EconomyRow(stringResource(R.string.eco_streak), currencyString(R.string.eco_streak_value))
             }
             item {
-                EconomyRow("🌟 " + stringResource(R.string.eco_perfect_day), currencyString(R.string.eco_perfect_day_value))
+                EconomyRow(stringResource(R.string.eco_perfect_day), currencyString(R.string.eco_perfect_day_value))
             }
             item {
-                EconomyRow("🎁 " + stringResource(R.string.eco_chest), currencyString(R.string.eco_chest_value))
+                EconomyRow(stringResource(R.string.eco_chest), currencyString(R.string.eco_chest_value))
             }
             item {
-                EconomyRow("🆙 " + stringResource(R.string.eco_level_up), stringResource(R.string.eco_level_up_value))
+                EconomyRow(stringResource(R.string.eco_level_up), stringResource(R.string.eco_level_up_value))
             }
             item {
-                EconomyRow("✖️ " + stringResource(R.string.eco_reward_mult), stringResource(R.string.eco_reward_mult_value))
+                EconomyRow(stringResource(R.string.eco_reward_mult), stringResource(R.string.eco_reward_mult_value))
             }
 
             // ===== Секция 3: На что потратить =====
@@ -102,7 +102,7 @@ internal fun EconomySheetContent(
                 EconomyRow(stringResource(R.string.eco_time90), "${ScreenTimeTariffs.PACKAGES[2].cost} $curSym")
             }
             item {
-                EconomyRow("🎟️ " + stringResource(R.string.eco_parent_gifts), currencyString(R.string.eco_parent_gifts_value))
+                EconomyRow(stringResource(R.string.eco_parent_gifts), currencyString(R.string.eco_parent_gifts_value))
             }
 
             // ===== Секция 4: Штрафы и честное признание =====
@@ -137,7 +137,7 @@ internal fun EconomySheetContent(
             // в бесконечную прокрутку.
             item {
                 EconomyRow(
-                    title = "🏆 " + stringResource(R.string.eco_achievements_row),
+                    title = stringResource(R.string.eco_achievements_row),
                     value = when {
                         achievementRewardRange == null -> "—"
                         achievementRewardRange.first == achievementRewardRange.second ->

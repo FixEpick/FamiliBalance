@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.ui.theme.*
+import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.viewmodel.actions.*
 
 @Composable
@@ -135,10 +136,11 @@ fun AdminAchievementsScreen(
                         onClick = { editingAchievement = achievement },
                         modifier = Modifier.size(32.dp)
                     ) {
-                        Text(
-                            "✏️",
-                            fontSize = 16.sp,
-                            modifier = Modifier.semantics { contentDescription = editDesc }
+                        ClayIcon(
+                            type = CloudIconType.PENCIL,
+                            size = 18.dp,
+                            baseColor = AccentColor,
+                            contentDescription = editDesc
                         )
                     }
                     TextButton(
@@ -146,10 +148,11 @@ fun AdminAchievementsScreen(
                         colors = ButtonDefaults.textButtonColors(contentColor = PenaltyRed),
                         modifier = Modifier.size(32.dp)
                     ) {
-                        Text(
-                            "🗑️",
-                            fontSize = 16.sp,
-                            modifier = Modifier.semantics { contentDescription = deleteDesc }
+                        ClayIcon(
+                            type = CloudIconType.TRASH,
+                            size = 18.dp,
+                            baseColor = PenaltyRed,
+                            contentDescription = deleteDesc
                         )
                     }
                 }

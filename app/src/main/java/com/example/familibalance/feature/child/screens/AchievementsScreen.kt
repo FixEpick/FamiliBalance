@@ -39,6 +39,7 @@ import com.example.familibalance.feature.child.QuestDeliveryScreen
 import com.example.familibalance.feature.child.QuestDeliveryTarget
 import com.example.familibalance.feature.child.components.*
 import com.example.familibalance.ui.theme.*
+import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.ui.components.*
 import com.example.familibalance.viewmodel.actions.*
 
@@ -196,12 +197,10 @@ fun AchievementsScreen(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            "🎁",
-                            fontSize = 20.sp,
-                            modifier = Modifier.semantics {
-                                contentDescription = giftDesc
-                            }
+                        ClayIcon(
+                            type = CloudIconType.GIFT,
+                            size = 24.dp,
+                            contentDescription = giftDesc
                         )
                     }
                 }

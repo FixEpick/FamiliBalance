@@ -20,6 +20,7 @@ import com.example.familibalance.AppLocaleContent
 import com.example.familibalance.AppLocaleState
 import com.example.familibalance.R
 import com.example.familibalance.ui.theme.*
+import com.example.familibalance.ui.theme.icons.ClayIcon
 
 internal data class LanguageOption(val tag: String, @androidx.annotation.StringRes val nameRes: Int)
 
@@ -164,7 +165,11 @@ fun LanguageSelectionBottomSheet(
                         modifier = Modifier.weight(1f)
                     )
                     if (selected) {
-                        Text("✅", fontSize = 16.sp)
+                        ClayIcon(
+                        type = CloudIconType.CHECK,
+                        size = 18.dp,
+                        baseColor = AccentColor
+                    )
                     }
                 }
                 HorizontalDivider(color = GlassStroke)

@@ -91,7 +91,6 @@ internal fun TasksList(
                     modifier = Modifier.animateItem(),
                     icon = CloudIconType.GIFT,
                     title = quest.title,
-                    emoji = "🎁",
                     description = quest.description.ifBlank {
                         stringResource(R.string.tasks_bonus_default_desc)
                     },
@@ -112,7 +111,6 @@ internal fun TasksList(
                     modifier = Modifier.animateItem(),
                     icon = CloudIconType.CLOSET,
                     title = systemTitle(child.wardrobeTitle),
-                    emoji = "👕",
                     description = systemDesc(child.wardrobeDesc),
                     reward = "+${child.wardrobeReward} ${rewardCurrencySymbol()}",
                     frequencyBadge = builtInFreqBadge(child.wardrobeFrequency),
@@ -131,7 +129,6 @@ internal fun TasksList(
                     modifier = Modifier.animateItem(),
                     icon = CloudIconType.ROOM,
                     title = systemTitle(child.roomTitle),
-                    emoji = "🧹",
                     description = systemDesc(child.roomDesc),
                     reward = "+${child.roomReward} ${rewardCurrencySymbol()}",
                     frequencyBadge = builtInFreqBadge(child.roomFrequency),
@@ -181,7 +178,6 @@ internal fun TasksList(
                     modifier = Modifier.animateItem(),
                     icon = CloudIconType.TASKS,
                     title = quest.title,
-                    emoji = "📋",
                     description = quest.description.ifBlank {
                         stringResource(R.string.tasks_custom_default_desc)
                     },
@@ -201,7 +197,7 @@ internal fun TasksList(
             item {
                 // Единое пустое состояние: один компонент на все списки.
                 EmptyState(
-                    emoji = "📭",
+                    icon = CloudIconType.TASKS,
                     title = stringResource(R.string.tasks_empty_title),
                     subtitle = stringResource(R.string.tasks_empty_subtitle),
                     modifier = Modifier.padding(horizontal = 16.dp)

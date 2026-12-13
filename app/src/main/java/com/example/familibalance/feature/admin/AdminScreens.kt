@@ -7,7 +7,6 @@ import com.example.familibalance.data.model.*
 import com.example.familibalance.util.*
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -31,6 +30,7 @@ import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.components.AppOutlinedField
 import com.example.familibalance.ui.components.FormSubmitButton
 import com.example.familibalance.ui.theme.*
+import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.viewmodel.actions.*
 
 
@@ -68,11 +68,21 @@ internal fun EditorItemRow(
         val editDesc = stringResource(R.string.a11y_edit_button)
         val deleteDesc = stringResource(R.string.a11y_delete_button)
         IconButton(onClick = onEdit, modifier = Modifier.size(40.dp)) {
-            Text("✏️", fontSize = 15.sp, modifier = Modifier.semantics { contentDescription = editDesc })
+            ClayIcon(
+                type = CloudIconType.PENCIL,
+                size = 18.dp,
+                baseColor = AccentColor,
+                contentDescription = editDesc
+            )
         }
         Spacer(Modifier.width(8.dp))
         IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
-            Text("🗑️", fontSize = 15.sp, modifier = Modifier.semantics { contentDescription = deleteDesc })
+            ClayIcon(
+                type = CloudIconType.TRASH,
+                size = 18.dp,
+                baseColor = PenaltyRed,
+                contentDescription = deleteDesc
+            )
         }
         Spacer(Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {

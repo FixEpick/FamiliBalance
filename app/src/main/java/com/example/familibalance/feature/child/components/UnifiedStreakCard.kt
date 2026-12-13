@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.ui.theme.*
+import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.util.*
 import java.time.LocalDate
 import java.util.Locale
@@ -112,7 +113,7 @@ fun UnifiedStreakCard(
                         .background(if (isDark) Color.White.copy(alpha = 0.22f) else theme.accent.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "🔥", fontSize = 24.sp)
+                    ClayIcon(type = CloudIconType.STREAK, size = 38.dp)
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -212,7 +213,7 @@ fun UnifiedStreakCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = "✨", fontSize = 14.sp)
+                        ClayIcon(type = CloudIconType.STAR, size = 14.dp)
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = stringResource(R.string.child_perfect_days_title),
@@ -244,10 +245,14 @@ fun UnifiedStreakCard(
                             .background(if (isDark) Color.White.copy(alpha = 0.25f) else StatusGreen.copy(alpha = 0.15f))
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
-                        Text(text = "✓", color = if (isDark) Color.White else StatusGreen, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        ClayIcon(
+                            type = CloudIconType.CHECK,
+                            size = 13.dp,
+                            baseColor = if (isDark) Color.White else StatusGreen
+                        )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = stringResource(R.string.child_streak_checked_short).replace("✓ ", ""),
+                            text = stringResource(R.string.child_streak_checked_short),
                             color = if (isDark) Color.White else StatusGreen,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
@@ -270,7 +275,11 @@ fun UnifiedStreakCard(
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(text = "🔥", fontSize = 13.sp)
+                            ClayIcon(
+                                type = CloudIconType.STREAK,
+                                size = 14.dp,
+                                baseColor = if (isDark) theme.accent else Color.White
+                            )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = stringResource(R.string.child_streak_checkin),

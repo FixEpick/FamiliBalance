@@ -34,8 +34,10 @@ import androidx.compose.ui.layout.ContentScale
 import com.example.familibalance.AppLocaleContent
 import com.example.familibalance.R
 import com.example.familibalance.ui.theme.AccentColor
+import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.TextSecondary
 import com.example.familibalance.ui.theme.bounceClick
+import com.example.familibalance.ui.theme.icons.ClayIcon
 
 /**
  * Ряд кликабельных чипов-шаблонов причин отклонения.
@@ -158,12 +160,11 @@ fun FullScreenImageDialog(
                     .background(Color.Black.copy(alpha = 0.6f), CircleShape)
             ) {
                 val closeDesc = stringResource(R.string.a11y_close_button)
-                Text(
-                    "✕",
-                    color = Color.White,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.semantics { this.contentDescription = closeDesc }
+                ClayIcon(
+                    type = CloudIconType.CROSS,
+                    size = 20.dp,
+                    baseColor = Color.White,
+                    contentDescription = closeDesc
                 )
             }
         }

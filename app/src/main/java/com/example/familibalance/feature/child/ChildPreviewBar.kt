@@ -29,6 +29,7 @@ import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
 import com.example.familibalance.ui.theme.ThemeUnlockRule
 import com.example.familibalance.ui.theme.glassCard
+import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.util.currencyString
 
 /**
@@ -61,7 +62,7 @@ internal fun ThemePreviewBar(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("👁", fontSize = 16.sp)
+        ClayIcon(type = CloudIconType.EYE, size = 18.dp)
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = previewTitle,
@@ -104,7 +105,11 @@ internal fun ThemePreviewBar(
             onClick = onClose,
             modifier = Modifier.size(28.dp)
         ) {
-            Text("✕", color = TextSecondary, fontSize = 14.sp)
+            ClayIcon(
+                type = CloudIconType.CROSS,
+                size = 14.dp,
+                baseColor = TextSecondary
+            )
         }
     }
 }

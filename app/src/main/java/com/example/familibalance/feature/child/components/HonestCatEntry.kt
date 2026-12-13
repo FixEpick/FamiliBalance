@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
@@ -26,7 +24,7 @@ import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.data.model.QuestStatus
 import com.example.familibalance.ui.theme.AccentColor
-import com.example.familibalance.ui.components.ThemedIconBadge
+import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
@@ -36,6 +34,7 @@ import com.example.familibalance.ui.theme.TextMuted
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
 import com.example.familibalance.ui.theme.glassCard
+import com.example.familibalance.ui.theme.icons.ClayIcon
 
 /** Компактная строка «Честного признания» на главном экране. */
 @Composable
@@ -85,7 +84,7 @@ fun HonestCatEntry(
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ThemedIconBadge(icon = Icons.Rounded.VerifiedUser, size = 34.dp, iconSize = 20.dp)
+            CloudStyleIcon(type = CloudIconType.HONEST_CAT, size = 34.dp)
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -110,20 +109,37 @@ fun HonestCatEntry(
                 Spacer(modifier = Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End) {
                     if (honestyTokens > 0) {
-                        Text(
-                            text = "🪙 $honestyTokens",
-                            color = AccentColor,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ClayIcon(
+                                type = CloudIconType.COIN,
+                                size = 12.dp,
+                                baseColor = AccentColor
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = honestyTokens.toString(),
+                                color = AccentColor,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                     if (honestyShields > 0) {
-                        Text(
-                            text = "🛡 $honestyShields",
-                            color = StatusYellow,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        // «Щит» — защита от штрафа: глиняный замок в жёлтом тоне.
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ClayIcon(
+                                type = CloudIconType.LOCK,
+                                size = 12.dp,
+                                baseColor = StatusYellow
+                            )
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = honestyShields.toString(),
+                                color = StatusYellow,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }

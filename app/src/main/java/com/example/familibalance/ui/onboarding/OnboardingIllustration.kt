@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -29,8 +28,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.familibalance.ui.components.GameIcon
+import com.example.familibalance.ui.theme.CloudIconType
+import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.rememberDeviceTilt
 import com.example.familibalance.ui.theme.rememberReducedMotion
@@ -162,7 +162,7 @@ fun OnboardingScene(
         }
 
         // Ближний план: орбитальные частицы на эллиптической орбите.
-        slide.particles.take(3).forEachIndexed { index, emoji ->
+        slide.particles.take(3).forEachIndexed { index, particle ->
             val angleDegrees = orbitAngle + index * 120f
             val radiusPx = with(localDensity) { 116.dp.toPx() }
             val angleRadians = Math.toRadians(angleDegrees.toDouble())
@@ -189,19 +189,19 @@ fun OnboardingScene(
                     .border(1.dp, slide.accent.copy(alpha = 0.35f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = emoji, fontSize = 16.sp)
+                ClayIcon(type = particle, size = 22.dp)
             }
         }
 
         // Две маленькие искры для дополнительной живости.
-        Text(
-            text = "✨",
-            fontSize = 18.sp,
+        ClayIcon(
+            type = CloudIconType.STAR,
+            size = 18.dp,
             modifier = Modifier.offset(x = (-96).dp, y = (-72).dp)
         )
-        Text(
-            text = "✨",
-            fontSize = 13.sp,
+        ClayIcon(
+            type = CloudIconType.STAR,
+            size = 14.dp,
             modifier = Modifier.offset(x = 88.dp, y = 76.dp)
         )
     }

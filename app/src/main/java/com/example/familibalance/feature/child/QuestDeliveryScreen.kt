@@ -63,7 +63,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import com.example.familibalance.R
 import com.example.familibalance.ui.theme.*
-import com.example.familibalance.ui.components.EmojiIcon
+import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.ui.components.GameIcon
 import com.example.familibalance.ui.components.GameIconType
 import com.example.familibalance.ui.components.LockIconSlot
@@ -314,7 +314,9 @@ private fun QuestDeliveryScreenContent(
                         verticalArrangement = Arrangement.Center,
                         modifier = Modifier.padding(16.dp)
                     ) {
-                        EmojiIcon(emoji = "📷", size = 54.dp)
+                        // Заглушка камеры — глиняная иконка вместо эмодзи:
+                        // на 54 dp она должна совпадать по стилю с кнопками.
+                        ClayIcon(type = CloudIconType.CAMERA, size = 54.dp)
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = stringResource(R.string.delivery_camera_hint),

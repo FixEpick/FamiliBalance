@@ -30,6 +30,7 @@ import com.example.familibalance.ui.components.AppOutlinedField
 import com.example.familibalance.ui.components.FormSubmitButton
 import com.example.familibalance.ui.components.childDisplayName
 import com.example.familibalance.ui.theme.AccentColor
+import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.IconBadge
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
@@ -69,7 +70,7 @@ fun AddBonusQuestDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconBadge(emoji = "🎁", size = 32.dp, emojiSize = 16.dp)
+                IconBadge(icon = CloudIconType.GIFT, size = 32.dp)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     stringResource(R.string.admin_set_bonus_title, childDisplayName(child)),

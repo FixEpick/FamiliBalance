@@ -41,7 +41,7 @@ fun PinPickerDialog(
         },
         text = {
             val options = listOf("parent" to stringResource(R.string.admin_set_my_pin)) +
-                children.map { it.id to "👦 ${childDisplayName(it)}" }
+                children.map { it.id to childDisplayName(it) }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEach { (target, label) ->
                     OutlinedButton(

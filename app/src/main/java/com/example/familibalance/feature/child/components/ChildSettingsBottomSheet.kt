@@ -7,8 +7,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,7 +20,6 @@ import androidx.compose.ui.unit.sp
 import com.example.familibalance.AppLocaleState
 import com.example.familibalance.R
 import com.example.familibalance.ui.components.AppBottomSheet
-import com.example.familibalance.ui.components.ThemedIconBadge
 import com.example.familibalance.ui.theme.*
 
 /**
@@ -57,7 +54,7 @@ fun ChildSettingsBottomSheet(
     ) {
             // Заголовок
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ThemedIconBadge(icon = Icons.Rounded.Settings, size = 34.dp, iconSize = 20.dp)
+                CloudStyleIcon(type = CloudIconType.SETTINGS, size = 34.dp)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = settingsTitle,

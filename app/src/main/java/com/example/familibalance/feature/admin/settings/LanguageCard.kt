@@ -15,8 +15,10 @@ import com.example.familibalance.AppLocaleState
 import com.example.familibalance.R
 import com.example.familibalance.ui.components.languageOptions
 import com.example.familibalance.ui.theme.AccentColor
+import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
+import com.example.familibalance.ui.theme.icons.ClayIcon
 
 /**
  * Карточка-аккордеон «Язык интерфейса»: вместо BottomSheet список
@@ -62,7 +64,11 @@ fun LanguageCard(
                     modifier = Modifier.weight(1f)
                 )
                 if (selected) {
-                    Text("✓", color = AccentColor, fontWeight = FontWeight.Bold)
+                    ClayIcon(
+                type = CloudIconType.CHECK,
+                size = 16.dp,
+                baseColor = AccentColor
+            )
                 }
             }
         }

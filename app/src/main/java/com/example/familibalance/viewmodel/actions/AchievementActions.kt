@@ -44,7 +44,7 @@ fun MainViewModel.checkInStreak(userId: String) {
                 balance = updated.balance + 50,
                 historyItems = listOf(
                     HistoryData(
-                        title = "🔥 Бонус за 7 дней без штрафов",
+                        title = "Бонус за 7 дней без штрафов",
                         time = getCurrentTimeString(),
                         date = getCurrentDateString(),
                         amount = "+50 ₽",
@@ -54,7 +54,7 @@ fun MainViewModel.checkInStreak(userId: String) {
                         amountValue = 50
                     )
                 ) + updated.historyItems,
-                streakBonusMessage = "🎉 $streakDays дней без штрафов! Бонус +50 ₽"
+                streakBonusMessage = "$streakDays дней без штрафов! Бонус +50 ₽"
             )
         }
         updateChildProfile(updated)
@@ -526,7 +526,7 @@ fun MainViewModel.resetAllChildData(userId: String) {
             roomReward = 50,
             baseRoomReward = 50,
             baseDiaryFiveReward = 50,
-            diaryTitle = "📚 Дневник",
+            diaryTitle = "Дневник",
             diaryDesc = "Квест выполняется раз в неделю. Родитель проверяет все оценки в дневнике за прошедшую неделю.",
             diaryApprovedReward = 100,
             lastDailyResetDate = "",

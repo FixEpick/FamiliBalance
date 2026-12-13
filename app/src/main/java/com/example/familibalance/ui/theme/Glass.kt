@@ -28,7 +28,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -45,8 +44,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.familibalance.ui.components.EmojiIcon
+import com.example.familibalance.ui.theme.icons.ClayIcon
+import com.example.familibalance.ui.theme.icons.ClayIconPlate
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -249,22 +248,22 @@ fun AnimatedAmountText(
     }
 }
 
-/** Мягкая цветная «капсула» для иконок внутри карточек (40dp, радиус 14dp). */
+/**
+ * Иконка внутри карточки (40 dp): глиняный глиф на объёмной плашке.
+ *
+ * Плашка — тот же материал, что у иконок разделов, поэтому бейдж не
+ * выбивается из карточек. Эмодзи-вариант удалён: он выглядел по-разному
+ * на разных прошивках и ломал единый стиль.
+ */
 @Composable
 fun IconBadge(
-    emoji: String,
+    icon: CloudIconType,
     modifier: Modifier = Modifier,
-    size: Dp = 40.dp,
-    emojiSize: Dp = 20.dp
+    size: Dp = 40.dp
 ) {
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(RoundedCornerShape(14.dp))
-            .background(AccentColor.copy(alpha = 0.15f)),
-        contentAlignment = Alignment.Center
-    ) {
-        EmojiIcon(emoji = emoji, size = emojiSize)
+    Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
+        ClayIconPlate(theme = LocalAppTheme.current, modifier = Modifier.matchParentSize())
+        ClayIcon(type = icon, size = size * 0.62f)
     }
 }
 

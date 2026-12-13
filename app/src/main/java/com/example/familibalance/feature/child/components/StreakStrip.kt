@@ -41,6 +41,7 @@ import com.example.familibalance.ui.theme.TextMuted
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
 import com.example.familibalance.ui.theme.glassCard
+import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.util.GamificationEngine
 import java.time.LocalDate
 import java.util.Locale
@@ -147,14 +148,24 @@ fun StreakStrip(
                         border = BorderStroke(1.dp, StatusGreen.copy(alpha = 0.5f)),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(
-                            text = "✓ ${stringResource(R.string.home_streak_checked)}",
-                            color = StatusGreen,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                            maxLines = 1
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                        ) {
+                            ClayIcon(
+                                type = CloudIconType.CHECK,
+                                size = 11.dp,
+                                baseColor = StatusGreen
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.home_streak_checked),
+                                color = StatusGreen,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
                     }
                 } else {
                     Button(
@@ -170,9 +181,10 @@ fun StreakStrip(
                             contentColor = AccentOnColor
                         )
                     ) {
-                        Text(
-                            text = "🔥",
-                            fontSize = 13.sp
+                        ClayIcon(
+                            type = CloudIconType.STREAK,
+                            size = 14.dp,
+                            baseColor = AccentOnColor
                         )
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(

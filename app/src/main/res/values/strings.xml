@@ -130,7 +130,7 @@
     <string name="child_bank_name">Банк</string>
     <string name="child_cashout_btn">Забрать наличными</string>
     <string name="child_no_cashout_requests">Нет активных заявок на вывод</string>
-    <string name="child_cashout_requests_title">💵 Активные заявки на вывод:</string>
+    <string name="child_cashout_requests_title">Активные заявки на вывод:</string>
     <string name="child_cashout_amount">Сумма: %1$d ₽</string>
     <string name="child_cashout_comment">Комментарий: %1$s</string>
     <string name="child_cashout_waiting">⏳ Ждёт подтверждения родителя</string>
@@ -138,7 +138,7 @@
     <string name="child_cashout_why">(почему?)</string>
     <string name="child_cashout_reason_ok">Понятно</string>
     <string name="child_dream_default_title">Моя цель</string>
-    <string name="child_dream_reached">Цель достигнута! Нажми, чтобы забрать ✨</string>
+    <string name="child_dream_reached">Цель достигнута! Нажми, чтобы забрать</string>
     <string name="child_dream_choose_title">Цель-мечта</string>
     <string name="child_dream_choose_subtitle">Поставь цель и копи на мечту!</string>
     <string name="child_dream_choose_btn">Выбрать цель</string>
@@ -155,16 +155,16 @@
     <string name="child_daily_limit_note">Дневной лимит %1$d мин • Обновится завтра</string>
     <string name="child_streak_compact">Серия без штрафов: %1$d/7</string>
     <string name="child_streak_checkin">Отметиться сегодня</string>
-    <string name="child_streak_checked_short">✓ Сегодня засчитан</string>
+    <string name="child_streak_checked_short">Сегодня засчитан</string>
     <string name="child_streak_bonus">Бонус +50 ₽ на 7-й день</string>
     <string name="child_streak_tap_hint">Жми</string>
     <string name="child_streak_week_done">Неделя без штрафов пройдена!</string>
     <string name="child_honest_cooldown">Честное признание • Доступно через %1$d дн.</string>
     <string name="child_honest_btn">Честное признание</string>
-    <string name="child_honest_approved_note">✓ Штраф уменьшится вдвое при следующем нарушении</string>
+    <string name="child_honest_approved_note">Штраф уменьшится вдвое при следующем нарушении</string>
     <string name="child_honest_pending">• Признание на проверке у родителя</string>
-    <string name="child_honest_claimed">✓ Скидка 50% уже применена</string>
-    <string name="child_honest_ready">✓ Честное признание одобрено родителем (Штраф уменьшен в половину)</string>
+    <string name="child_honest_claimed">Скидка 50% уже применена</string>
+    <string name="child_honest_ready">Честное признание одобрено родителем (Штраф уменьшен в половину)</string>
     <string name="info_sheet_tab_rules">Правила</string>
     <string name="info_sheet_tab_economy">Тарифы и награды</string>
     <string name="child_cashout_dialog_title">Вывести наличные</string>
@@ -199,16 +199,16 @@
     <string name="rules2_honest_gifts_text">Признайся через кошечку до того, как об этом узнает родитель: штраф уменьшится вдвое, а ты получишь жетон честности и XP. За монеты можно отправить родителю открытку или купон.</string>
 
     <!-- Economy sheet -->
-    <string name="economy_themes_section">🎨 Темы оформления</string>
-    <string name="eco_wardrobe_photo">📸 Фото шкафа</string>
-    <string name="eco_room_photo">🛏️ Фото комнаты</string>
+    <string name="economy_themes_section">Темы оформления</string>
+    <string name="eco_wardrobe_photo">Фото шкафа</string>
+    <string name="eco_room_photo">Фото комнаты</string>
     <string name="eco_diary_grade5">📓 Дневник: оценка 5</string>
     <string name="eco_diary_grade4">📓 Дневник: оценка 4</string>
     <string name="eco_diary_grade3">📓 Дневник: оценка 3</string>
     <string name="eco_diary_grade2">📓 Дневник: оценка 2</string>
-    <string name="eco_mischief">🤪 Баловство / нарушение правил</string>
-    <string name="eco_lie">🤥 Обман или попытка схитрить</string>
-    <string name="eco_streak">🔥 Стрик без штрафов</string>
+    <string name="eco_mischief">Баловство / нарушение правил</string>
+    <string name="eco_lie">Обман или попытка схитрить</string>
+    <string name="eco_streak">Стрик без штрафов</string>
     <string name="eco_streak_value">+50 ₽ каждые 7 дней</string>
     <string name="eco_xp">XP за задания</string>
     <string name="eco_xp_value">25–70 XP</string>
@@ -224,8 +224,8 @@
     <string name="eco_honest_discount">скидка −50% на штраф</string>
     <string name="eco_parent_fine">👨‍👩‍👧 Штрафы от родителя</string>
     <string name="eco_branch_diary">📓 Дневник</string>
-    <string name="eco_branch_wardrobe">📸 Шкаф</string>
-    <string name="eco_branch_room">🛏️ Комната</string>
+    <string name="eco_branch_wardrobe">Шкаф</string>
+    <string name="eco_branch_room">Комната</string>
     <string name="economy2_earn_section">Заработок (базовые ставки)</string>
     <string name="economy2_bonuses_section">Бонусы и множители</string>
     <string name="economy2_spend_section">На что потратить</string>
@@ -233,7 +233,7 @@
     <string name="economy2_shop_section">Достижения</string>
     <string name="eco_achievements_row">За достижение</string>
     <string name="eco_achievements_range">от %1$s до %2$s</string>
-    <string name="economy_frames_section">🖼 Рамки аватара</string>
+    <string name="economy_frames_section">Рамки аватара</string>
     <string name="eco_perfect_day">Идеальный день</string>
     <string name="eco_perfect_day_value">+25 ₽ и +15 XP</string>
     <string name="eco_chest">Бонусный сундук</string>
@@ -252,12 +252,12 @@
     <string name="freq_once">Разовый</string>
 
     <!-- Tasks screen -->
-    <string name="tasks_title">✨ ЗАДАНИЯ НА СЕГОДНЯ</string>
+    <string name="tasks_title">ЗАДАНИЯ НА СЕГОДНЯ</string>
     <string name="tasks_progress_count">Выполнено %1$d из %2$d</string>
     <string name="tasks_pending_badge">На проверке: %1$d</string>
-    <string name="tasks_bonus_title">🎁 БОНУС-КВЕСТЫ ОТ РОДИТЕЛЯ</string>
+    <string name="tasks_bonus_title">БОНУС-КВЕСТЫ ОТ РОДИТЕЛЯ</string>
     <string name="tasks_bonus_default_desc">Бонусное задание от родителя</string>
-    <string name="tasks_custom_title">📋 Дополнительные задания</string>
+    <string name="tasks_custom_title">Дополнительные задания</string>
     <string name="tasks_claim_reward">Получить +%1$d ₽</string>
     <string name="tasks_claim_reward_neg">Получить %1$d ₽</string>
     <string name="tasks_diary_reward">от +30 ₽ до ∞</string>
@@ -342,7 +342,7 @@
     </plurals>
     <string name="ach_gift_toast">Главный Секретный Подарок от родителя за открытие всех 16 рангов!</string>
     <string name="ach_locked_desc">Откроется после выполнения предыдущего уровня</string>
-    <string name="ach_claim_reward">🎁 Забрать награду %1$s</string>
+    <string name="ach_claim_reward">Забрать награду %1$s</string>
 
     <!-- Theme selection sheet -->
     <string name="theme_shop_subtitle">Выбери палитру, которая нравится больше всего</string>
@@ -359,14 +359,14 @@
     <string name="theme_kind_light">Светлая</string>
     <string name="theme_locked">🔒 Скоро</string>
     <string name="theme_section_dark">🌙 Тёмные темы</string>
-    <string name="theme_section_light">☀️ Светлые темы</string>
+    <string name="theme_section_light">Светлые темы</string>
     <string name="theme_price">%1$d ₽</string>
     <string name="theme_ach_prefix">За достижение: %1$s</string>
     <string name="theme_free_label">Бесплатно</string>
-    <string name="theme_unlocked_label">✓ Открыта</string>
+    <string name="theme_unlocked_label">Открыта</string>
     <string name="theme_buy_confirm">Купить</string>
     <string name="theme_buy_no_funds">Недостаточно средств</string>
-    <string name="theme_preview_badge">👁 Предпросмотр</string>
+    <string name="theme_preview_badge">Предпросмотр</string>
     <string name="theme_preview_live_title">Живое превью</string>
     <string name="theme_preview_live_subtitle">Фон, карточки и контраст текста</string>
     <string name="theme_demo_balance_sample">Пример</string>
@@ -386,15 +386,15 @@
     <string name="avatar_selected_label">Выбрано</string>
     <string name="avatar_locked_hint">Этот аватар откроется за достижение</string>
     <string name="avatar_locked_hint_ach">Откроется за достижение «%1$s»</string>
-    <string name="avatar_ach_short">🏆 Достижение</string>
+    <string name="avatar_ach_short">Достижение</string>
     <!-- Подсказка при тапе по закрытому элементу: сколько монет добрать -->
     <string name="unlock_need_more">Не хватает %1$d ₽</string>
     <string name="avatar_buy_title">Купить аватара?</string>
     <string name="avatar_buy_message">«%1$s» обойдётся в %2$d ₽. Списать с баланса?</string>
     <string name="style_shop_title">Магазин стиля</string>
-    <string name="style_tab_themes">🎨 Темы</string>
+    <string name="style_tab_themes">Темы</string>
     <string name="style_tab_avatars">🦸 Аватары</string>
-    <string name="style_tab_frames">🖼 Рамки</string>
+    <string name="style_tab_frames">Рамки</string>
     <string name="frame_none">Без рамки</string>
     <string name="frame_neon">Неоновый контур</string>
     <string name="frame_fire">Огненный стрик</string>
@@ -443,7 +443,7 @@
 
     <!-- History item titles (HistoryData.type → stringRes, fallback = title) -->
     <string name="hist_screen_time_purchase">Покупка экранного времени (%1$d мин)</string>
-    <string name="hist_streak_bonus">🔥 Бонус за 7 дней без штрафов</string>
+    <string name="hist_streak_bonus">Бонус за 7 дней без штрафов</string>
     <string name="hist_achievement_unlocked">Достижение открыто: %1$s</string>
     <string name="hist_cashout_given">Выдача наличных родителем (%1$s)</string>
     <string name="hist_cashout_request">Вывод средств (%1$s)</string>
@@ -502,8 +502,8 @@
     <string name="gift_park_walk">Купон: Поход в парк или на прогулку по моему маршруту</string>
     <string name="child_honesty_tokens">Жетонов честности: %1$d</string>
     <string name="child_honesty_tokens_progress">Жетоны честности: %1$d / 3</string>
-    <string name="child_honesty_shields">🛡 Щитов: %1$d</string>
-    <string name="child_honesty_shield_desc">За каждое одобренное признание ты получаешь 1 жетон. 3 жетона превращаются в 🛡 Щит, который полностью защитит от следующего штрафа и сохранит серию!</string>
+    <string name="child_honesty_shields">Щитов: %1$d</string>
+    <string name="child_honesty_shield_desc">За каждое одобренное признание ты получаешь 1 жетон. 3 жетона превращаются в Шит, который полностью защитит от следующего штрафа и сохранит серию!</string>
     <string name="child_parent_gift_title">Купоны</string>
     <string name="child_parent_gift_hint">Обменяй монеты на приятные семейные привилегии</string>
     <string name="child_parent_gift_confirm_text">Отправить «%1$s» и списать %2$d %3$s с баланса?</string>
@@ -545,7 +545,7 @@
     <string name="sandbox_number_hint">Число</string>
     <string name="sandbox_money_hint">Сумма</string>
     <string name="sandbox_create_button">🛠 Тестовый профиль (Fix)</string>
-    <string name="sandbox_delete_button">🗑 Удалить профиль Fix</string>
+    <string name="sandbox_delete_button">Удалить профиль Fix</string>
     <string name="dream_edit_btn">Изменить</string>
     <string name="dream_progress_percent">%1$d%%</string>
 
@@ -591,7 +591,7 @@
     <string name="delivery_camera_permission">Требуется разрешение на использование камеры</string>
     <string name="delivery_photo_desc">Фото результата</string>
     <string name="delivery_camera_hint">Нажми, чтобы сфотографировать результат.\nНикаких ограничений по времени!</string>
-    <string name="delivery_retake">🔄 Переснять фото</string>
+    <string name="delivery_retake">Переснять фото</string>
     <string name="delivery_comment_hint">Напиши родителю пару слов к фото, если хочешь (например: «Всё сложил по местам!»)</string>
     <string name="delivery_submit">Прикрепить фото и отправить на проверку</string>
     <string name="camera_starting">Запускаем камеру…</string>
@@ -602,23 +602,23 @@
 
     <!-- Honest cat screen -->
     <string name="honest_title">🐱 Честное признание родителю</string>
-    <string name="honest_bonus">✨ Бонус: Штраф в половину!</string>
+    <string name="honest_bonus">Бонус: Штраф в половину!</string>
     <string name="honest_text">Если ты обманул или скрыл правду, или совершил проступок — поделись этим с родителем сам через кошечку! Родитель очень ценит честность, поэтому обязательно одобрит твоё признание и уменьшит штраф в половину.</string>
     <string name="honest_input_label">Текст признания</string>
     <string name="honest_placeholder">Родитель, я хочу честно признаться в том, что…</string>
     <string name="honest_submit">Отправить родителю 🚀</string>
 
     <!-- Admin screen -->
-    <string name="admin_cashout_title">💵 Выдача наличных</string>
+    <string name="admin_cashout_title">Выдача наличных</string>
     <string name="admin_cashout_confirm">Выдать и обнулить</string>
     <string name="admin_panel_title">Панель Родителя</string>
     <string name="admin_role">Администратор</string>
     <string name="admin_enter_child_mode">Войти как ребёнок</string>
-    <string name="admin_dream_title">🎯 Цель-мечта: %1$s</string>
+    <string name="admin_dream_title">Цель-мечта: %1$s</string>
     <string name="admin_dream_progress">Накоплено: %1$d ₽ из %2$d ₽</string>
-    <string name="admin_dream_edit">✏️ Изменить цель</string>
-    <string name="admin_dream_set">🎯 Задать цель</string>
-    <string name="admin_dream_empty_title">🎯 Цель-мечта не задана</string>
+    <string name="admin_dream_edit">Изменить цель</string>
+    <string name="admin_dream_set">Задать цель</string>
+    <string name="admin_dream_empty_title">Цель-мечта не задана</string>
     <string name="admin_dream_empty_hint">Задайте цель, чтобы ребёнок видел, к чему стремится и сколько уже накопил.</string>
     <string name="admin_goal_name_label">Название цели</string>
     <string name="admin_stats_title">📈 Статистика квестов</string>
@@ -657,8 +657,8 @@
     <string name="a11y_info_button">Информация: правила и тарифы</string>
 
     <!-- TaskCard -->
-    <string name="task_claim_reward">🎉 Получить награду</string>
-    <string name="task_execute">📷 Выполнить</string>
+    <string name="task_claim_reward">Получить награду</string>
+    <string name="task_execute">Выполнить</string>
     <string name="task_fix_resubmit">🔧 Исправить и отправить</string>
     <string name="task_rejected_badge">Отклонено</string>
     <string name="task_why_btn">❓ Почему?</string>
@@ -666,21 +666,21 @@
     <string name="task_why_default">Родитель попросил переделать задание и отправить фото ещё раз</string>
     <string name="task_got_it">Понятно!</string>
     <string name="task_pending_review">• На проверке у родителя</string>
-    <string name="task_done">✅ Выполнено</string>
-    <string name="task_view_report">📊 Отчёт по оценкам — нажмите, чтобы посмотреть</string>
+    <string name="task_done">Выполнено</string>
+    <string name="task_view_report">Отчёт по оценкам — нажмите, чтобы посмотреть</string>
     <string name="task_report_title">Отчёт по дневнику</string>
     <string name="task_report_close">Закрыть</string>
 
     <!-- Admin verification -->
-    <string name="admin_cashout_requests_title">💵 Заявки на вывод</string>
+    <string name="admin_cashout_requests_title">Заявки на вывод</string>
     <string name="admin_cashout_amount">Сумма: %1$d ₽</string>
     <string name="admin_cashout_comment">Комментарий: %1$s</string>
-    <string name="admin_cashout_approved">✅ Выдано</string>
+    <string name="admin_cashout_approved">Выдано</string>
     <string name="admin_cashout_reject">❌ Отклонить</string>
     <string name="admin_reward_label">Награда: %1$s</string>
     <string name="admin_comment_label">Комментарий: %1$s</string>
     <string name="admin_photo_report">Фотоотчёт</string>
-    <string name="admin_approve">✅ Одобрить</string>
+    <string name="admin_approve">Одобрить</string>
     <string name="admin_reject">❌ Отклонить</string>
     <string name="admin_reject_reason_title">Причина отклонения</string>
     <string name="admin_reject_reason_hint">Что нужно доделать?</string>
@@ -694,31 +694,31 @@
     <string name="admin_diary_scan_error">Ошибка сканирования: %1$s</string>
     <string name="diary_scan_error_generic">Не удалось распознать оценки</string>
     <string name="admin_diary_reward_calc">Расчёт награды по оценкам</string>
-    <string name="admin_diary_rescan">🔄 Сканировать заново</string>
+    <string name="admin_diary_rescan">Сканировать заново</string>
     <string name="admin_diary_photo">Дневник</string>
     <string name="admin_diary_grade_adjust">Корректировка оценок:</string>
     <string name="admin_diary_grade_label">Оценка %1$d (%2$s)</string>
     <string name="admin_diary_grade_summary">Оценка %1$d: %2$d шт</string>
-    <string name="admin_approve_with_reward">✅ Одобрить (+%1$d ₽)</string>
+    <string name="admin_approve_with_reward">Одобрить (+%1$d ₽)</string>
 
     <!-- Notification rationale -->
 
     <!-- VerificationList (admin) -->
     <string name="admin_no_data">Нет данных для проверки</string>
-    <string name="admin_pending_header">📷 Ждут подтверждения (%1$s)</string>
+    <string name="admin_pending_header">Ждут подтверждения (%1$s)</string>
     <string name="admin_pending_subtitle">Фотоотчёты и задания ребёнка, ожидающие проверки.</string>
     <string name="admin_quest_closet">Фото шкафа</string>
     <string name="admin_quest_room">Фото комнаты</string>
-    <string name="admin_quest_diary">📚 Итоги недели (Дневник)</string>
+    <string name="admin_quest_diary">Итоги недели (Дневник)</string>
     <string name="admin_no_comment">Без комментария</string>
     <string name="admin_no_comment_text">Ребёнок не оставил комментария</string>
     <string name="admin_bonus_prefix">Бонус: %1$s</string>
     <string name="admin_quest_prefix">Квест: %1$s</string>
-    <string name="admin_no_pending">✨ Нет заданий на проверке у %1$s</string>
+    <string name="admin_no_pending">Нет заданий на проверке у %1$s</string>
     <string name="admin_honest_title">Честное признание от %1$s</string>
     <string name="admin_honest_quote">«%1$s»</string>
-    <string name="admin_approve_honest">✅ Одобрить (Штраф -50%)</string>
-    <string name="admin_quick_actions">⚡ Быстрые действия родителя (%1$s)</string>
+    <string name="admin_approve_honest">Одобрить (Штраф -50%)</string>
+    <string name="admin_quick_actions">Быстрые действия родителя (%1$s)</string>
     <string name="admin_quick_actions_subtitle">Начисление, штрафы и ручной ввод суммы для этого профиля.</string>
     <string name="admin_amount_hint">Сумма ₽</string>
     <string name="admin_desc_label">Описание (за что)</string>
@@ -737,16 +737,16 @@
     <string name="admin_fine_reason_lie">Обман</string>
     <string name="admin_reject_fine_lie">Списать штраф за обман (−100 ₽)</string>
     <string name="admin_reject_fine_streak_warning">Серия без штрафов будет сброшена</string>
-    <string name="admin_cashout_button">💵 Выдать наличные (%1$d ₽)</string>
+    <string name="admin_cashout_button">Выдать наличные (%1$d ₽)</string>
     <string name="admin_cashout_amount_label">Сумма выдачи ₽</string>
     <string name="admin_cashout_max">Макс</string>
     <string name="admin_cashout_available">Доступно в Космо-банке: %1$d ₽. После выдачи останется: %2$d ₽</string>
     <string name="admin_cashout_submit_partial">Выдать %1$d ₽</string>
 
     <!-- Admin settings screen -->
-    <string name="admin_set_quests_editor">📋 Редактор заданий</string>
-    <string name="admin_set_achievements_editor">🏆 Редактор достижений</string>
-    <string name="admin_set_bonus_quest">🎁 Выдать разовый бонус-квест</string>
+    <string name="admin_set_quests_editor">Редактор заданий</string>
+    <string name="admin_set_achievements_editor">Редактор достижений</string>
+    <string name="admin_set_bonus_quest">Выдать разовый бонус-квест</string>
     <string name="admin_set_requests_title">📨 Запросы на добавление</string>
     <string name="admin_set_no_requests">Нет новых запросов</string>
     <string name="admin_set_request_join">%1$s хочет присоединиться к семье</string>
@@ -771,7 +771,7 @@
     <string name="admin_set_reset_clear">Очистить</string>
     <string name="admin_set_reset_factory">Сбросить до заводских настроек</string>
     <string name="deleted_quest_label">Удалённое задание</string>
-    <string name="admin_set_sync">🔄 Синхронизировать с сервером</string>
+    <string name="admin_set_sync">Синхронизировать с сервером</string>
     <string name="admin_set_language">🌐 Язык интерфейса</string>
     <string name="admin_set_language_note">Язык применяется ко всему приложению сразу.</string>
     <string name="admin_set_currency">💱 Валюта наград</string>
@@ -787,23 +787,23 @@
     <string name="admin_set_logout_title">Выход из аккаунта</string>
     <string name="admin_set_logout_message">Вы уверены, что хотите выйти из кабинета родителя?</string>
     <string name="admin_set_logout_confirm">Выйти</string>
-    <string name="admin_set_delete_account">🗑 Удалить аккаунт</string>
+    <string name="admin_set_delete_account">Удалить аккаунт</string>
     <string name="admin_set_delete_pick_title">Удаление</string>
-    <string name="admin_set_delete_all">🗑 Удалить мой аккаунт и всех детей</string>
-    <string name="admin_set_delete_child_profile">👦 Удалить профиль ребёнка</string>
+    <string name="admin_set_delete_all">Удалить мой аккаунт и всех детей</string>
+    <string name="admin_set_delete_child_profile">Удалить профиль ребёнка</string>
     <string name="admin_set_delete_account_confirm_title">Удалить аккаунт родителя?</string>
     <string name="admin_set_delete_account_confirm_msg">Вы уверены? Ваш аккаунт и все прикреплённые профили детей, их баланс, история и фото будут удалены безвозвратно. Это действие нельзя отменить.</string>
     <string name="admin_set_delete_forever">Удалить навсегда</string>
     <string name="admin_set_delete_child_title">Удалить профиль %1$s?</string>
     <string name="admin_set_delete_child_msg">Вы уверены? Профиль %1$s, его баланс, достижения и история операций будут удалены безвозвратно. Ваш аккаунт родителя останется активным.</string>
     <string name="admin_set_delete_child_btn">Удалить ребёнка</string>
-    <string name="admin_set_my_pin">🛡️ Мой ПИН (Родитель)</string>
+    <string name="admin_set_my_pin">Мой ПИН (Родитель)</string>
     <string name="admin_set_pin_updated">ПИН-код для %1$s обновлён</string>
-    <string name="admin_set_bonus_title">🎁 Новый бонус-квест для %1$s</string>
+    <string name="admin_set_bonus_title">Новый бонус-квест для %1$s</string>
     <string name="admin_set_bonus_name">Название квеста</string>
     <string name="admin_set_bonus_desc">Описание квеста</string>
     <string name="admin_set_bonus_reward">Награда (₽)</string>
-    <string name="admin_set_bonus_photo">📷 Фотоотчёт</string>
+    <string name="admin_set_bonus_photo">Фотоотчёт</string>
     <string name="admin_set_create">Создать</string>
     <string name="admin_set_confirm_title">Подтверждение</string>
     <string name="admin_set_confirm_message">Вы уверены? Это действие нельзя отменить</string>
@@ -812,16 +812,16 @@
     <string name="admin_set_delete">Удалить</string>
 
     <!-- Achievements admin editor -->
-    <string name="achadm_create_title">✨ Создание нового достижения</string>
-    <string name="achadm_all">📋 Все достижения (%1$d)</string>
-    <string name="achadm_branch_diary">📚 Дневник</string>
+    <string name="achadm_create_title">Создание нового достижения</string>
+    <string name="achadm_all">Все достижения (%1$d)</string>
+    <string name="achadm_branch_diary">Дневник</string>
     <string name="achadm_branch_wardrobe">🚪 Шкаф</string>
-    <string name="achadm_branch_room">🛏️ Комната</string>
+    <string name="achadm_branch_room">Комната</string>
     <string name="achadm_b_diary">Дневник</string>
     <string name="achadm_b_wardrobe">Шкаф</string>
     <string name="achadm_b_room">Комната</string>
     <string name="achadm_meta">%1$s · Цель: %2$d · %3$d&#160;₽</string>
-    <string name="achadm_edit_title">✏️ Редактирование достижения</string>
+    <string name="achadm_edit_title">Редактирование достижения</string>
     <string name="achadm_field_name">Название</string>
     <string name="achadm_field_desc">Описание</string>
     <string name="achadm_field_target">Цель (количество раз/пятёрок)</string>
@@ -831,8 +831,8 @@
     <string name="achadm_delete_title">Удаление достижения</string>
     <string name="achadm_delete_message">Вы уверены, что хотите удалить это достижение?</string>
     <string name="achadm_create_btn">➕ Создать новое достижение</string>
-    <string name="achadm_new_title">🏆 Новое достижение</string>
-    <string name="achadm_edit_dialog_title">🏆 Редактировать достижение</string>
+    <string name="achadm_new_title">Новое достижение</string>
+    <string name="achadm_edit_dialog_title">Редактировать достижение</string>
     <string name="achadm_delete_confirm">Удалить достижение «%1$s»?</string>
 
     <!-- Quests editor (admin) -->
@@ -841,8 +841,8 @@
     <string name="quested_freq_once">Разовое</string>
     <string name="quested_create">➕ Создать новое задание</string>
     <string name="quested_by_grades">по оценкам</string>
-    <string name="quested_new_title">🎁 Новое задание</string>
-    <string name="quested_edit_title">🎁 Редактировать задание</string>
+    <string name="quested_new_title">Новое задание</string>
+    <string name="quested_edit_title">Редактировать задание</string>
     <string name="quested_frequency">Периодичность</string>
     <string name="quested_delete_title">Удалить задание «%1$s»?</string>
 
@@ -887,9 +887,9 @@
     <string name="sys_quest_wardrobe_desc">Наведи идеальный порядок на полках и сфотографируй результат для родителя</string>
     <string name="sys_quest_room_title">Фото комнаты</string>
     <string name="sys_quest_room_desc">Заправь кровать без складок, собери игрушки и пришли фото</string>
-    <string name="sys_quest_diary_title">📚 Дневник</string>
+    <string name="sys_quest_diary_title">Дневник</string>
     <string name="sys_quest_diary_desc">Квест выполняется раз в неделю. Родитель проверяет все оценки в дневнике за прошедшую неделю.</string>
-    <string name="sys_quest_diary_week_title">📚 Итоги недели (Дневник)</string>
+    <string name="sys_quest_diary_week_title">Итоги недели (Дневник)</string>
 
     <!-- Системный контент: достижения — Дневник -->
     <string name="sys_ach_diary_1_title">Первая кровь</string>

@@ -114,7 +114,7 @@ fun ChildDeletePickerDialog(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("👦 ${childDisplayName(childProfile)}", fontWeight = FontWeight.Bold)
+                        Text(childDisplayName(childProfile), fontWeight = FontWeight.Bold)
                     }
                 }
             }

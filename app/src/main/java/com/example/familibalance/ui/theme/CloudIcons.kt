@@ -1,84 +1,50 @@
 package com.example.familibalance.ui.theme
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bed
-import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.CardGiftcard
-import androidx.compose.material.icons.filled.Celebration
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Checkroom
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.HourglassEmpty
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Pets
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.familibalance.ui.theme.icons.ClayIcon
+import com.example.familibalance.ui.theme.icons.ClayIconPlate
+import com.example.familibalance.ui.theme.icons.clayIconBaseColor
 
 /**
  * Единый набор иллюстративных иконок детского раздела.
  *
- * Раньше здесь рисовались собственные «облачные» картинки на Canvas.
- * На мелких размерах (26 dp в навигации) они превращались в кашу, а на
- * светлых темах пастельные заливки сливались с карточкой — иконки
- * «исчезали». Набор переработан: теперь это контурные векторные глифы
- * на акцентной плашке, цвет которой выводится из темы. Такие иконки
- * одинаково читаются в светлой и тёмной теме и не зависят от размера.
+ * История набора: сначала здесь рисовались «облачные» картинки на Canvas,
+ * на 26 dp они превращались в кашу. Затем — контурные Material-глифы
+ * на акцентной плашке: читаемо, но рядом с объёмными «глиняными»
+ * маскотами выглядело как наклейка из другой игры.
+ *
+ * Теперь глифы заменены на объёмные иконки (`ui.theme.icons`): тот же
+ * материал, тот же свет сверху-слева и тот же контур, что у аватаров.
+ * Публичный API (`CloudStyleIcon`, `CloudGlyph`, `CloudBadge`) сохранён,
+ * поэтому 30+ мест вызова менять не пришлось.
  */
 enum class CloudIconType {
     HOME, TASKS, ACHIEVEMENTS, HISTORY, GOAL, SCREEN_TIME,
     STREAK, BANK, SHOP_THEMES, SETTINGS, HONEST_CAT,
     CLOSET, ROOM, DIARY, GIFT,
-    // Служебные глифы для статусов и пустых состояний.
-    LOCK, CHECK, CELEBRATION
-}
-
-/** Векторный глиф для типа иконки. */
-private fun vectorFor(type: CloudIconType): ImageVector = when (type) {
-    CloudIconType.HOME -> Icons.Filled.Home
-    CloudIconType.TASKS -> Icons.Filled.Checklist
-    CloudIconType.ACHIEVEMENTS -> Icons.Filled.EmojiEvents
-    CloudIconType.HISTORY -> Icons.Filled.History
-    CloudIconType.GOAL -> Icons.Filled.Flag
-    CloudIconType.SCREEN_TIME -> Icons.Filled.HourglassEmpty
-    CloudIconType.STREAK -> Icons.Filled.LocalFireDepartment
-    CloudIconType.BANK -> Icons.Filled.Savings
-    CloudIconType.SHOP_THEMES -> Icons.Filled.Palette
-    CloudIconType.SETTINGS -> Icons.Filled.Settings
-    CloudIconType.HONEST_CAT -> Icons.Filled.Pets
-    CloudIconType.CLOSET -> Icons.Filled.Checkroom
-    CloudIconType.ROOM -> Icons.Filled.Bed
-    CloudIconType.DIARY -> Icons.Filled.Book
-    CloudIconType.GIFT -> Icons.Filled.CardGiftcard
-    CloudIconType.LOCK -> Icons.Filled.Lock
-    CloudIconType.CHECK -> Icons.Filled.Check
-    CloudIconType.CELEBRATION -> Icons.Filled.Celebration
+    // Награды: монета, звезда, кубок — общие для магазина и капсул награды.
+    COIN, STAR, TROPHY,
+    // Иллюстрации экранов: камера доставки квеста и «предпросмотр» темы.
+    CAMERA, EYE,
+    // Утилитарные действия: подсказка, редактирование, удаление.
+    INFO, PENCIL, TRASH,
+    // Служебные глифы для статусов, закрытия и пустых состояний.
+    LOCK, CHECK, CROSS, CELEBRATION
 }
 
 /**
@@ -87,7 +53,8 @@ private fun vectorFor(type: CloudIconType): ImageVector = when (type) {
  * [compact] — вариант для нижней навигации: без собственной плашки
  * (её роль играет индикатор `NavigationBarItem`) и с цветом из
  * `LocalContentColor`, который задаёт сама панель. Так выбранная и
- * невыбранная вкладки автоматически получают контрастные цвета темы.
+ * невыбранная вкладки автоматически получают контрастные цвета темы —
+ * иконка остаётся объёмной, но меняет материал.
  */
 @Composable
 fun CloudStyleIcon(
@@ -98,14 +65,6 @@ fun CloudStyleIcon(
     compact: Boolean = false
 ) {
     val theme = LocalAppTheme.current
-    // На светлых темах акцент подмешиваем к цвету текста: чистый акцент
-    // (например, изумрудный) на белой карточке слишком бледный для глифа.
-    val glyphColor = if (theme.isDark) {
-        theme.accent
-    } else {
-        lerp(theme.accent, theme.primaryText, 0.25f)
-    }
-    val plateColor = theme.accent.copy(alpha = if (theme.isDark) 0.18f else 0.12f)
     val semantic = if (contentDescription != null) {
         Modifier.semantics { this.contentDescription = contentDescription }
     } else {
@@ -115,24 +74,18 @@ fun CloudStyleIcon(
     Box(
         modifier = modifier
             .size(size)
-            .then(semantic)
-            .then(
-                if (compact) {
-                    Modifier
-                } else {
-                    Modifier
-                        .clip(RoundedCornerShape(size * 0.30f))
-                        .background(plateColor)
-                }
-            ),
+            .then(semantic),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = vectorFor(type),
-            contentDescription = null,
-            // Unspecified — берём цвет из панели (выбранная/невыбранная вкладка).
-            tint = if (compact) Color.Unspecified else glyphColor,
-            modifier = Modifier.size(size * if (compact) 0.94f else 0.62f)
+        if (!compact) {
+            ClayIconPlate(theme = theme, modifier = Modifier.matchParentSize())
+        }
+        ClayIcon(
+            type = type,
+            size = size * if (compact) 0.94f else 0.68f,
+            // Unspecified в compact-режиме означает «цвет панели по умолчанию»:
+            // ClayIcon сам подставит акцент темы.
+            baseColor = if (compact) LocalContentColor.current else clayIconBaseColor(theme)
         )
     }
 }
@@ -151,16 +104,13 @@ fun CloudGlyph(
     contentDescription: String? = null
 ) {
     val theme = LocalAppTheme.current
-    val color = if (tint == Color.Unspecified) {
-        if (theme.isDark) theme.accent else lerp(theme.accent, theme.primaryText, 0.25f)
-    } else {
-        tint
-    }
-    Icon(
-        imageVector = vectorFor(type),
-        contentDescription = contentDescription,
-        tint = color,
-        modifier = modifier.size(size)
+    val base = if (tint == Color.Unspecified) clayIconBaseColor(theme) else tint
+    ClayIcon(
+        type = type,
+        modifier = modifier,
+        size = size,
+        baseColor = base,
+        contentDescription = contentDescription
     )
 }
 

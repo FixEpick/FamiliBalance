@@ -13,12 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
+import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.AccentButtonShape
 import com.example.familibalance.ui.theme.AccentOnColor
 import com.example.familibalance.ui.theme.GlassBackground
@@ -37,6 +35,7 @@ import com.example.familibalance.ui.theme.PenaltyRed
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.accentButtonChrome
 import com.example.familibalance.ui.theme.bounceClick
+import com.example.familibalance.ui.theme.icons.ClayIcon
 
 /**
  * Иконка замка слева от текста кнопки.
@@ -58,11 +57,11 @@ fun LockIconSlot(
         modifier = modifier
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = Icons.Filled.Lock,
-                contentDescription = stringResource(R.string.a11y_form_locked),
-                tint = tint,
-                modifier = Modifier.size(20.dp)
+            ClayIcon(
+                type = CloudIconType.LOCK,
+                size = 20.dp,
+                baseColor = tint,
+                contentDescription = stringResource(R.string.a11y_form_locked)
             )
             Spacer(modifier = Modifier.width(6.dp))
         }

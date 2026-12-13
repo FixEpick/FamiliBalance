@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
@@ -20,7 +18,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
-import com.example.familibalance.ui.components.ThemedIconBadge
+import com.example.familibalance.ui.theme.CloudIconType
+import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
 import com.example.familibalance.ui.theme.TextMuted
@@ -55,13 +54,9 @@ fun StyleShopShortcut(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Та же векторная иконка в акцентной плашке, что и у остальных
+            // Та же глиняная иконка в объёмной плашке, что и у остальных
             // карточек главной: палитра тем.
-            ThemedIconBadge(
-                icon = Icons.Rounded.Palette,
-                size = 44.dp,
-                iconSize = 24.dp
-            )
+            CloudStyleIcon(type = CloudIconType.SHOP_THEMES, size = 44.dp)
 
             Spacer(modifier = Modifier.width(12.dp))
 

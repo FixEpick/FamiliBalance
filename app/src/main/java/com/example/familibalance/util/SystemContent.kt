@@ -23,6 +23,11 @@ object SystemContent {
         // Встроенные квесты
         "Фото шкафа" to R.string.sys_quest_wardrobe_title,
         "Фото комнаты" to R.string.sys_quest_room_title,
+        // Заголовки без эмодзи — новые дефолты профиля и записи после
+        // отказа от эмодзи в иконках. Legacy-варианты остаются ниже,
+        // чтобы старые записи в базе тоже переводились.
+        "Дневник" to R.string.sys_quest_diary_title,
+        "Итоги недели (Дневник)" to R.string.sys_quest_diary_week_title,
         "📚 Дневник" to R.string.sys_quest_diary_title,
         "📚 Итоги недели (Дневник)" to R.string.sys_quest_diary_week_title,
         // Достижения — Дневник

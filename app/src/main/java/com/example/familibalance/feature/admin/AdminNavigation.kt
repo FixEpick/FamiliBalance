@@ -20,12 +20,17 @@ import com.example.familibalance.R
 import com.example.familibalance.data.model.ChildProfileState
 import com.example.familibalance.ui.components.childDisplayName
 import com.example.familibalance.ui.theme.*
+import com.example.familibalance.ui.theme.icons.ClayIcon
 
-sealed class AdminScreenType(@StringRes val titleRes: Int, @StringRes val a11yRes: Int, val icon: String) {
-    object Verification : AdminScreenType(R.string.nav_verify, R.string.a11y_nav_verify, "🛡️")
-    object Progress : AdminScreenType(R.string.nav_progress, R.string.a11y_nav_progress, "📊")
-    object History : AdminScreenType(R.string.nav_history, R.string.a11y_nav_history, "📜")
-    object Settings : AdminScreenType(R.string.nav_settings, R.string.a11y_nav_settings, "⚙️")
+sealed class AdminScreenType(
+    @StringRes val titleRes: Int,
+    @StringRes val a11yRes: Int,
+    val icon: CloudIconType
+) {
+    object Verification : AdminScreenType(R.string.nav_verify, R.string.a11y_nav_verify, CloudIconType.CHECK)
+    object Progress : AdminScreenType(R.string.nav_progress, R.string.a11y_nav_progress, CloudIconType.TROPHY)
+    object History : AdminScreenType(R.string.nav_history, R.string.a11y_nav_history, CloudIconType.HISTORY)
+    object Settings : AdminScreenType(R.string.nav_settings, R.string.a11y_nav_settings, CloudIconType.SETTINGS)
 }
 
 data class AdminTab(
@@ -148,7 +153,7 @@ fun AdminTopBar(
                     .bounceClick()
             ) {
                 Text(
-                    text = "🕹️ " + stringResource(R.string.admin_enter_child_mode),
+                    text = stringResource(R.string.admin_enter_child_mode),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -183,12 +188,10 @@ fun AdminBottomBar(
                             }
                         }
                     ) {
-                        Text(
-                            adminTab.tab.icon,
-                            fontSize = 20.sp,
-                            modifier = Modifier.semantics {
-                                contentDescription = tabA11y
-                            }
+                        ClayIcon(
+                            type = adminTab.tab.icon,
+                            size = 22.dp,
+                            contentDescription = tabA11y
                         )
                     }
                 },

@@ -41,8 +41,12 @@ import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.familibalance.R
+import com.example.familibalance.ui.components.GameIcon
+import com.example.familibalance.ui.components.GameIconType
+import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
+import com.example.familibalance.ui.theme.icons.ClayIcon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -219,7 +223,11 @@ fun CameraCaptureScreen(
                     .background(Color.Black.copy(alpha = 0.45f))
                     .semantics { contentDescription = closeDescription }
             ) {
-                Text("✕", color = TextPrimary, fontSize = 20.sp)
+                ClayIcon(
+                    type = CloudIconType.CROSS,
+                    size = 20.dp,
+                    baseColor = TextPrimary
+                )
             }
             IconButton(
                 onClick = {
@@ -235,7 +243,11 @@ fun CameraCaptureScreen(
                     .background(Color.Black.copy(alpha = 0.45f))
                     .semantics { contentDescription = switchDescription }
             ) {
-                Text("🔄", fontSize = 20.sp)
+                GameIcon(
+                    icon = GameIconType.Refresh,
+                    size = 22.dp,
+                    tint = TextPrimary
+                )
             }
         }
 
@@ -280,7 +292,7 @@ private fun CameraPreviewPlaceholder() {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("📷", fontSize = 44.sp)
+            ClayIcon(type = CloudIconType.CAMERA, size = 44.dp)
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.camera_starting),

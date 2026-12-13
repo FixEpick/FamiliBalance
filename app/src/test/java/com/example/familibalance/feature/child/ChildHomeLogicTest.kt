@@ -18,7 +18,6 @@ class ChildHomeLogicTest {
         key = key,
         title = key,
         reward = "+10",
-        emoji = "⭐",
         status = status
     )
 

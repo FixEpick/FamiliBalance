@@ -43,8 +43,8 @@ internal fun RulesSheetContent(
                     modifier = Modifier.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    EmojiIcon(
-                        emoji = "📴",
+                    GameIcon(
+                        icon = GameIconType.Warning,
                         size = 22.dp,
                         contentDescription = offlineDesc
                     )

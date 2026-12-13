@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.familibalance.AppLocaleContent
 import com.example.familibalance.R
+import com.example.familibalance.ui.components.GameIcon
+import com.example.familibalance.ui.components.GameIconType
 
 private val CyberTextPrimary = Color(0xFFE2E8F0)
 private val CyberTextSecondary = Color(0xFF94A3B8)
@@ -73,7 +75,11 @@ fun SetChildPinDialog(
                     modifier = Modifier.size(64.dp)
                 ) {
                     androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
-                        Text("👦", fontSize = 30.sp)
+                        GameIcon(
+                            icon = GameIconType.Person,
+                            size = 30.dp,
+                            tint = CyberLime
+                        )
                     }
                 }
 

@@ -63,7 +63,6 @@ internal fun DiaryTaskCard(
     TaskCard(
         icon = com.example.familibalance.ui.theme.CloudIconType.DIARY,
         title = systemTitle(child.diaryTitle),
-        emoji = "📚",
         description = systemDesc(child.diaryDesc),
         reward = currencyString(R.string.tasks_diary_reward),
         frequencyBadge = builtInFreqBadge(child.diaryFrequency),

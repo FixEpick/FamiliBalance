@@ -31,6 +31,7 @@ import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.components.AppOutlinedField
 import com.example.familibalance.ui.components.FormSubmitButton
 import com.example.familibalance.ui.theme.*
+import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.viewmodel.actions.*
 
 private data class QuestOption(
@@ -355,7 +356,9 @@ private fun QuestDropdownSelector(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(displayName, color = if (isSelected) AccentColor else Color.White, fontSize = 13.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal)
-                        if (isSelected) Text("✓", color = AccentColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        if (isSelected) {
+            ClayIcon(type = CloudIconType.CHECK, size = 14.dp, baseColor = AccentColor)
+        }
                     }
                 }
             }
