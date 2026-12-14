@@ -32,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -229,6 +230,24 @@ fun Modifier.fieldFocusLift(
             cameraDistance = 12f * density
         }
         .shadow(elevation = lift, shape = shape, ambientColor = glowColor, spotColor = glowColor)
+}
+
+/**
+ * Помечает поле «тронутым» только при потере фокуса (onBlur).
+ *
+ * Раньше формы взводили флаг прямо в `onValueChange` — ошибка под полем
+ * загоралась на первом же введённом символе и даже при программной
+ * очистке поля. Теперь ошибка появляется, когда пользователь закончил
+ * ввод или ушёл с поля.
+ */
+@Composable
+fun Modifier.onFieldBlur(onBlur: () -> Unit): Modifier {
+    val callback by rememberUpdatedState(onBlur)
+    var wasFocused by remember { mutableStateOf(false) }
+    return this.onFocusChanged { state ->
+        if (wasFocused && !state.isFocused) callback()
+        wasFocused = state.isFocused
+    }
 }
 
 /**

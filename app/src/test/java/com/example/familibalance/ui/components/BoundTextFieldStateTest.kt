@@ -84,4 +84,33 @@ class BoundTextFieldStateTest {
         assertEquals(2, callbackCount)
         assertEquals("", currentValue)
     }
+
+    @Test
+    fun `programmatic value reset does not look like user input`() {
+        // Регрессия: после неудачного входа экран сбрасывал PIN (`pin = ""`),
+        // это уходило в onValueChange, поле считалось «тронутым» и под пустым
+        // полем загоралась ошибка «Введите PIN-код».
+        var userChanges = 0
+        var programmaticChanges = 0
+        var value by mutableStateOf("123")
+
+        composeRule.setContent {
+            val state = rememberBoundTextFieldState(
+                value = value,
+                onValueChange = { userChanges++ },
+                onProgrammaticChange = { programmaticChanges++ }
+            )
+            OutlinedTextField(
+                state = state,
+                modifier = Modifier.testTag("field")
+            )
+        }
+        composeRule.waitForIdle()
+
+        value = ""
+        composeRule.waitForIdle()
+
+        assertEquals(0, userChanges)
+        assertEquals(1, programmaticChanges)
+    }
 }

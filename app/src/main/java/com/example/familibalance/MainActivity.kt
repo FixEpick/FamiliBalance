@@ -106,15 +106,9 @@ class MainActivity : ComponentActivity() {
         AppLocaleState.init(this)
         intents.handle(intent)
 
-        // Debug-сборка: одноразовый Toast при каждом запуске,
-        // чтобы сразу было видно, какая сборка установлена.
-        if (BuildConfig.DEBUG) {
-            android.widget.Toast.makeText(
-                this,
-                getString(R.string.debug_build_toast),
-                android.widget.Toast.LENGTH_LONG
-            ).show()
-        }
+        // Debug-сборка больше не показывает Toast «Установлена отладочная сборка»
+        // поверх старта: вместо него на заставке — спокойная плашка DEBUG
+        // (см. AppSplashScreen), а в лаунчере — имя «… · dev» и бейдж на иконке.
 
         // Тёмный UI → светлые иконки системных баров (иначе часы/батарея
         // сливаются с тёмным фоном статус-бара).

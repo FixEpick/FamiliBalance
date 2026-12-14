@@ -94,6 +94,12 @@ fun ChildSection(
     val previewSecondsLeft = rememberThemePreviewCountdown(child.id, showThemeSheet)
     val syncRefreshState = rememberSyncRefreshState(isSynced)
 
+    // Возврат из кабинета родителя / из фона: перечитываем снимок семейного
+    // состояния, чтобы экраны не держали устаревшие счётчики и состояние.
+    // Локализованные строки пересчитываются сами: AppLocaleState.tag —
+    // наблюдаемое состояние (см. LocalizedAppContent в MainActivity).
+    LaunchedEffect(Unit) { viewModel.emitFamilyState() }
+
     val navBackStackEntry by childNavController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val selectedTabRoute = when {

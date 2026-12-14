@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,7 +18,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.familibalance.AppLocaleContent
 import com.example.familibalance.AppLocaleState
 import com.example.familibalance.R
 import com.example.familibalance.ui.theme.*
@@ -30,8 +31,11 @@ internal val languageOptions = listOf(
 )
 
 /**
- * Кнопка-триггер переключателя языка: компактная иконка 🌐.
- * Открывает [LanguageSelectionBottomSheet].
+ * Кнопка переключателя языка: глобус + код текущего языка (RU / EN).
+ *
+ * Раньше здесь была одна иконка 18 dp в круге 34 dp — на таком размере
+ * глобус «схлопывался» в круг с полоской, и назначение кнопки не читалось.
+ * Теперь рядом с иконкой виден код языка, а зона нажатия — 48 dp.
  */
 @Composable
 fun LanguageSelectorButton(modifier: Modifier = Modifier) {
@@ -39,27 +43,44 @@ fun LanguageSelectorButton(modifier: Modifier = Modifier) {
     var showSheet by remember { mutableStateOf(false) }
 
     val langDesc = stringResource(R.string.a11y_language_button)
-    IconButton(onClick = { showSheet = true }, modifier = modifier.size(40.dp)) {
-        Box(
+    // Тег читаем из общего состояния: кнопка и шторка всегда показывают
+    // один и тот же язык.
+    val code = AppLocaleState.tag.uppercase()
+    val shape = RoundedCornerShape(20.dp)
+
+    Box(
+        modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clip(CircleShape)
+            .clickable(onClickLabel = langDesc) { showSheet = true }
+            .semantics(mergeDescendants = true) { contentDescription = langDesc },
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
             modifier = Modifier
-                .size(34.dp)
-                .clip(androidx.compose.foundation.shape.CircleShape)
+                .clip(shape)
                 .background(AccentColor.copy(alpha = 0.12f))
-                .border(1.dp, AccentColor.copy(alpha = 0.4f), androidx.compose.foundation.shape.CircleShape),
-            contentAlignment = Alignment.Center
+                .border(1.dp, AccentColor.copy(alpha = 0.4f), shape)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             GameIcon(
                 icon = GameIconType.Language,
                 tint = AccentColor,
-                size = 18.dp,
-                modifier = Modifier.semantics { contentDescription = langDesc }
+                size = 20.dp
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = code,
+                color = AccentColor,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
             )
         }
     }
 
     if (showSheet) {
         LanguageSelectionBottomSheet(
-            currentTag = AppLocaleState.tag,
             onSelect = { tag ->
                 AppLocaleState.set(context, tag)
                 showSheet = false
@@ -88,7 +109,7 @@ fun LanguageSelectorRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(8.dp))
             .clickable { showSheet = true }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -116,7 +137,6 @@ fun LanguageSelectorRow(
 
     if (showSheet) {
         LanguageSelectionBottomSheet(
-            currentTag = AppLocaleState.tag,
             onSelect = { tag ->
                 AppLocaleState.set(context, tag)
                 showSheet = false
@@ -128,51 +148,55 @@ fun LanguageSelectorRow(
 
 /**
  * BottomSheet выбора языка в киберпанк-стиле.
+ *
+ * Активный язык берётся напрямую из [AppLocaleState], а не приходит
+ * параметром: раньше галочка могла «отставать» от фактической локали,
+ * если состояние поменялось после того, как кнопка-триггер уже
+ * скомпоновалась.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LanguageSelectionBottomSheet(
-    currentTag: String,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     AppBottomSheet(onDismissRequest = onDismiss) {
-            Text(
-                text = stringResource(R.string.language_sheet_title),
-                color = TextPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+        val currentTag = AppLocaleState.tag
+        Text(
+            text = stringResource(R.string.language_sheet_title),
+            color = TextPrimary,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+
+        languageOptions.forEach { option ->
+            val selected = option.tag == currentTag
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-
-            languageOptions.forEach { option ->
-                val selected = option.tag == currentTag
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelect(option.tag) }
-                        .padding(vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(option.nameRes),
-                        color = if (selected) AccentColor else TextPrimary,
-                        fontSize = 16.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (selected) {
-                        ClayIcon(
+                    .clickable { onSelect(option.tag) }
+                    .padding(vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(option.nameRes),
+                    color = if (selected) AccentColor else TextPrimary,
+                    fontSize = 16.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    modifier = Modifier.weight(1f)
+                )
+                if (selected) {
+                    ClayIcon(
                         type = CloudIconType.CHECK,
                         size = 18.dp,
                         baseColor = AccentColor
                     )
-                    }
                 }
-                HorizontalDivider(color = GlassStroke)
             }
+            HorizontalDivider(color = GlassStroke)
+        }
     }
 }

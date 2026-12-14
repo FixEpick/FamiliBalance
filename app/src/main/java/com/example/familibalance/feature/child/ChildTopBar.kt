@@ -46,6 +46,7 @@ import com.example.familibalance.ui.theme.TextMuted
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
 import com.example.familibalance.ui.theme.bounceClick
+import com.example.familibalance.ui.theme.surfaceElevated
 import com.example.familibalance.util.FeedbackManager
 import com.example.familibalance.util.GamificationEngine
 
@@ -75,7 +76,9 @@ internal fun ChildTopBar(
     Surface(
         // В светлых темах белая шапка без тени сливалась с таким же фоном —
         // добавляем подъём и разделитель, чтобы бар читался.
-        color = if (isDark) Color(0xFF131B33) else theme.cardBackground,
+        // Цвета — из темы (без захардкоженных hex), чтобы шапка
+        // перекрашивалась вместе со всем экраном.
+        color = if (isDark) theme.surfaceElevated else theme.cardBackground,
         shadowElevation = if (isDark) 0.dp else 3.dp,
         modifier = Modifier
             .fillMaxWidth()
@@ -102,9 +105,10 @@ internal fun ChildTopBar(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-                // Иконки шапки — из общего глиняного набора: цвет берётся
-                // из темы и контрастен и на тёмной, и на светлой шапке.
-                val headerIconTint = if (isDark) Color.White else theme.primaryText
+                // Иконки шапки — из общего глиняного набора. Цвет не задаём
+                // вручную: ClayIcon берёт его из темы (clayIconBaseColor)
+                // с гарантированным контрастом, поэтому на светлых темах
+                // кнопки не превращаются в чёрные пятна.
                 IconButton(
                     onClick = onInfoClick,
                     modifier = Modifier.size(44.dp)
@@ -112,7 +116,6 @@ internal fun ChildTopBar(
                     ClayIcon(
                         type = CloudIconType.INFO,
                         size = 26.dp,
-                        baseColor = headerIconTint,
                         contentDescription = infoDesc
                     )
                 }
@@ -123,7 +126,6 @@ internal fun ChildTopBar(
                     ClayIcon(
                         type = CloudIconType.SETTINGS,
                         size = 26.dp,
-                        baseColor = headerIconTint,
                         contentDescription = settingsDesc
                     )
                 }

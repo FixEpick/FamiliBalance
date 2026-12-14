@@ -61,7 +61,10 @@ class HistoryTitleSpecTest {
             HistoryType.DIARY_GRADE_4 to R.string.hist_diary_grade4,
             HistoryType.QUEST_REWARD to R.string.hist_quest_reward,
             HistoryType.BONUS_QUEST_DONE to R.string.hist_bonus_quest_done,
-            HistoryType.DREAM_SET to R.string.hist_dream_set
+            HistoryType.DREAM_SET to R.string.hist_dream_set,
+            HistoryType.DREAM_DEPOSIT to R.string.hist_dream_deposit,
+            HistoryType.DREAM_WITHDRAW to R.string.hist_dream_withdraw,
+            HistoryType.DREAM_CLAIMED to R.string.hist_dream_claimed
         )
         cases.forEach { (type, resId) ->
             // SCREEN_TIME_PURCHASE парсит arg как Int — даём числовую строку

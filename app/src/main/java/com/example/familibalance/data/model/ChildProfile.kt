@@ -73,6 +73,13 @@ data class ChildProfileState(
     val dreamTarget: Int = 0,
     /** Дата (dd.MM.yyyy) установки цели — для кулдауна смены цели (7 дней). */
     val dreamSetDate: String = "",
+    /**
+     * Накоплено на цель-мечту. Отдельно от свободного [balance]:
+     * деньги перекладываются в копилку явным действием ребёнка
+     * (история получает денежную запись DREAM_DEPOSIT/WITHDRAW),
+     * поэтому инвариант balance = balanceBase + Σ amountValue не ломается.
+     */
+    val dreamSaved: Int = 0,
     val streakDays: Int = 0,
     val lastStreakDate: String = "",
     val streakBonusMessage: String = "",
@@ -222,6 +229,7 @@ data class ChildProfileState(
             dreamTitle = dto.dreamTitle,
             dreamTarget = dto.dreamTarget,
             dreamSetDate = dto.dreamSetDate,
+            dreamSaved = dto.dreamSaved,
             streakDays = dto.streakDays,
             lastStreakDate = dto.lastStreakDate,
             streakBonusMessage = dto.streakBonusMessage,
@@ -340,6 +348,8 @@ data class ChildProfileDto(
     val dreamTarget: Int = 0,
     /** Дата (dd.MM.yyyy) установки цели — для кулдауна смены цели (7 дней). */
     val dreamSetDate: String = "",
+    /** Накоплено на цель-мечту (см. ChildProfileState.dreamSaved). */
+    val dreamSaved: Int = 0,
     val streakDays: Int = 0,
     val lastStreakDate: String = "",
     val streakBonusMessage: String = "",
@@ -466,6 +476,7 @@ fun ChildProfileState.toDto(): ChildProfileDto {
     dreamTitle = dreamTitle,
     dreamTarget = dreamTarget,
     dreamSetDate = dreamSetDate,
+    dreamSaved = dreamSaved,
     streakDays = streakDays,
     lastStreakDate = lastStreakDate,
     streakBonusMessage = streakBonusMessage,

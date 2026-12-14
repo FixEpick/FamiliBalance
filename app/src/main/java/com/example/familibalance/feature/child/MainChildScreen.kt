@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +42,7 @@ import com.example.familibalance.feature.child.components.CashoutStatusSection
 import com.example.familibalance.feature.child.components.ChildHomeGoalsSection
 import com.example.familibalance.feature.child.components.ChildHomeMoreSection
 import com.example.familibalance.feature.child.components.CoinFlightOverlay
+import com.example.familibalance.feature.child.components.DreamGoalMode
 import com.example.familibalance.feature.child.components.SandboxDebugPanel
 import com.example.familibalance.feature.child.components.StreakBonusBanner
 import com.example.familibalance.feature.child.components.StreakFlameCard
@@ -56,16 +57,15 @@ import com.example.familibalance.ui.theme.TextSecondary
 import com.example.familibalance.util.FeedbackManager
 import com.example.familibalance.util.GamificationEngine
 import com.example.familibalance.util.RewardCurrency
+import com.example.familibalance.util.ScreenTimeTariffs
 import com.example.familibalance.viewmodel.actions.checkInStreak
 import com.example.familibalance.viewmodel.actions.claimAchievementReward
 import com.example.familibalance.viewmodel.actions.claimBonusQuestReward
 import com.example.familibalance.viewmodel.actions.claimCustomQuestReward
 import com.example.familibalance.viewmodel.actions.claimDreamGoal
 import com.example.familibalance.viewmodel.actions.claimQuestReward
-import com.example.familibalance.viewmodel.actions.createCashoutRequest
 import com.example.familibalance.viewmodel.actions.dismissRejectedCashoutRequest
-import com.example.familibalance.viewmodel.actions.sendParentGift
-import com.example.familibalance.viewmodel.actions.setDreamGoal
+import com.example.familibalance.viewmodel.actions.migrateDreamSavingsIfNeeded
 
 /**
  * Главный экран ребёнка: hero-карточка с аватаром и балансом,
@@ -81,7 +81,7 @@ fun MainChildScreen(
     onOpenStyleShop: (StyleShopTab) -> Unit = {},
     viewModel: MainViewModel
 ) {
-    val dailyLimit = 90
+    val dailyLimit = ScreenTimeTariffs.DAILY_LIMIT_MINUTES
     val familyState by viewModel.familyState.collectAsStateWithLifecycle()
     val isProcessingAction by viewModel.isProcessingAction.collectAsStateWithLifecycle()
     val child = familyState.children[familyState.selectedChildId]
@@ -112,43 +112,22 @@ fun MainChildScreen(
         dreamCooldownDaysLeft(child.dreamSetDate, child.dreamTarget)
     }
 
-    var showHonestCatScreen by remember { mutableStateOf(false) }
-    var catAdmissionText by remember { mutableStateOf("") }
-    var showDreamDialog by remember { mutableStateOf(false) }
-    var showXpHistory by remember { mutableStateOf(false) }
-    var showCashOutDialog by remember { mutableStateOf(false) }
-    var showGiftsSheet by remember { mutableStateOf(false) }
-    var showBuyTimeSheet by remember { mutableStateOf(false) }
+    val dialogs = remember { MainChildDialogState() }
 
     DailyScreenTimeResetEffect(viewModel, child.id)
 
-    MainChildTopDialogs(
+    // Одноразовая миграция старого прогресса цели на копилку
+    // (идемпотентно: подробности в migrateDreamSavingsIfNeeded).
+    LaunchedEffect(child.id, child.dreamTarget, child.dreamSaved, child.balance) {
+        viewModel.migrateDreamSavingsIfNeeded(child.id)
+    }
+
+    MainChildTopDialogHost(
         child = child,
-        showHonestCatScreen = showHonestCatScreen,
-        catAdmissionText = catAdmissionText,
-        onCatAdmissionTextChange = { catAdmissionText = it },
-        onHonestSend = {
-            viewModel.submitHonestAdmission(child.id, catAdmissionText)
-            catAdmissionText = ""
-            showHonestCatScreen = false
-        },
-        onHonestDismiss = { showHonestCatScreen = false },
-        showDreamDialog = showDreamDialog,
-        onDreamConfirm = { title, target ->
-            viewModel.setDreamGoal(child.id, title, target)
-            showDreamDialog = false
-        },
-        onDreamDismiss = { showDreamDialog = false },
-        showXpHistory = showXpHistory,
-        onXpHistoryDismiss = { showXpHistory = false },
-        showBuyTimeSheet = showBuyTimeSheet,
-        dailyLimit = dailyLimit,
+        viewModel = viewModel,
+        dialogs = dialogs,
         isProcessingAction = isProcessingAction,
-        onBuyTime = { cost, minutes ->
-            viewModel.buyScreenTime(child.id, cost, minutes)
-            showBuyTimeSheet = false
-        },
-        onBuyTimeDismiss = { showBuyTimeSheet = false }
+        dailyLimit = dailyLimit
     )
 
     val animatedBalance by animateIntAsState(
@@ -173,9 +152,10 @@ fun MainChildScreen(
     val achievements = remember(child) { getAchievements(child) }
     // Блок достижений на главной показываем только когда есть что забрать.
     val claimableAchievementItems = remember(achievements) { claimableAchievements(achievements) }
-    val selectedTheme = remember(child.selectedThemeId) {
-        AllAppThemes.firstOrNull { it.id == child.selectedThemeId } ?: AllAppThemes.first()
-    }
+    // Без remember: тема должна читаться из актуального состояния
+    // при каждой рекомпозиции (в т.ч. после live-превью).
+    val selectedTheme = AllAppThemes.firstOrNull { it.id == child.selectedThemeId }
+        ?: AllAppThemes.first()
     val showHonesty = honestCooldownDaysLeft <= 0 ||
         honestAdmissionStatus == QuestStatus.READY_TO_CLAIM ||
         child.honestyTokens > 0 ||
@@ -207,7 +187,7 @@ fun MainChildScreen(
                 BalanceCard(
                     animatedBalance = animatedBalance,
                     onBadgePositioned = { effects.updateBadgePosition(it) },
-                    onCashOutClick = { showCashOutDialog = true },
+                    onCashOutClick = { dialogs.showCashOutDialog = true },
                     cashoutEnabled = !hasPendingCashout,
                     cashoutPending = hasPendingCashout,
                     avatarId = child.avatar,
@@ -216,7 +196,7 @@ fun MainChildScreen(
                     xpIntoLevel = child.xp,
                     xpForNext = xpForNextLevel,
                     multiplier = rewardMultiplier,
-                    onLevelClick = { showXpHistory = true }
+                    onLevelClick = { dialogs.showXpHistory = true }
                 )
             }
 
@@ -290,18 +270,20 @@ fun MainChildScreen(
                     modifier = Modifier.animateItem(),
                     dreamTitle = child.dreamTitle,
                     dreamTarget = child.dreamTarget,
-                    balance = balance,
+                    dreamSaved = child.dreamSaved,
                     isProcessingAction = isProcessingAction,
                     dreamCooldownDaysLeft = dreamCooldownDaysLeft,
                     boughtMinutesToday = boughtMinutesToday,
                     dailyLimit = dailyLimit,
                     screenTimeProgress = animatedProgress,
                     canBuyTime = balance > 0 && boughtMinutesToday < dailyLimit,
-                    onEditDream = { showDreamDialog = true },
+                    onEditDream = { dialogs.showDreamDialog = true },
+                    onDepositDream = { dialogs.openDreamSheet(DreamGoalMode.DEPOSIT) },
+                    onWithdrawDream = { dialogs.openDreamSheet(DreamGoalMode.WITHDRAW) },
                     onClaimDream = {
                         effects.triggerCoinFlight(Offset.Zero) { viewModel.claimDreamGoal(child.id) }
                     },
-                    onBuyTime = { showBuyTimeSheet = true }
+                    onBuyTime = { dialogs.showBuyTimeSheet = true }
                 )
             }
 
@@ -343,8 +325,8 @@ fun MainChildScreen(
                     honestyTokens = child.honestyTokens,
                     honestyShields = child.honestyShields,
                     balance = balance,
-                    onOpenHonesty = { showHonestCatScreen = true },
-                    onOpenGifts = { showGiftsSheet = true }
+                    onOpenHonesty = { dialogs.showHonestCat = true },
+                    onOpenGifts = { dialogs.showGiftsSheet = true }
                 )
             }
         }
@@ -359,33 +341,14 @@ fun MainChildScreen(
         }
     }
 
-    MainChildBottomDialogs(
+    MainChildBottomDialogHost(
         child = child,
-        showCashOutDialog = showCashOutDialog,
+        viewModel = viewModel,
+        dialogs = dialogs,
         isProcessingAction = isProcessingAction,
-        onCashOutSubmit = { amount, comment ->
-            val success = viewModel.createCashoutRequest(amount, comment)
-            if (success) showCashOutDialog = false
-            success
-        },
-        onCashOutDismiss = { showCashOutDialog = false },
-        showGiftsSheet = showGiftsSheet,
-        onGiftsDismiss = { showGiftsSheet = false },
-        onSendGift = { gift ->
-            if (!viewModel.sendParentGift(child.id, gift.name)) {
-                android.widget.Toast.makeText(
-                    context,
-                    parentGiftNoFundsText,
-                    android.widget.Toast.LENGTH_SHORT
-                ).show()
-            }
-        },
-        onInsufficientFunds = {
-            android.widget.Toast.makeText(
-                context,
-                parentGiftNoFundsText,
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
+        giftNoFundsText = parentGiftNoFundsText,
+        onToast = { text ->
+            android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
         }
     )
 }

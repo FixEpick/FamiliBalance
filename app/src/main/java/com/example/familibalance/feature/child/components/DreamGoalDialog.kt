@@ -114,6 +114,8 @@ fun DreamGoalDialog(
                 FormSubmitButton(
                     text = stringResource(R.string.action_save),
                     enabled = canConfirm,
+                    // Незаполненные поля — валидация, а не «замок».
+                    locked = false,
                     onClick = { onConfirm(title.trim(), target) }
                 )
                 TextButton(

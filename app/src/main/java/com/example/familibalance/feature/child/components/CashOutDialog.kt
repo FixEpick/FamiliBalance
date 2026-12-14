@@ -131,6 +131,10 @@ fun CashOutDialog(
                         stringResource(R.string.child_cashout_submit)
                     },
                     enabled = canSubmit && !isProcessing,
+                    // Замок — только при внешней блокировке (уже есть заявка
+                    // на проверке). Незаполненная сумма — обычная валидация,
+                    // а не «замок»: иначе он висел даже при валидных данных.
+                    locked = hasPendingRequest,
                     isLoading = isProcessing,
                     onClick = {
                         val amount = amountText.toIntOrNull()

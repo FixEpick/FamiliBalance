@@ -39,6 +39,15 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/** Единый размер плитки орбитальной иконки. */
+private val PARTICLE_TILE_SIZE = 40.dp
+
+/** Единый размер самой иконки на орбите — от него зависит детализация. */
+private val PARTICLE_ICON_SIZE = 24.dp
+
+/** Размер декоративных искр (одинаковый у обеих). */
+private val SPARK_SIZE = 18.dp
+
 /**
  * Живая сцена онбординга: пульсирующие кольца, парящая иконка
  * и orbiting-частицы вокруг неё.
@@ -162,6 +171,9 @@ fun OnboardingScene(
         }
 
         // Ближний план: орбитальные частицы на эллиптической орбите.
+        // Все иконки орбиты одного размера и одного материала (акцент слайда):
+        // раньше они отличались детализацией и тоном и читались как
+        // случайные значки, а не как один набор.
         slide.particles.take(3).forEachIndexed { index, particle ->
             val angleDegrees = orbitAngle + index * 120f
             val radiusPx = with(localDensity) { 116.dp.toPx() }
@@ -183,25 +195,32 @@ fun OnboardingScene(
                     .graphicsLayer {
                         translationY = pageOffset().coerceIn(-1f, 1f) * 46.dp.toPx() * amplitude
                     }
-                    .size(36.dp)
+                    .size(PARTICLE_TILE_SIZE)
                     .clip(CircleShape)
                     .background(particleBackground.copy(alpha = 0.92f))
-                    .border(1.dp, slide.accent.copy(alpha = 0.35f), CircleShape),
+                    .border(1.dp, slide.accent.copy(alpha = 0.45f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                ClayIcon(type = particle, size = 22.dp)
+                ClayIcon(
+                    type = particle,
+                    size = PARTICLE_ICON_SIZE,
+                    baseColor = slide.accent
+                )
             }
         }
 
-        // Две маленькие искры для дополнительной живости.
+        // Две одинаковые искры — тот же материал и толщина штриха,
+        // что у орбитальных иконок.
         ClayIcon(
             type = CloudIconType.STAR,
-            size = 18.dp,
+            size = SPARK_SIZE,
+            baseColor = slide.accent,
             modifier = Modifier.offset(x = (-96).dp, y = (-72).dp)
         )
         ClayIcon(
             type = CloudIconType.STAR,
-            size = 14.dp,
+            size = SPARK_SIZE,
+            baseColor = slide.accent,
             modifier = Modifier.offset(x = 88.dp, y = 76.dp)
         )
     }

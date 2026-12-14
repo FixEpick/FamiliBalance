@@ -58,7 +58,14 @@ fun AppBottomSheet(
     imeAware: Boolean = false,
     /** Отступ под системную навигацию; выключают шторки со своим Box-контейнером. */
     applyNavigationBarsPadding: Boolean = true,
-    contentPadding: PaddingValues = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
+    contentPadding: PaddingValues = PaddingValues(
+        start = 20.dp,
+        end = 20.dp,
+        // Небольшой отступ сверху: без него контент шторки прилипал
+        // к ручке/верхнему краю.
+        top = 8.dp,
+        bottom = 32.dp
+    ),
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     content: @Composable ColumnScope.() -> Unit
 ) {

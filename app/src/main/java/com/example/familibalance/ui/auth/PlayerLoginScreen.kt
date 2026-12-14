@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -186,7 +189,9 @@ fun PlayerLoginScreen(
                 // imePadding ДО verticalScroll: иначе отступ клавиатуры добавляется
                 // внутрь прокрутки и видимая область не сжимается — кнопка «Войти»
                 // оставалась под клавиатурой, а поле в фокусе не подскролливалось.
+                // consumeWindowInsets — чтобы отступ клавиатуры не учитывался дважды.
                 .imePadding()
+                .consumeWindowInsets(WindowInsets.ime)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(top = 24.dp, bottom = 24.dp)

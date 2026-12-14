@@ -70,7 +70,14 @@ class HistoryFilterTest {
 
     @Test
     fun `cashout and dream types map to other filter`() {
-        listOf(HistoryType.CASHOUT_GIVEN, HistoryType.CASHOUT_REQUEST, HistoryType.DREAM_SET).forEach { type ->
+        listOf(
+            HistoryType.CASHOUT_GIVEN,
+            HistoryType.CASHOUT_REQUEST,
+            HistoryType.DREAM_SET,
+            HistoryType.DREAM_DEPOSIT,
+            HistoryType.DREAM_WITHDRAW,
+            HistoryType.DREAM_CLAIMED
+        ).forEach { type ->
             assertEquals("type=$type", HIST_FILTER_OTHER, historyFilterIndex(item(type = type)))
         }
     }

@@ -44,6 +44,19 @@ sealed class LoginResult {
     object NetworkError : LoginResult()
 }
 
+/** Результат покупки экранного времени: UI показывает причину отказа. */
+enum class ScreenTimePurchaseResult {
+    SUCCESS,
+    /** Не хватает монет на балансе. */
+    NOT_ENOUGH_FUNDS,
+    /** Пакет не помещается в дневной лимит. */
+    DAILY_LIMIT_EXCEEDED,
+    /** Некорректный тариф. */
+    INVALID,
+    /** Денежная операция уже выполняется. */
+    BUSY
+}
+
 class MainViewModel(
     application: Application,
     val familyRepository: FamilyRepository
@@ -170,6 +183,30 @@ class MainViewModel(
     fun updateChildProfile(profile: ChildProfileState) {
         familyRepository.updateChildProfile(profile)
         emitFamilyState()
+    }
+
+    /**
+     * Единая денежная транзакция: применяет профиль только если не нарушает
+     * инвариант леджера (balance = balanceBase + Σ historyItems.amountValue).
+     *
+     * Вызывать вместо прямого updateChildProfile там, где меняется баланс:
+     * тогда любая забытая запись в историю ловится сразу, а не после синка.
+     * Возвращает false, если транзакция отклонена (изменения не применены).
+     */
+    internal fun applyBalanceTransaction(updated: ChildProfileState): Boolean {
+        val expected = ledgerExpectedBalance(updated)
+        if (expected != null && expected != updated.balance) return false
+        updateChildProfile(updated)
+        return true
+    }
+
+    /**
+     * Ожидаемый баланс по леджеру. null — база ещё не вычислена
+     * (legacy-профиль), проверять нечего: репозиторий проставит базу сам.
+     */
+    internal fun ledgerExpectedBalance(profile: ChildProfileState): Int? {
+        val base = profile.balanceBase ?: return null
+        return base + profile.historyItems.sumOf { it.amountValue ?: 0 }
     }
 
     /**
@@ -335,14 +372,25 @@ class MainViewModel(
         familyRepository.syncNow()
     }
 
-    /** Покупка экранного времени: списывает баланс, добавляет минуты и запись в историю. */
-    fun buyScreenTime(childId: String, cost: Int, minutes: Int) {
-        if (_isProcessingAction.value) return
+    /**
+     * Покупка экранного времени: списывает баланс, добавляет минуты и запись
+     * в историю. Проверки баланса и дневного лимита — в одном месте (ViewModel),
+     * а не только в UI: шторка может быть устаревшей.
+     *
+     * Возвращает причину отказа — UI показывает её ребёнку.
+     */
+    fun buyScreenTime(childId: String, cost: Int, minutes: Int): ScreenTimePurchaseResult {
+        if (cost <= 0 || minutes <= 0) return ScreenTimePurchaseResult.INVALID
+        if (_isProcessingAction.value) return ScreenTimePurchaseResult.BUSY
         _isProcessingAction.value = true
         try {
-            val child = familyRepository.getChild(childId) ?: return
+            val child = familyRepository.getChild(childId) ?: return ScreenTimePurchaseResult.INVALID
             // Защита от ухода баланса в минус (гонка/устаревший UI).
-            if (child.balance < cost) return
+            if (child.balance < cost) return ScreenTimePurchaseResult.NOT_ENOUGH_FUNDS
+            // Дневной лимит: суммарно купленные минуты не могут его превысить.
+            if (child.boughtMinutesToday + minutes > ScreenTimeTariffs.DAILY_LIMIT_MINUTES) {
+                return ScreenTimePurchaseResult.DAILY_LIMIT_EXCEEDED
+            }
             val updated = child.copy(
                 balance = child.balance - cost,
                 boughtMinutesToday = child.boughtMinutesToday + minutes,
@@ -360,7 +408,11 @@ class MainViewModel(
                     )
                 ) + child.historyItems
             )
-            updateChildProfile(updated)
+            return if (applyBalanceTransaction(updated)) {
+                ScreenTimePurchaseResult.SUCCESS
+            } else {
+                ScreenTimePurchaseResult.INVALID
+            }
         } finally {
             _isProcessingAction.value = false
         }

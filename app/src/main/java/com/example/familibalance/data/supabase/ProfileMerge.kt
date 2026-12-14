@@ -47,6 +47,10 @@ object ProfileMerge {
         return serverChild.copy(
             balance = maxOf(serverChild.balance, freshLocal.balance),
             boughtMinutesToday = maxOf(serverChild.boughtMinutesToday, freshLocal.boughtMinutesToday),
+            // Копилка цели-мечты: берём большее значение, но не выше цели —
+            // «зависшие» сверх цели монеты не должны теряться из виду.
+            dreamSaved = maxOf(serverChild.dreamSaved, freshLocal.dreamSaved)
+                .coerceAtMost(maxOf(serverChild.dreamTarget, freshLocal.dreamTarget)),
             pendingQuests = (serverChild.pendingQuests + freshLocal.pendingQuests).distinctBy { it.title to it.description },
             bonusQuests = serverChild.bonusQuests.map { serverBq ->
                 val localBq = freshLocal.bonusQuests.firstOrNull { it.id == serverBq.id }

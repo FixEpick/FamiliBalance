@@ -50,6 +50,8 @@ import com.example.familibalance.util.rewardCurrencySymbol
 fun ThemeLivePreview(
     theme: AppThemeConfig,
     isPreview: Boolean,
+    /** Реальный баланс ребёнка (null — превью без данных: показываем демо-значение). */
+    balance: Int? = null,
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(22.dp)
@@ -150,14 +152,20 @@ fun ThemeLivePreview(
                         fontSize = 9.sp
                     )
                     Text(
-                        text = stringResource(R.string.theme_demo_balance_sample),
+                        // С реальным балансом плашка не нужна: в превью те же
+                        // цифры, что на главной. Демо-значение помечаем явно.
+                        text = if (balance == null) {
+                            stringResource(R.string.theme_demo_balance_sample)
+                        } else {
+                            stringResource(R.string.theme_preview_real_balance)
+                        },
                         color = accent,
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
                 Text(
-                    text = "120 $currency",
+                    text = "${balance ?: 120} $currency",
                     color = theme.primaryText,
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold

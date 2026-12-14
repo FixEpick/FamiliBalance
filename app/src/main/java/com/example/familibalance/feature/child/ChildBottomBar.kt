@@ -5,6 +5,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -30,6 +32,7 @@ import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.LocalAppPalette
 import com.example.familibalance.ui.theme.LocalAppTheme
+import com.example.familibalance.ui.theme.surfaceElevated
 
 /** Вкладка нижней навигации детского раздела. */
 internal data class ChildTab(
@@ -71,6 +74,9 @@ internal fun ChildBottomBar(
                 onBuy = onBuyPreviewTheme,
                 onClose = onClosePreview
             )
+            // Отступ от нижней навигации: баннер предпросмотра не должен
+            // прилипать к панели вкладок.
+            Spacer(modifier = Modifier.height(6.dp))
         }
 
         if (!CameraCaptureVisibility.isCameraOpen) {
@@ -87,7 +93,9 @@ internal fun ChildBottomBar(
                 NavigationBar(
                     // Белый бар на светлом фоне без тени сливался с контентом.
                     modifier = if (isDark) Modifier else Modifier.shadow(8.dp),
-                    containerColor = if (isDark) Color(0xFF131B33) else theme.cardBackground,
+                    // Цвет панели — из темы, без захардкоженных hex:
+                    // в тёмных темах чуть светлее фона, в светлых — цвет карточек.
+                    containerColor = if (isDark) theme.surfaceElevated else theme.cardBackground,
                     tonalElevation = 0.dp
                 ) {
                     tabs.forEach { tab ->

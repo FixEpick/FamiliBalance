@@ -426,10 +426,36 @@ fun MainViewModel.updateTheme(userId: String, themeId: String) {
     updateChildProfile(profile.copy(selectedThemeId = themeId))
 }
 
+/**
+ * Сброс цели-мечты родителем/админом.
+ * Накопленное из копилки возвращается в свободный баланс денежной записью
+ * истории — деньги не могут «зависнуть» после сброса цели.
+ */
 fun MainViewModel.resetDream(userId: String) {
     val profile = familyRepository.getChild(userId) ?: return
+    val saved = profile.dreamSaved
+    val entries = if (saved > 0) {
+        listOf(
+            dreamWithdrawEntry(
+                title = profile.dreamTitle,
+                amount = saved,
+                time = getCurrentTimeString(),
+                date = getCurrentDateString(),
+                isGoalReset = true
+            )
+        )
+    } else {
+        emptyList()
+    }
     updateChildProfile(
-        profile.copy(dreamTitle = "", dreamTarget = 0, dreamSetDate = "")
+        profile.copy(
+            dreamTitle = "",
+            dreamTarget = 0,
+            dreamSetDate = "",
+            dreamSaved = 0,
+            balance = profile.balance + saved,
+            historyItems = entries + profile.historyItems
+        )
     )
 }
 
@@ -538,6 +564,7 @@ fun MainViewModel.resetAllChildData(userId: String) {
             dreamTitle = "",
             dreamTarget = 0,
             dreamSetDate = "",
+            dreamSaved = 0,
             fivesCount = 0,
             wardrobeCount = 0,
             roomCount = 0,

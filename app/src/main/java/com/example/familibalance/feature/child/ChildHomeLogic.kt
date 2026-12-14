@@ -106,3 +106,60 @@ fun dreamCooldownDaysLeft(
         ?: return 0
     return (7 - ChronoUnit.DAYS.between(last, today).toInt()).coerceIn(0, 7)
 }
+
+/**
+ * Визуальное состояние карточки серии «без штрафов».
+ *
+ * Единственный источник правды для счётчика, заполнения ячеек, свечения
+ * и плашки статуса: все элементы рисуются из одного и того же снимка,
+ * поэтому «число на счётчике ≠ подсветка ячеек» невозможно.
+ */
+data class StreakUiState(
+    /** Залитых дней в текущей 7-дневной шкале (0..7). */
+    val activeDays: Int,
+    /** Сегодняшний чек-ин уже засчитан. */
+    val checkedToday: Boolean,
+    /** Номер ячейки «сегодня» (1..8). 8 — шкала заполнена, новой ячейки нет. */
+    val todayIndex: Int,
+    /** 7/7 и чек-ин сегодня — можно показать праздник. */
+    val weekDone: Boolean,
+    /** Серия жива: отметка была сегодня или вчера. */
+    val isAlive: Boolean,
+    /** Серия жива, но отметки сегодня ещё нет — сгорит, если не отметиться. */
+    val willBreakToday: Boolean
+)
+
+/**
+ * Считает состояние серии по данным профиля и текущей дате.
+ *
+ * Чистая функция без Android-зависимостей — покрывается JVM-тестами.
+ * Откат часов (дата чек-ина «из будущего») считается живой серией:
+ * наказание за сбитое время не показываем.
+ */
+fun streakUiState(
+    streakDays: Int,
+    lastStreakDate: String,
+    today: LocalDate = LocalDate.now()
+): StreakUiState {
+    val cycleDays = if (streakDays <= 0) 0 else ((streakDays - 1) % 7) + 1
+    val lastDate = runCatching { LocalDate.parse(lastStreakDate) }.getOrNull()
+    val checkedToday = lastDate != null && lastDate == today
+    // Цикл 7/7 закрыт, а сегодняшней отметки ещё нет — начинается новая
+    // неделя: шкала обнуляется, чтобы у ребёнка был видимый тап-таргет
+    // (иначе ячейка «сегодня» выходила за пределы 1..7 и чек-ин был невозможен).
+    val activeDays = if (cycleDays == 7 && !checkedToday) 0 else cycleDays
+    val yesterday = today.minusDays(1)
+    val isAlive = streakDays > 0 && lastDate != null &&
+        (lastDate == today || lastDate == yesterday || lastDate.isAfter(today))
+    val willBreakToday = isAlive && lastDate == yesterday
+    val todayIndex = if (checkedToday) activeDays else (activeDays + 1).coerceAtMost(7)
+    val weekDone = checkedToday && activeDays == 7
+    return StreakUiState(
+        activeDays = activeDays,
+        checkedToday = checkedToday,
+        todayIndex = todayIndex,
+        weekDone = weekDone,
+        isAlive = isAlive,
+        willBreakToday = willBreakToday
+    )
+}

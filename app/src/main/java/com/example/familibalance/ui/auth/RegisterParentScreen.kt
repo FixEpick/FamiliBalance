@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -126,8 +129,10 @@ fun RegisterParentScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 // imePadding ДО verticalScroll: видимая область сжимается под
-                // клавиатуру, контент не перекрывается.
+                // клавиатуру, контент не перекрывается. consumeWindowInsets —
+                // чтобы отступ клавиатуры не учитывался второй раз внутри.
                 .imePadding()
+                .consumeWindowInsets(WindowInsets.ime)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(top = 24.dp, bottom = 32.dp)

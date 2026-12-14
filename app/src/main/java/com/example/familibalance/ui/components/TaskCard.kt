@@ -87,10 +87,13 @@ fun TaskCard(
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
-            Row(
+            // Награда и частотный бейдж — в FlowRow: если не помещаются
+            // в одну строку, бейдж переносится на следующую, а не режет
+            // подпись награды многоточием.
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 // Награда — игровая капсула с монеткой: выделяется на карточке.
                 Surface(
@@ -108,12 +111,13 @@ fun TaskCard(
                             text = reward,
                             color = AccentColor,
                             fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
                 frequencyBadge?.let { badge ->
-                    Spacer(modifier = Modifier.width(8.dp))
                     Surface(
                         color = AccentColor.copy(alpha = 0.15f),
                         border = BorderStroke(1.dp, AccentColor),
@@ -124,6 +128,8 @@ fun TaskCard(
                             color = AccentColor,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                         )
                     }

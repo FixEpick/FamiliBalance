@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Янтарная плашка-бейдж на иконке debug-сборки: сразу видно,
+     что на устройстве стоит dev-версия, а не релиз. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="44dp"
+    android:height="20dp"
+    android:viewportWidth="44"
+    android:viewportHeight="20">
+    <path
+        android:fillColor="#F59E0B"
+        android:strokeColor="#0F172A"
+        android:strokeWidth="2"
+        android:pathData="M5,2 L39,2 A3,3 0 0 1 42,5 L42,15 A3,3 0 0 1 39,18 L5,18 A3,3 0 0 1 2,15 L2,5 A3,3 0 0 1 5,2 Z" />
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M9,9 h5 v2.4 h-5 z M19.5,9 h5 v2.4 h-5 z M30,9 h5 v2.4 h-5 z" />
+</vector>

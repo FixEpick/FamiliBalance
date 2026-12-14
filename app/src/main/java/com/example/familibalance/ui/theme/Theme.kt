@@ -38,6 +38,9 @@ private fun paletteForTheme(config: AppThemeConfig) = AppThemePalette(
  */
 val LocalAppPalette = compositionLocalOf { paletteForTheme(AllAppThemes.first()) }
 
+/** Длительность перекраски палитры при смене темы (мс). */
+private const val THEME_COLOR_ANIM_MS = 220
+
 @Composable
 fun FamiliBalanceTheme(
     themeId: String = "COSMIC_BLUE",
@@ -51,37 +54,47 @@ fun FamiliBalanceTheme(
 
     // Плавно перекрашиваем поверхности и акцент. Текст оставляем целевым
     // сразу: промежуточный серый текст на сером фоне был бы нечитаемым.
+    // Длительность одна для всех цветов: палитра меняется целиком,
+    // поэтому все вкладки перерисовываются одновременно, без «отстающих».
     val animatedBackground by animateColorAsState(
         targetValue = baseConfig.background,
-        animationSpec = tween(320),
+        animationSpec = tween(THEME_COLOR_ANIM_MS),
         label = "themeBackground"
     )
     val animatedBackgroundEnd by animateColorAsState(
         targetValue = baseConfig.backgroundGradientEnd,
-        animationSpec = tween(320),
+        animationSpec = tween(THEME_COLOR_ANIM_MS),
         label = "themeBackgroundEnd"
     )
     val animatedCardBackground by animateColorAsState(
         targetValue = baseConfig.cardBackground,
-        animationSpec = tween(320),
+        animationSpec = tween(THEME_COLOR_ANIM_MS),
         label = "themeCardBackground"
     )
     val animatedCardBorder by animateColorAsState(
         targetValue = baseConfig.cardBorder,
-        animationSpec = tween(320),
+        animationSpec = tween(THEME_COLOR_ANIM_MS),
         label = "themeCardBorder"
     )
     val animatedAccent by animateColorAsState(
         targetValue = baseConfig.accent,
-        animationSpec = tween(320),
+        animationSpec = tween(THEME_COLOR_ANIM_MS),
         label = "themeAccent"
+    )
+    // Второй акцент раньше переключался мгновенно — hero-градиент,
+    // конфетти и фоновые пятна отставали от остальной темы.
+    val animatedAccentSecondary by animateColorAsState(
+        targetValue = baseConfig.accentSecondary,
+        animationSpec = tween(THEME_COLOR_ANIM_MS),
+        label = "themeAccentSecondary"
     )
     val config = baseConfig.copy(
         background = animatedBackground,
         backgroundGradientEnd = animatedBackgroundEnd,
         cardBackground = animatedCardBackground,
         cardBorder = animatedCardBorder,
-        accent = animatedAccent
+        accent = animatedAccent,
+        accentSecondary = animatedAccentSecondary
     )
 
     val colorScheme = if (useDark) {

@@ -6,10 +6,13 @@ import com.example.familibalance.data.model.QuestStatus
 /**
  * Прогресс по заданиям для компактного заголовка вкладки «Задания».
  *
- * @param done  задания, которые уже сданы или закрыты
- *              (на проверке / можно забрать награду);
- * @param total всего видимых заданий в списке;
- * @param pending сколько из них ждут проверки родителем.
+ * «Выполнено» — только задания, подтверждённые родителем (награда получена
+ * или квест одобрен). Сданные, но ещё не проверенные задания идут отдельной
+ * пометкой «На проверке», чтобы статусы не смешивались.
+ *
+ * @param done     задания, подтверждённые родителем (CLAIMED / APPROVED)
+ * @param total    всего видимых заданий в списке
+ * @param pending  сколько из них ждут проверки родителем (PENDING)
  */
 data class TasksProgress(
     val done: Int,
@@ -20,9 +23,12 @@ data class TasksProgress(
     val fraction: Float = if (total <= 0) 0f else done.toFloat() / total.toFloat()
 }
 
-/** Задание считается выполненным, если оно сдано и ещё не отменено. */
-private fun QuestStatus.isDone(): Boolean = when (this) {
-    QuestStatus.PENDING, QuestStatus.READY_TO_CLAIM, QuestStatus.CLAIMED -> true
+/**
+ * Задание считается выполненным, только когда родитель его подтвердил.
+ * READY_TO_CLAIM — ещё не подтверждено (награда не забрана).
+ */
+private fun QuestStatus.isConfirmed(): Boolean = when (this) {
+    QuestStatus.CLAIMED, QuestStatus.APPROVED -> true
     else -> false
 }
 
@@ -42,7 +48,7 @@ fun tasksProgress(child: ChildProfileState): TasksProgress {
         child.customQuests.filter { it.isVisible }.forEach { add(it.status) }
     }
     return TasksProgress(
-        done = statuses.count { it.isDone() },
+        done = statuses.count { it.isConfirmed() },
         total = statuses.size,
         pending = statuses.count { it == QuestStatus.PENDING }
     )

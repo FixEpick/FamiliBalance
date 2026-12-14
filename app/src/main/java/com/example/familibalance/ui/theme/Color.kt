@@ -70,6 +70,13 @@ val StatusGreenText: Color
 /** Красный текст ошибки/штрафа/отклонения. */
 val DangerText: Color
     @Composable get() = if (LocalAppTheme.current.isDark) PenaltyRed else Color(0xFFDC2626)
+
+// --- Текст ошибок и подсказок на тёмных панелях форм входа/регистрации ---
+// Панель форм (#0F172A) одинакова в любой теме, поэтому цвета — константы.
+// Контраст: ошибка ~7:1 (WCAG AAA), подсказка ~10:1 — раньше мелкий
+// тёмно-красный текст (11 sp) терялся на тёмном фоне.
+val AuthErrorText = Color(0xFFFF7A7A)
+val AuthHintText = Color(0xFFB8C4D6)
 val SpaceBgOverlay: Color
     @Composable get() = LocalAppTheme.current.backgroundGradientEnd
 val TopBarBg: Color

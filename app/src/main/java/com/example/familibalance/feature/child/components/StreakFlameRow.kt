@@ -52,7 +52,11 @@ import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
 import com.example.familibalance.ui.theme.LocalAppPalette
+import com.example.familibalance.ui.theme.StatusGreen
+import com.example.familibalance.ui.theme.StatusYellow
 import com.example.familibalance.ui.theme.TextPrimary
+import com.example.familibalance.ui.theme.TextSecondary
+import com.example.familibalance.feature.child.streakUiState
 import com.example.familibalance.ui.theme.glassCard
 import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.ui.theme.icons.ClayStreakCellState
@@ -87,11 +91,13 @@ fun StreakFlameCard(
     onCheckIn: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val activeDays = if (streakDays == 0) 0 else ((streakDays - 1) % 7) + 1
-    val checkedToday = lastStreakDate.isNotBlank() &&
-        lastStreakDate == java.time.LocalDate.now().toString()
-    val todayIndex = if (checkedToday) activeDays else activeDays + 1
-    val weekDone = checkedToday && activeDays == 7
+    // Единый снимок состояния серии: из него рисуются счётчик, ячейки,
+    // свечение и плашка статуса — расхождение между ними невозможно.
+    val streak = streakUiState(streakDays, lastStreakDate)
+    val activeDays = streak.activeDays
+    val checkedToday = streak.checkedToday
+    val todayIndex = streak.todayIndex
+    val weekDone = streak.weekDone
 
     val checkInDescription = stringResource(R.string.child_streak_checkin)
     val tapHint = stringResource(R.string.child_streak_tap_hint)
@@ -175,6 +181,28 @@ fun StreakFlameCard(
                         }
                     )
                 }
+            }
+
+            if (streakDays > 0) {
+                Spacer(modifier = Modifier.height(8.dp))
+                // Плашка статуса — тот же снимок streakUiState, что и ячейки.
+                Text(
+                    text = stringResource(
+                        when {
+                            !streak.isAlive -> R.string.child_streak_status_broken
+                            streak.willBreakToday -> R.string.child_streak_status_breaking
+                            else -> R.string.child_streak_status_alive
+                        }
+                    ),
+                    color = when {
+                        !streak.isAlive -> TextSecondary
+                        streak.willBreakToday -> StatusYellow
+                        else -> StatusGreen
+                    },
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2
+                )
             }
 
             if (weekDone) {

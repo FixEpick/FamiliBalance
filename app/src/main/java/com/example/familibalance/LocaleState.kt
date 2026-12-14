@@ -21,28 +21,51 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.familibalance.data.SecurePrefs
 import java.util.Locale
 
+/** Поддерживаемые языки интерфейса (BCP-47 теги). */
+val SUPPORTED_LOCALE_TAGS = listOf("ru", "en")
+
+/** Язык по умолчанию, если в хранилище пусто или мусор. */
+const val DEFAULT_LOCALE_TAG = "ru"
+
+/**
+ * Приводит тег к поддерживаемому виду: "EN-us" → "en", пустое/чужое
+ * значение → язык по умолчанию. Чистая функция — покрывается JVM-тестом.
+ */
+fun normalizeLocaleTag(raw: String?): String {
+    val base = raw?.trim()?.lowercase()?.substringBefore('-')?.substringBefore('_') ?: ""
+    return if (base in SUPPORTED_LOCALE_TAGS) base else DEFAULT_LOCALE_TAG
+}
+
 /**
  * Глобальное состояние языка интерфейса.
  * Хранится в SharedPreferences ("app_prefs" / "app_locale"),
  * tag — BCP-47 тег ("ru", "en").
+ *
+ * Единственный источник правды: и экраны, и шторка выбора языка
+ * читают [tag], поэтому галочка в списке всегда совпадает с тем,
+ * на каком языке реально отрисован интерфейс.
  */
 object AppLocaleState {
     private const val PREFS = "app_prefs"
     private const val KEY_LOCALE = "app_locale"
 
-    var tag: String by mutableStateOf("ru")
+    var tag: String by mutableStateOf(DEFAULT_LOCALE_TAG)
         private set
 
     fun init(context: Context) {
-        tag = SecurePrefs.get(context, PREFS)
-            .getString(KEY_LOCALE, "ru") ?: "ru"
+        val stored = SecurePrefs.get(context.applicationContext, PREFS)
+            .getString(KEY_LOCALE, DEFAULT_LOCALE_TAG)
+        tag = normalizeLocaleTag(stored)
     }
 
     fun set(context: Context, newTag: String) {
-        if (newTag == tag) return
-        tag = newTag
-        SecurePrefs.get(context, PREFS)
-            .edit { putString(KEY_LOCALE, newTag) }
+        val normalized = normalizeLocaleTag(newTag)
+        tag = normalized
+        // Пишем всегда, даже если значение совпало: раньше ранний return
+        // оставлял в хранилище старое/битое значение, и после перезапуска
+        // язык откатывался.
+        SecurePrefs.get(context.applicationContext, PREFS)
+            .edit { putString(KEY_LOCALE, normalized) }
     }
 }
 

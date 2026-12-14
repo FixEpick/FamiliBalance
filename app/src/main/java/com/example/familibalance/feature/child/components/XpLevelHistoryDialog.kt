@@ -27,6 +27,8 @@ import com.example.familibalance.util.GamificationEngine
 private val XP_ARG_REGEX = Regex("""\+(\d+)\s*XP""")
 
 private data class XpHistoryEntry(
+    /** Уникальный ключ строки: sortKey + индекс (время может совпадать). */
+    val id: String,
     val item: HistoryData,
     /** Начисленный XP; null у LEVEL_UP (уровень без прямой XP-записи). */
     val xpGain: Int?,
@@ -68,22 +70,38 @@ fun XpLevelHistoryDialog(
     val multiplier = GamificationEngine.totalMultiplier(child.level, child.streakDays)
 
     val entries = remember(child.historyItems) {
-        child.historyItems.mapNotNull { item ->
-            val xp = when (item.type) {
-                HistoryType.REWARD_MULTIPLIER ->
-                    XP_ARG_REGEX.find(item.arg ?: "")
-                        ?.groupValues?.get(1)?.toIntOrNull()
-                HistoryType.BONUS_CHEST ->
-                    if (item.amountValue == null) item.arg?.toIntOrNull() else null
-                else -> null
+        child.historyItems
+            // Дедуп: слияние профилей и повторные записи давали строки
+            // с одинаковыми type/arg/временем — в UI это выглядело как дубли.
+            .distinctBy {
+                "${it.type}|${it.arg}|${it.date}|${it.time}|${it.amountValue}|${it.title}"
             }
-            val isLevelUp = item.type == HistoryType.LEVEL_UP
-            if (xp == null && !isLevelUp) {
-                null
-            } else {
-                XpHistoryEntry(item, xp, isLevelUp, historySortKey(item))
+            .mapNotNull { item ->
+                val xp = when (item.type) {
+                    HistoryType.REWARD_MULTIPLIER ->
+                        XP_ARG_REGEX.find(item.arg ?: "")
+                            ?.groupValues?.get(1)?.toIntOrNull()
+                    HistoryType.BONUS_CHEST ->
+                        if (item.amountValue == null) item.arg?.toIntOrNull() else null
+                    else -> null
+                }
+                val isLevelUp = item.type == HistoryType.LEVEL_UP
+                if (xp == null && !isLevelUp) {
+                    null
+                } else {
+                    XpHistoryEntry(
+                        id = "",
+                        item = item,
+                        xpGain = xp,
+                        isLevelUp = isLevelUp,
+                        sortKey = historySortKey(item)
+                    )
+                }
             }
-        }.sortedBy { it.sortKey }
+            .sortedBy { it.sortKey }
+            // Ключ строки — sortKey + позиция: две награды в одну минуту
+            // больше не дают коллизию ключей LazyColumn.
+            .mapIndexed { index, entry -> entry.copy(id = "${entry.sortKey}#$index") }
     }
 
     AppDialog(
@@ -166,7 +184,7 @@ fun XpLevelHistoryDialog(
                             )
                         }
                     } else {
-                        items(entries, key = { it.item.time + it.item.date + it.item.title + (it.xpGain ?: -1) }) { entry ->
+                        items(entries, key = { it.id }) { entry ->
                             XpHistoryRow(entry)
                         }
                     }

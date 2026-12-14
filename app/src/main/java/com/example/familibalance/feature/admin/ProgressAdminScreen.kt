@@ -143,9 +143,10 @@ fun ProgressAdminContent(viewModel: MainViewModel) {
                     if (child.dreamTarget > 0) {
                         Text(stringResource(R.string.admin_dream_title, child.dreamTitle), color = AccentColor, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(currencyString(R.string.admin_dream_progress, child.balance, child.dreamTarget), color = TextPrimary, fontSize = 14.sp)
+                        Text(currencyString(R.string.admin_dream_progress, child.dreamSaved, child.dreamTarget), color = TextPrimary, fontSize = 14.sp)
                         Spacer(modifier = Modifier.height(10.dp))
-                        val dreamFraction = (child.balance.toFloat() / child.dreamTarget).coerceIn(0f, 1f)
+                        // Прогресс цели — по копилке (dreamSaved), а не по общему балансу.
+                        val dreamFraction = (child.dreamSaved.toFloat() / child.dreamTarget).coerceIn(0f, 1f)
                         LinearProgressIndicator(
                             progress = { dreamFraction },
                             modifier = Modifier.fillMaxWidth().height(8.dp),

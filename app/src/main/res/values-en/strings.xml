@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Family Balance</string>
+    <!-- Debug build name: makes the dev install easy to tell apart on the launcher. -->
+    <string name="app_name_debug">Family Balance · dev</string>
 
     <!-- Welcome -->
 
@@ -147,10 +149,13 @@
     <string name="dream_name_label">Goal name</string>
     <string name="dream_amount_label">Amount (₽)</string>
     <string name="dream_change_hint">You can change the goal after 7 days or after completing this dream.</string>
-    <string name="dream_deduct_hint">When you save up the amount, it will be deducted from your balance — and the goal will be reached.</string>
+    <string name="dream_deduct_hint">You move money into the goal jar manually. Once the amount is saved, you can claim the goal.</string>
     <string name="child_screen_time_title">Screen time today</string>
     <string name="child_bought_minutes">Bought today: %1$d / %2$d min</string>
     <string name="child_buy_time_btn">Buy time</string>
+    <string name="child_tariff_reason_no_funds">Not enough money: %1$s needed</string>
+    <string name="child_tariff_reason_limit">Does not fit the daily limit: %1$d min left</string>
+    <string name="child_tariff_reason_busy">Please wait, an operation is in progress</string>
     <string name="child_daily_limit_note">Daily limit %1$d min • Resets tomorrow</string>
     <string name="child_streak_compact">No-penalty streak: %1$d/7 d</string>
     <string name="child_streak_checkin">Check in today</string>
@@ -158,6 +163,9 @@
     <string name="child_streak_bonus">+50 ₽ bonus on day 7</string>
     <string name="child_streak_tap_hint">Tap</string>
     <string name="child_streak_week_done">A whole week without penalties!</string>
+    <string name="child_streak_status_alive">Streak is alive</string>
+    <string name="child_streak_status_breaking">The streak breaks if you do not check in today</string>
+    <string name="child_streak_status_broken">Streak broken</string>
     <string name="child_honest_cooldown">Honest admission • Available in %1$d d.</string>
     <string name="child_honest_btn">Honest admission</string>
     <string name="child_honest_approved_note">Penalty will be halved on next violation</string>
@@ -357,6 +365,7 @@
     <string name="theme_preview_live_title">Live preview</string>
     <string name="theme_preview_live_subtitle">Background, cards and text contrast</string>
     <string name="theme_demo_balance_sample">Sample</string>
+    <string name="theme_preview_real_balance">Your balance</string>
     <string name="theme_my_theme">My theme</string>
     <string name="theme_default">Default</string>
     <string name="theme_preview_title">Preview: %1$s</string>
@@ -449,6 +458,9 @@
     <string name="hist_quest_reward">Reward earned: %1$s</string>
     <string name="hist_bonus_quest_done">Bonus quest completed: %1$s</string>
     <string name="hist_dream_set">Goal set: %1$s</string>
+    <string name="hist_dream_deposit">Saved for the dream: %1$s</string>
+    <string name="hist_dream_withdraw">Returned from the dream: %1$s</string>
+    <string name="hist_dream_claimed">Dream claimed: %1$s</string>
     <string name="hist_theme_purchase">Theme purchased: %1$s</string>
     <string name="hist_avatar_purchase">Avatar purchased: %1$s</string>
     <string name="hist_frame_purchase">Frame purchased: %1$s</string>
@@ -532,6 +544,25 @@
     <string name="sandbox_delete_button">Delete Fix profile</string>
     <string name="dream_edit_btn">Edit</string>
     <string name="dream_progress_percent">%1$d%%</string>
+
+    <!-- Dream goal jar: free balance and savings are separate -->
+    <string name="dream_saved_of_target">%1$d / %2$d %3$s</string>
+    <string name="dream_save_btn">Set aside</string>
+    <string name="dream_withdraw_btn">Return</string>
+    <string name="dream_sheet_deposit_title">Save for the dream</string>
+    <string name="dream_sheet_withdraw_title">Return to balance</string>
+    <string name="dream_sheet_free_money">Available in wallet: %1$s</string>
+    <string name="dream_sheet_in_savings">In the jar: %1$s of %2$s</string>
+    <string name="dream_sheet_amount_label">Amount</string>
+    <string name="dream_sheet_all_btn">All</string>
+    <string name="dream_sheet_deposit_hint">The money moves from your free balance into the jar — you cannot spend it elsewhere until you return it.</string>
+    <string name="dream_sheet_withdraw_hint">The money returns from the jar to your free balance.</string>
+    <string name="dream_err_not_enough_balance">Not enough free money</string>
+    <string name="dream_err_not_enough_saved">The jar has less than this amount</string>
+    <string name="dream_err_goal_full">The goal is already fully saved</string>
+    <string name="dream_err_no_goal">Choose a dream goal first</string>
+    <string name="dream_err_busy">Please wait, an operation is in progress</string>
+    <string name="dream_err_invalid_amount">Enter an amount greater than zero</string>
 
     <!-- Bonus chest dialog -->
     <string name="bonus_chest_title">Bonus chest!</string>

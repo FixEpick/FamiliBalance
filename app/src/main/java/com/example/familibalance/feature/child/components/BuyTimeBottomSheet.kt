@@ -2,6 +2,7 @@ package com.example.familibalance.feature.child.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -90,15 +91,29 @@ fun BuyTimeBottomSheet(
         }
 
         tariffs.forEach { tariff ->
-            val isAffordable = !isProcessing && (currentBalance >= tariff.cost) &&
-                (boughtMinutesToday + tariff.minutes <= dailyLimit)
+            val fitsLimit = boughtMinutesToday + tariff.minutes <= dailyLimit
+            val hasMoney = currentBalance >= tariff.cost
+            val isAvailable = !isProcessing && hasMoney && fitsLimit
+            // Причина недоступности тарифа — всегда текстом, а не просто «серым».
+            val unavailableReason: String? = when {
+                isAvailable -> null
+                isProcessing -> stringResource(R.string.child_tariff_reason_busy)
+                !fitsLimit -> stringResource(
+                    R.string.child_tariff_reason_limit,
+                    minutesLeftToday
+                )
+                else -> stringResource(
+                    R.string.child_tariff_reason_no_funds,
+                    "${tariff.cost} ${rewardCurrencySymbol()}"
+                )
+            }
             Card(
                 onClick = {
-                    if (isAffordable) {
+                    if (isAvailable) {
                         onBuyTime(tariff.cost, tariff.minutes)
                     }
                 },
-                enabled = isAffordable,
+                enabled = isAvailable,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 6.dp)
@@ -106,7 +121,7 @@ fun BuyTimeBottomSheet(
                     .bounceClick(),
                 shape = GlassCardShape,
                 colors = CardDefaults.cardColors(
-                    containerColor = if (isAffordable) GlassBackground else GlassBackground.copy(alpha = 0.15f),
+                    containerColor = if (isAvailable) GlassBackground else GlassBackground.copy(alpha = 0.15f),
                     disabledContainerColor = GlassBackground.copy(alpha = 0.15f)
                 )
             ) {
@@ -117,25 +132,39 @@ fun BuyTimeBottomSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = tariff.title,
-                        color = if (isAffordable) TextPrimary else TextSecondary.copy(alpha = 0.4f),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = tariff.title,
+                            color = if (isAvailable) TextPrimary else TextSecondary.copy(alpha = 0.4f),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (unavailableReason != null) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = unavailableReason,
+                                color = TextSecondary,
+                                fontSize = 12.sp,
+                                lineHeight = 15.sp
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Surface(
-                        color = if (isAffordable) AccentColor.copy(alpha = 0.2f) else Color.Transparent,
+                        color = if (isAvailable) AccentColor.copy(alpha = 0.2f) else Color.Transparent,
                         border = BorderStroke(
                             1.dp,
-                            if (isAffordable) AccentColor else TextSecondary.copy(alpha = 0.4f)
+                            if (isAvailable) AccentColor else TextSecondary.copy(alpha = 0.4f)
                         ),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
                             text = "${tariff.cost} ${rewardCurrencySymbol()}",
-                            color = if (isAffordable) AccentColor else TextSecondary.copy(alpha = 0.4f),
+                            color = if (isAvailable) AccentColor else TextSecondary.copy(alpha = 0.4f),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         )
                     }

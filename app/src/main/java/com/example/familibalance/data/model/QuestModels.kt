@@ -96,6 +96,15 @@ object HistoryType {
     const val QUEST_REWARD = "QUEST_REWARD"
     const val BONUS_QUEST_DONE = "BONUS_QUEST_DONE"
     const val DREAM_SET = "DREAM_SET"
+
+    /** Перевод денег в копилку цели-мечты (amountValue < 0). */
+    const val DREAM_DEPOSIT = "DREAM_DEPOSIT"
+
+    /** Возврат денег из копилки в свободный баланс (amountValue > 0). */
+    const val DREAM_WITHDRAW = "DREAM_WITHDRAW"
+
+    /** Цель-мечта закрыта: информационная запись, баланс не меняется. */
+    const val DREAM_CLAIMED = "DREAM_CLAIMED"
     const val THEME_PURCHASE = "THEME_PURCHASE"
     const val AVATAR_PURCHASE = "AVATAR_PURCHASE"
     const val LEVEL_UP = "LEVEL_UP"

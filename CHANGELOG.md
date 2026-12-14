@@ -1,5 +1,53 @@
 # Changelog
 
+## [2.5.13] — 2026-12-15
+
+### 🎯 Dream goal is now a separate jar
+- **Free balance and savings are split:** the “Dream goal” card no longer derives progress from the wallet — screen-time purchases and parent top-ups leave it intact.
+- **Manual deposit and return:** a jar sheet with quick amounts 10/25/50 and “All”, plus “Set aside” / “Return” buttons.
+- **Correct goal closing:** the saved sum is not deducted from the balance again (money already left the wallet on deposit); any surplus returns to the wallet.
+- **Ledger history:** “Saved for the dream”, “Returned from the dream”, “Dream claimed” — localized in RU/EN.
+- **Existing profiles:** savings are migrated into the jar once, automatically.
+
+### 🔥 No-penalty streak
+- **Single source of truth:** counter, cell fill, glow and status badge all derive from one state snapshot.
+- **Status badge:** “Streak is alive” / “The streak breaks if you do not check in today” / “Streak broken”.
+- **Fixed check-in at 7/7 with no mark today:** the scale starts a new week so there is a tap target again.
+
+### 🎮 Level and multiplier
+- **The ×N multiplier is a separate badge on its own row** (always shown, ×1 included): it never wraps or squeezes with long rank names or two-digit levels.
+
+### 📋 Quests and screen time
+- **“Done N of M” counts only parent-confirmed quests;** submitted ones are shown with a separate yellow “under review” note.
+- **Reward and frequency badge** in a quest card wrap to a new row instead of being ellipsized.
+- **Screen time tariffs:** an unavailable package explains why — “Not enough money” or “Does not fit the daily limit”; the limit is enforced in the ViewModel too.
+
+### 🏆 Achievements
+- **A completed achievement (1/1) no longer sticks in “In progress”** — it moves to the Hall (claimable / claimed).
+
+### 🕘 History
+- **Filter chips** are no longer clipped at the screen edges; the scroll fade appears only when there is something to scroll.
+- **Empty filter:** a centered placeholder with an icon and a higher-contrast message.
+- **App version** is now a tidy service line with a divider at the bottom of the tab.
+- **Level & XP history:** duplicates and duplicate row keys removed.
+
+### 🎨 Style shop, theme and language
+- **Live preview shows the child’s real balance;** the demo value is labelled explicitly.
+- **Preview banner** got spacing above the bottom navigation.
+- **Light themes:** top-bar buttons take their colour from the theme (no black fills), the header and bottom bar use theme tokens.
+- **Theme switching** recolours the whole screen graph at once (the whole palette animates, secondary accent included).
+- **Language:** the locale tag is normalized and always persisted, so it no longer rolls back after a restart.
+- **Returning from the parent cabinet** re-reads the family state, so screens do not keep stale values.
+
+### 🔐 Sign-in and registration
+- **Field errors** appear after focus loss instead of on the first typed character.
+- **Shared field state holder** — consistent behaviour across sign-in, registration and password reset forms.
+
+### 🛠 Misc
+- **Debug builds** got an amber badge on the launcher icon and their own app name.
+- **Bottom sheets:** top content padding added, rules no longer stick to the top edge; the lock icon appears only on real blocking (e.g. an active cash-out request).
+- **450 unit tests**, including 14 new ones for the jar and the balance ledger invariant.
+
 ## [2.5.12] — 2026-12-14
 
 ### 🧱 Clay-style icons

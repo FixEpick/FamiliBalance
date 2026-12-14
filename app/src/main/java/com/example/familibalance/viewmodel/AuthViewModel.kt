@@ -9,6 +9,7 @@ import com.example.familibalance.BuildConfig
 import com.example.familibalance.R
 import com.example.familibalance.data.SecurePrefs
 import com.example.familibalance.data.auth.AuthRepository
+import com.example.familibalance.ui.auth.emailFieldError
 import com.example.familibalance.util.UiText
 import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -190,8 +191,12 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     /** Сброс пароля родителя: Supabase шлёт письмо со ссылкой. */
     fun resetPassword() {
         val state = _uiState.value
-        if (state.email.isBlank()) {
-            update { copy(errorMessage = UiText.Res(R.string.auth_err_email)) }
+        // Письмо уходит только на корректный адрес: пустой или битый email
+        // раньше отправлялся в Supabase как есть, и пользователь получал
+        // непонятную серверную ошибку вместо подсказки в поле.
+        val emailError = emailFieldError(state.email)
+        if (emailError != null) {
+            update { copy(errorMessage = UiText.Res(emailError)) }
             return
         }
         // Клиентский cooldown: не чаще одного письма в 30 минут.

@@ -79,14 +79,20 @@ fun AchievementsScreen(
 
     val displayList = remember(selectedTab, allAchievements) {
         when (selectedTab) {
-            1 -> allAchievements.filter { !it.isCompleted && !it.isLocked }
-            2 -> allAchievements.filter { it.isCompleted }
+            // «В процессе» — только те, чьё условие ещё НЕ выполнено.
+            // Готовое (1/1), но не забранное достижение сразу уходит в «Зал»,
+            // поэтому оно не может «зависнуть» в процессе.
+            1 -> allAchievements.filter { !it.isConditionMet && !it.isLocked }
+            // «Зал» — условие выполнено: можно забрать или уже забрано.
+            2 -> allAchievements.filter { it.isConditionMet }
             else -> allAchievements
         }
     }
 
+    // «Разблокировано» = условие выполнено (можно забрать или уже забрано) —
+    // то же множество, что попадает во вкладку «Зал».
     val completedCount = remember(allAchievements) {
-        allAchievements.count { it.isCompleted }
+        allAchievements.count { it.isConditionMet }
     }
 
     val haptic = LocalHapticFeedback.current

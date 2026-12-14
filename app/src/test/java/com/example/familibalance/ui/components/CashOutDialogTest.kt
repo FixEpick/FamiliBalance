@@ -70,7 +70,9 @@ class CashOutDialogTest {
         val submitText = string(R.string.child_cashout_submit)
         val lockDesc = string(R.string.a11y_form_locked)
         composeRule.onNodeWithText(submitText).assertIsDisplayed().assertIsNotEnabled()
-        composeRule.onNodeWithContentDescription(lockDesc).assertIsDisplayed()
+        // Незаполненная сумма — обычная валидация, а не «замок»:
+        // иконка замка на пустой форме не показывается.
+        composeRule.onNodeWithContentDescription(lockDesc).assertDoesNotExist()
 
         // Сумма больше баланса — понятное сообщение и кнопка остаётся выключенной.
         val fields = composeRule.onAllNodes(hasSetTextAction())
@@ -101,10 +103,13 @@ class CashOutDialogTest {
             }
         }
 
-        // Уже есть ожидающая заявка: кнопка показывает статус и заблокирована.
+        // Уже есть ожидающая заявка: кнопка показывает статус, замок
+        // (внешняя блокировка) и остаётся выключенной.
         composeRule.onNodeWithText(string(R.string.cashout_btn_pending))
             .assertIsDisplayed()
             .assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription(string(R.string.a11y_form_locked))
+            .assertIsDisplayed()
         composeRule.onAllNodesWithText(string(R.string.cashout_err_pending_exists))
             .assertCountEquals(1)
     }

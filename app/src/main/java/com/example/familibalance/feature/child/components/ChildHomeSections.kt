@@ -18,7 +18,7 @@ import com.example.familibalance.data.model.QuestStatus
 fun ChildHomeGoalsSection(
     dreamTitle: String,
     dreamTarget: Int,
-    balance: Int,
+    dreamSaved: Int,
     isProcessingAction: Boolean,
     dreamCooldownDaysLeft: Int,
     boughtMinutesToday: Int,
@@ -26,6 +26,8 @@ fun ChildHomeGoalsSection(
     screenTimeProgress: Float,
     canBuyTime: Boolean,
     onEditDream: () -> Unit,
+    onDepositDream: () -> Unit,
+    onWithdrawDream: () -> Unit,
     onClaimDream: () -> Unit,
     onBuyTime: () -> Unit,
     modifier: Modifier = Modifier
@@ -40,10 +42,12 @@ fun ChildHomeGoalsSection(
             DreamGoalCard(
                 dreamTitle = dreamTitle,
                 dreamTarget = dreamTarget,
-                balance = balance,
+                dreamSaved = dreamSaved,
                 isProcessingAction = isProcessingAction,
                 cooldownDaysLeft = dreamCooldownDaysLeft,
                 onEdit = onEditDream,
+                onDeposit = onDepositDream,
+                onWithdraw = onWithdrawDream,
                 onClaim = onClaimDream
             )
         } else {

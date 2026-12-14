@@ -88,7 +88,9 @@ internal fun ThemeShopContent(
         // Закреплённая область живого превью над прокручиваемой сеткой тем
         ThemeLivePreview(
             theme = displayedTheme,
-            isPreview = previewTheme != null
+            isPreview = previewTheme != null,
+            // Реальный баланс ребёнка: превью больше не расходится с главной.
+            balance = balance
         )
         Spacer(modifier = Modifier.height(8.dp))
         Row(

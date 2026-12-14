@@ -29,22 +29,29 @@ import com.example.familibalance.R
 import com.example.familibalance.util.*
 import com.example.familibalance.ui.theme.*
 
-/** Карточка цели-мечты (копилка): прогресс-бар и клейм при достижении. */
+/**
+ * Карточка цели-мечты (копилка): прогресс по накоплениям и клейм при достижении.
+ *
+ * Прогресс считается по [dreamSaved] (копилка), а НЕ по общему балансу:
+ * свободные деньги и накопления на мечту живут раздельно.
+ */
 @Composable
 fun DreamGoalCard(
     dreamTitle: String,
     dreamTarget: Int,
-    balance: Int,
+    dreamSaved: Int,
     isProcessingAction: Boolean,
     cooldownDaysLeft: Int = 0,
     onEdit: () -> Unit = {},
+    onDeposit: () -> Unit = {},
+    onWithdraw: () -> Unit = {},
     onClaim: () -> Unit
 ) {
     val title = if (dreamTitle.isBlank()) {
         stringResource(R.string.child_dream_default_title)
     } else dreamTitle
-    val progressFraction = (balance.toFloat() / dreamTarget).coerceIn(0f, 1f)
-    val isGoalReached = balance >= dreamTarget
+    val progressFraction = (dreamSaved.toFloat() / dreamTarget).coerceIn(0f, 1f)
+    val isGoalReached = dreamSaved >= dreamTarget
 
     val targetProgress = if (isGoalReached) 1f else progressFraction
     val currentProgress by animateFloatAsState(
@@ -115,7 +122,7 @@ fun DreamGoalCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "$balance / $dreamTarget ${rewardCurrencySymbol()}",
+                    text = "$dreamSaved / $dreamTarget ${rewardCurrencySymbol()}",
                     color = TextPrimary,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold
@@ -167,6 +174,28 @@ fun DreamGoalCard(
                     textAlign = TextAlign.Center,
                     maxLines = 2
                 )
+            } else {
+                // Копилка пополняется и опустошается только вручную:
+                // обычные начисления и траты из кошелька прогресс не меняют.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    DreamMoneyButton(
+                        text = stringResource(R.string.dream_save_btn),
+                        enabled = !isProcessingAction && dreamSaved < dreamTarget,
+                        primary = true,
+                        onClick = onDeposit,
+                        modifier = Modifier.weight(1f)
+                    )
+                    DreamMoneyButton(
+                        text = stringResource(R.string.dream_withdraw_btn),
+                        enabled = !isProcessingAction && dreamSaved > 0,
+                        primary = false,
+                        onClick = onWithdraw,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
     }
@@ -251,6 +280,62 @@ private fun DreamCooldownStar(cooldownDaysLeft: Int) {
                     )
                 }
             }
+        }
+    }
+}
+
+/** Компактная кнопка копилки: «Отложить» (акцентная) / «Вернуть» (контурная). */
+@Composable
+private fun DreamMoneyButton(
+    text: String,
+    enabled: Boolean,
+    primary: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val accent = LocalAppPalette.current.primaryNeon
+    if (primary) {
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier.height(40.dp),
+            shape = RoundedCornerShape(12.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = accent,
+                contentColor = SpaceBgStart,
+                disabledContainerColor = accent.copy(alpha = 0.3f),
+                disabledContentColor = TextMuted
+            )
+        ) {
+            Text(
+                text = text,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    } else {
+        OutlinedButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier.height(40.dp),
+            shape = RoundedCornerShape(12.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp),
+            border = BorderStroke(1.dp, if (enabled) accent else TextMuted.copy(alpha = 0.4f)),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = accent,
+                disabledContentColor = TextMuted.copy(alpha = 0.5f)
+            )
+        ) {
+            Text(
+                text = text,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false
+            )
         }
     }
 }

@@ -1,5 +1,8 @@
 <resources>
     <string name="app_name">Семейный Баланс</string>
+    <!-- Имя debug-сборки: на рабочем столе сразу видно, что установлена dev-версия,
+         и её нельзя перепутать с релизной иконкой. -->
+    <string name="app_name_debug">Семейный Баланс · dev</string>
     <string name="attribution_tag" translatable="false">com.example.familibalance</string>
 
     <!-- Welcome -->
@@ -148,10 +151,13 @@
     <string name="dream_name_label">Название цели</string>
     <string name="dream_amount_label">Сумма (₽)</string>
     <string name="dream_change_hint">Цель можно изменить через 7 дней или после выполнения этой мечты.</string>
-    <string name="dream_deduct_hint">Когда накопишь нужную сумму, она спишется с баланса — и цель будет достигнута.</string>
+    <string name="dream_deduct_hint">Деньги перекладываются в копилку цели вручную. Когда накопишь нужную сумму, цель можно будет забрать.</string>
     <string name="child_screen_time_title">Экранное время на сегодня</string>
     <string name="child_bought_minutes">Куплено сегодня: %1$d / %2$d мин</string>
     <string name="child_buy_time_btn">Купить время</string>
+    <string name="child_tariff_reason_no_funds">Недостаточно средств: нужно %1$s</string>
+    <string name="child_tariff_reason_limit">Не влезает в дневной лимит: осталось %1$d мин</string>
+    <string name="child_tariff_reason_busy">Подожди, операция ещё выполняется</string>
     <string name="child_daily_limit_note">Дневной лимит %1$d мин • Обновится завтра</string>
     <string name="child_streak_compact">Серия без штрафов: %1$d/7</string>
     <string name="child_streak_checkin">Отметиться сегодня</string>
@@ -159,6 +165,9 @@
     <string name="child_streak_bonus">Бонус +50 ₽ на 7-й день</string>
     <string name="child_streak_tap_hint">Жми</string>
     <string name="child_streak_week_done">Неделя без штрафов пройдена!</string>
+    <string name="child_streak_status_alive">Серия жива</string>
+    <string name="child_streak_status_breaking">Серия прервётся, если не отметиться сегодня</string>
+    <string name="child_streak_status_broken">Серия прервана</string>
     <string name="child_honest_cooldown">Честное признание • Доступно через %1$d дн.</string>
     <string name="child_honest_btn">Честное признание</string>
     <string name="child_honest_approved_note">Штраф уменьшится вдвое при следующем нарушении</string>
@@ -370,6 +379,7 @@
     <string name="theme_preview_live_title">Живое превью</string>
     <string name="theme_preview_live_subtitle">Фон, карточки и контраст текста</string>
     <string name="theme_demo_balance_sample">Пример</string>
+    <string name="theme_preview_real_balance">Твой баланс</string>
     <string name="theme_my_theme">Моя тема</string>
     <string name="theme_default">По умолчанию</string>
     <string name="theme_preview_title">Предпросмотр: %1$s</string>
@@ -465,6 +475,9 @@
     <string name="hist_quest_reward">Награда получена: %1$s</string>
     <string name="hist_bonus_quest_done">Бонус-квест выполнен: %1$s</string>
     <string name="hist_dream_set">Заложена цель: %1$s</string>
+    <string name="hist_dream_deposit">Отложено на мечту: %1$s</string>
+    <string name="hist_dream_withdraw">Возвращено из мечты: %1$s</string>
+    <string name="hist_dream_claimed">Мечта получена: %1$s</string>
     <string name="hist_theme_purchase">Покупка темы: %1$s</string>
     <string name="hist_avatar_purchase">Покупка аватара: %1$s</string>
     <string name="hist_frame_purchase">Покупка рамки: %1$s</string>
@@ -548,6 +561,25 @@
     <string name="sandbox_delete_button">Удалить профиль Fix</string>
     <string name="dream_edit_btn">Изменить</string>
     <string name="dream_progress_percent">%1$d%%</string>
+
+    <!-- Копилка цели-мечты: свободный баланс и накопления раздельно -->
+    <string name="dream_saved_of_target">%1$d / %2$d %3$s</string>
+    <string name="dream_save_btn">Отложить</string>
+    <string name="dream_withdraw_btn">Вернуть</string>
+    <string name="dream_sheet_deposit_title">Отложить на мечту</string>
+    <string name="dream_sheet_withdraw_title">Вернуть в баланс</string>
+    <string name="dream_sheet_free_money">Свободно в кошельке: %1$s</string>
+    <string name="dream_sheet_in_savings">В копилке: %1$s из %2$s</string>
+    <string name="dream_sheet_amount_label">Сумма</string>
+    <string name="dream_sheet_all_btn">Всё</string>
+    <string name="dream_sheet_deposit_hint">Деньги перейдут из свободного баланса в копилку — потратить их на другое не получится, пока не вернёшь.</string>
+    <string name="dream_sheet_withdraw_hint">Деньги вернутся из копилки в свободный баланс.</string>
+    <string name="dream_err_not_enough_balance">Недостаточно свободных средств</string>
+    <string name="dream_err_not_enough_saved">В копилке меньше этой суммы</string>
+    <string name="dream_err_goal_full">Цель уже накоплена полностью</string>
+    <string name="dream_err_no_goal">Сначала выбери цель-мечту</string>
+    <string name="dream_err_busy">Подожди, операция ещё выполняется</string>
+    <string name="dream_err_invalid_amount">Введи сумму больше нуля</string>
 
     <!-- Bonus chest dialog -->
     <string name="bonus_chest_title">Бонусный сундук!</string>

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
@@ -23,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,8 +32,9 @@ import com.example.familibalance.R
 import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.AccentButtonShape
 import com.example.familibalance.ui.theme.AccentOnColor
+import com.example.familibalance.ui.theme.AuthErrorText
+import com.example.familibalance.ui.theme.AuthHintText
 import com.example.familibalance.ui.theme.GlassBackground
-import com.example.familibalance.ui.theme.PenaltyRed
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.accentButtonChrome
 import com.example.familibalance.ui.theme.bounceClick
@@ -124,17 +127,56 @@ fun FormSubmitButton(
     }
 }
 
-/** Единое сообщение об ошибке под полем ввода. */
+/**
+ * Единое сообщение об ошибке под полем ввода.
+ *
+ * Крупнее (13 sp) и светлее (коралловый [AuthErrorText]) прежнего 11–12 sp
+ * тёмно-красного: на тёмной панели формы он читался плохо. Слева — иконка
+ * предупреждения, чтобы ошибка не сливалась с подсказкой под полем.
+ */
 @Composable
 fun FieldErrorText(
     text: String?,
     modifier: Modifier = Modifier
 ) {
     if (text.isNullOrBlank()) return
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.Top
+    ) {
+        GameIcon(
+            icon = GameIconType.Warning,
+            tint = AuthErrorText,
+            size = 16.dp,
+            modifier = Modifier.padding(top = 1.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = text,
+            color = AuthErrorText,
+            fontSize = 13.sp,
+            lineHeight = 17.sp
+        )
+    }
+}
+
+/**
+ * Единая подсказка под полем ввода (например, «Забыл PIN? …»).
+ * Тот же размер и контраст, что у ошибки: подсказки больше не «тонут»
+ * на тёмном фоне и не выглядят как случайный мелкий текст.
+ */
+@Composable
+fun FieldHintText(
+    text: String,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign? = null
+) {
     Text(
         text = text,
-        color = PenaltyRed,
-        fontSize = 12.sp,
+        color = AuthHintText,
+        fontSize = 13.sp,
+        lineHeight = 17.sp,
+        textAlign = textAlign,
         modifier = modifier
     )
 }

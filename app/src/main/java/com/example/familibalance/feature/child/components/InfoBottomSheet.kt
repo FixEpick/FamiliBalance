@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -107,8 +106,11 @@ fun InfoBottomSheet(
             when (selectedTab) {
                 0 -> Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        // fillMaxWidth, а не fillMaxSize: иначе короткий текст
+                        // прижимался к верхнему краю блока.
+                        .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
+                        .padding(top = 4.dp, bottom = 4.dp)
                 ) {
                     RulesSheetContent(
                         wardrobeReward = child.wardrobeReward,

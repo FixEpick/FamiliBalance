@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
@@ -257,8 +258,12 @@ fun BalanceCard(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Геймификация одной строкой: уровень, множитель и XP.
-                // Блок кликабелен (обводка + стрелка) — открывает историю XP.
+                // Геймификация в две строки:
+                //   1) бейдж «Уровень · Звание» + счётчик XP;
+                //   2) отдельный бейдж множителя (×1, ×2 …) + шкала XP.
+                // Множитель вынесен на свою строку и не переносится/не сжимается
+                // (maxLines = 1, softWrap = false) даже при длинном звании.
+                // Блок кликабелен (обводка) — открывает историю XP.
                 // Блок прогресса — строго левая половина карточки:
                 // текст и шкала не заходят на маскота справа.
                 Surface(
@@ -284,10 +289,12 @@ fun BalanceCard(
                         ) {
                             Surface(
                                 // Вспышка и подскок при повышении уровня.
-                                modifier = Modifier.graphicsLayer {
-                                    scaleX = 1f + levelPulse * 0.12f
-                                    scaleY = 1f + levelPulse * 0.12f
-                                },
+                                modifier = Modifier
+                                    .weight(1f, fill = false)
+                                    .graphicsLayer {
+                                        scaleX = 1f + levelPulse * 0.12f
+                                        scaleY = 1f + levelPulse * 0.12f
+                                    },
                                 color = contentColor.copy(alpha = (0.20f + levelPulse * 0.35f).coerceAtMost(1f)),
                                 border = BorderStroke(1.dp, contentColor.copy(alpha = 0.50f)),
                                 shape = RoundedCornerShape(10.dp)
@@ -303,32 +310,12 @@ fun BalanceCard(
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                 )
                             }
-                            if (multiplier > 1.0) {
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Surface(
-                                    color = StatusYellowText.copy(alpha = 0.20f),
-                                    border = BorderStroke(1.dp, StatusYellowText.copy(alpha = 0.55f)),
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.child_reward_mult, multiplier),
-                                        color = contentColor,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(
-                                            horizontal = 8.dp,
-                                            vertical = 2.dp
-                                        )
-                                    )
-                                }
-                            }
-                            // Воздух между бейджем уровня/множителем и счётчиком XP:
-                            // раньше они прижимались друг к другу на узких экранах.
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Spacer(modifier = Modifier.weight(1f))
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = stringResource(R.string.child_xp_progress, xpIntoLevel, xpForNext),
                                 color = contentColor.copy(alpha = 0.8f),
@@ -337,26 +324,46 @@ fun BalanceCard(
                                 maxLines = 1,
                                 softWrap = false
                             )
-                            // Стрелка убрана: в половине ширины карточки
-                            // она «съедала» место у счётчика XP. Клик по всему
-                            // блоку по-прежнему открывает историю уровня.
                         }
                         Spacer(modifier = Modifier.height(6.dp))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(contentColor.copy(alpha = 0.25f))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (xpFraction > 0.001f) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(xpFraction)
-                                        .fillMaxHeight()
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(contentColor)
+                            // Множитель показываем всегда (включая ×1) — отдельным
+                            // бейджем в своей строке, чтобы он никогда не рвался.
+                            Surface(
+                                color = StatusYellowText.copy(alpha = 0.20f),
+                                border = BorderStroke(1.dp, StatusYellowText.copy(alpha = 0.55f)),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.child_reward_mult, multiplier),
+                                    color = contentColor,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                 )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(4.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(contentColor.copy(alpha = 0.25f))
+                            ) {
+                                if (xpFraction > 0.001f) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(xpFraction)
+                                            .fillMaxHeight()
+                                            .clip(RoundedCornerShape(2.dp))
+                                            .background(contentColor)
+                                    )
+                                }
                             }
                         }
                     }

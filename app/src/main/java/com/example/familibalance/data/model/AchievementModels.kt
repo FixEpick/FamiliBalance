@@ -191,6 +191,8 @@ data class AchievementItemData(
     val id: String = "",
     val rewardInt: Int = 0,
     val isReadyToClaim: Boolean = false,
+    /** Условие выполнено (current >= target) — независимо от того, забрана ли награда. */
+    val isConditionMet: Boolean = false,
     val conditionKind: AchievementConditionKind? = null,
     val conditionCount: Int = 0,
     val progressCurrent: Int = 0
@@ -256,6 +258,7 @@ fun getAchievements(child: ChildProfileState): List<AchievementItemData> {
                     id = ach.id,
                     rewardInt = ach.reward,
                     isReadyToClaim = !ach.isClaimed && !isLocked && currentCount >= ach.targetCount,
+                    isConditionMet = currentCount >= ach.targetCount,
                     conditionKind = conditionKind,
                     conditionCount = ach.targetCount,
                     progressCurrent = currentCount.coerceAtMost(ach.targetCount)
@@ -292,6 +295,7 @@ fun getAchievements(child: ChildProfileState): List<AchievementItemData> {
                     id = ach.id,
                     rewardInt = ach.reward,
                     isReadyToClaim = !ach.isClaimed && !isLocked && currentCount >= ach.targetCount,
+                    isConditionMet = currentCount >= ach.targetCount,
                     conditionKind = null,
                     conditionCount = ach.targetCount,
                     progressCurrent = currentCount.coerceAtMost(ach.targetCount)

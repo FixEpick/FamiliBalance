@@ -134,19 +134,27 @@ internal fun DrawScope.drawGlobeIcon(style: ClayIconStyle) {
     val meridian = clayShade(style.shade.dark)
     // Экватор.
     drawClayCapsule(Offset(15f, 48.4f), Size(70f, 3.2f), meridian)
-    // Два меридиана: узкие вертикальные эллипсы.
+    // Широкий меридиан рисуем всегда: без него на 16–20 dp глобус
+    // схлопывался в «круг с полоской» и не читался как переключатель языка.
+    drawClayEllipse(
+        topLeft = Offset(38f, 16f),
+        size = Size(24f, 68f),
+        shade = style.shadeLight,
+        outline = style.outline,
+        strokeWidth = style.thin(0.55f),
+        rimLight = false
+    )
+    // Второй (узкий) меридиан — только на крупном размере: на 16–20 dp
+    // два эллипса рядом превращаются в «кашу».
     if (style.showFineDetails) {
-        listOf(Offset(38f, 16f), Offset(54f, 16f)).forEachIndexed { index, topLeft ->
-            val width = if (index == 0) 24f else 12f
-            drawClayEllipse(
-                topLeft = Offset(topLeft.x, topLeft.y),
-                size = Size(width, 68f),
-                shade = style.shadeLight,
-                outline = style.outline,
-                strokeWidth = style.thin(0.5f),
-                rimLight = false
-            )
-        }
+        drawClayEllipse(
+            topLeft = Offset(54f, 16f),
+            size = Size(12f, 68f),
+            shade = style.shadeLight,
+            outline = style.outline,
+            strokeWidth = style.thin(0.5f),
+            rimLight = false
+        )
     }
     if (style.showGloss) {
         drawGloss(Offset(33f, 30f), 11f * style.glossBoost, 7f, alpha = 0.3f)

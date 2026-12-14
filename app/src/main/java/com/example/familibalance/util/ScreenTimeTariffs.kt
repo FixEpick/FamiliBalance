@@ -7,6 +7,12 @@ package com.example.familibalance.util
  */
 object ScreenTimeTariffs {
 
+    /**
+     * Дневной лимит покупаемого экранного времени, минут.
+     * Единый источник для UI-карточки, шторки тарифов и проверки в ViewModel.
+     */
+    const val DAILY_LIMIT_MINUTES = 90
+
     data class Package(val minutes: Int, val cost: Int)
 
     val PACKAGES: List<Package> = listOf(

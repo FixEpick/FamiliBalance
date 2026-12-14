@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
@@ -66,7 +67,7 @@ class PlayerLoginFormTest {
     }
 
     @Test
-    fun `pin error appears only after input and returns after clearing`() {
+    fun `pin error appears on blur and returns after clearing`() {
         composeRule.setContent {
             var email by remember { mutableStateOf("") }
             var name by remember { mutableStateOf("") }
@@ -92,9 +93,17 @@ class PlayerLoginFormTest {
 
         val fields = composeRule.onAllNodes(hasSetTextAction())
         fields[2].performTextInput("1")
+        composeRule.waitForIdle()
+        // Пока поле в фокусе, ошибка не показывается — форма не «краснеет» на каждом символе.
+        composeRule.onNodeWithText(string(R.string.auth_err_pin)).assertDoesNotExist()
+
+        // Уводим фокус на другое поле — срабатывает onBlur.
+        fields[0].performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText(string(R.string.auth_err_pin)).assertIsDisplayed()
 
         fields[2].performTextClearance()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText(string(R.string.auth_err_pin_required)).assertIsDisplayed()
     }
 }

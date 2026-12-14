@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -22,7 +25,6 @@ import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,27 +55,15 @@ import com.example.familibalance.ui.components.rememberBoundTextFieldState
 import com.example.familibalance.viewmodel.AuthViewModel
 import io.github.jan.supabase.auth.status.SessionStatus
 
-private val ResetTextPrimary = Color(0xFFE2E8F0)
-private val ResetTextSecondary = Color(0xFF94A3B8)
-private val ResetPanelBg = Color(0xFF0F172A).copy(alpha = 0.85f)
-private val ResetSlateBorder = Color(0xFF334155)
-private val ResetLime = Color(0xFFA3E635)
-private val ResetRed = Color(0xFFEF4444)
+private val ResetTextPrimary = AuthFieldText
+private val ResetTextSecondary = AuthFieldLabel
+private val ResetPanelBg = AuthPanelBg
+private val ResetSlateBorder = AuthPanelBorder
+private val ResetRed = AuthErrorColor
 
+/** Палитра та же, что у форм входа/регистрации (см. AuthFormColors.kt). */
 private val ResetFieldColors
-    @Composable get() = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = ResetLime,
-        unfocusedBorderColor = ResetSlateBorder,
-        focusedLabelColor = ResetLime,
-        unfocusedLabelColor = ResetTextSecondary,
-        focusedTextColor = ResetTextPrimary,
-        unfocusedTextColor = ResetTextPrimary,
-        cursorColor = ResetLime,
-        // В состоянии ошибки Material3 берёт error-цвета из светлой схемы —
-        // вводимый текст становится чёрным и не читается на тёмном фоне.
-        errorTextColor = ResetTextPrimary,
-        errorCursorColor = ResetLime
-    )
+    @Composable get() = authFieldColors(hasError = false)
 
 /**
  * Экран установки нового пароля после перехода по ссылке из письма
@@ -96,16 +85,23 @@ fun ResetPasswordScreen(
     var isLoading by remember { mutableStateOf(false) }
     @StringRes var errorRes by remember { mutableStateOf<Int?>(null) }
     var errorDetail by remember { mutableStateOf<String?>(null) }
-    val newPasswordFieldState = rememberBoundTextFieldState(newPassword) {
-        newPassword = it
-        newPasswordTouched = true
-        errorRes = null
-    }
-    val confirmPasswordFieldState = rememberBoundTextFieldState(confirmPassword) {
-        confirmPassword = it
-        confirmPasswordTouched = true
-        errorRes = null
-    }
+    val newPasswordFieldState = rememberBoundTextFieldState(
+        value = newPassword,
+        onValueChange = {
+            newPassword = it
+            errorRes = null
+        },
+        // Программное изменение — не ввод пользователя.
+        onProgrammaticChange = { newPasswordTouched = false }
+    )
+    val confirmPasswordFieldState = rememberBoundTextFieldState(
+        value = confirmPassword,
+        onValueChange = {
+            confirmPassword = it
+            errorRes = null
+        },
+        onProgrammaticChange = { confirmPasswordTouched = false }
+    )
 
     val newPasswordError = if (newPasswordTouched) {
         passwordFieldError(newPassword, isRegisterMode = true)
@@ -172,8 +168,10 @@ fun ResetPasswordScreen(
                 // Контент начинается строго под системным статус-баром.
                 .statusBarsPadding()
                 // imePadding ДО verticalScroll: видимая область сжимается под
-                // клавиатуру, поля не уезжают под неё.
+                // клавиатуру, поля не уезжают под неё. consumeWindowInsets —
+                // чтобы отступ клавиатуры не учитывался второй раз внутри.
                 .imePadding()
+                .consumeWindowInsets(WindowInsets.ime)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(top = 24.dp, bottom = 32.dp)
@@ -286,7 +284,8 @@ fun ResetPasswordScreen(
                         text = if (isLoading) stringResource(R.string.login_loading) else stringResource(R.string.reset_password_submit),
                         variant = GameButtonVariant.Electric,
                         enabled = resetFormValid && !isLoading,
-                        showLock = !resetFormValid,
+                        showLock = !resetFormValid && !isLoading,
+                        loading = isLoading,
                         onClick = { submit() }
                     )
                 }

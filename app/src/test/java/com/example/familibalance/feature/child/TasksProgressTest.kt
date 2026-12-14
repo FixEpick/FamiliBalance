@@ -10,8 +10,9 @@ import org.junit.Test
 /**
  * Прогресс заданий для заголовка вкладки «Задания».
  *
- * Проверяем инварианты: скрытые задания не считаются, «на проверке» и
- * «можно забрать» — уже выполнение, а доля прогресса всегда в 0..1.
+ * Инварианты: «выполнено» — только подтверждённые родителем задания,
+ * «на проверке» — отдельная пометка, скрытые задания не считаются,
+ * а доля прогресса всегда в 0..1.
  */
 class TasksProgressTest {
 
@@ -50,7 +51,7 @@ class TasksProgressTest {
     }
 
     @Test
-    fun `pending and ready to claim count as done`() {
+    fun `submitted but unconfirmed quests are pending not done`() {
         val progress = tasksProgress(
             child(
                 closet = QuestStatus.PENDING,
@@ -58,9 +59,21 @@ class TasksProgressTest {
                 diary = QuestStatus.AVAILABLE
             )
         )
-        assertEquals(2, progress.done)
+        // Ни одно из заданий ещё не подтверждено родителем.
+        assertEquals(0, progress.done)
         assertEquals(3, progress.total)
         assertEquals(1, progress.pending)
+    }
+
+    @Test
+    fun `confirmed quests count as done`() {
+        val progress = tasksProgress(
+            child(closet = QuestStatus.CLAIMED, room = QuestStatus.APPROVED, diary = QuestStatus.PENDING)
+        )
+        assertEquals(2, progress.done)
+        assertEquals(1, progress.pending)
+        assertEquals(3, progress.total)
+        assertEquals(2f / 3f, progress.fraction, 0.0001f)
     }
 
     @Test
@@ -68,7 +81,7 @@ class TasksProgressTest {
         val progress = tasksProgress(
             child(closet = QuestStatus.READY_TO_CLAIM, room = QuestStatus.PENDING)
         )
-        assertEquals(2, progress.done)
+        assertEquals(0, progress.done)
         assertEquals(1, progress.pending)
     }
 
@@ -82,7 +95,7 @@ class TasksProgressTest {
     }
 
     @Test
-    fun `bonus quests counted but claimed ones ignored`() {
+    fun `claimed bonus quest is hidden and pending one is not done`() {
         val progress = tasksProgress(
             child(
                 bonus = listOf(
@@ -91,9 +104,25 @@ class TasksProgressTest {
                 )
             )
         )
-        assertEquals(1, progress.done)
+        // Забранный бонус-квест скрыт из списка (его место — в истории),
+        // а сданный на проверку ещё не подтверждён → не «выполнен».
+        assertEquals(0, progress.done)
         assertEquals(4, progress.total)
         assertEquals(1, progress.pending)
+    }
+
+    @Test
+    fun `approved bonus quest counts as done`() {
+        val progress = tasksProgress(
+            child(
+                bonus = listOf(
+                    BonusQuest(id = "b1", title = "Bonus 1", reward = 10, status = QuestStatus.APPROVED)
+                )
+            )
+        )
+        assertEquals(1, progress.done)
+        assertEquals(4, progress.total)
+        assertEquals(0, progress.pending)
     }
 
     @Test
