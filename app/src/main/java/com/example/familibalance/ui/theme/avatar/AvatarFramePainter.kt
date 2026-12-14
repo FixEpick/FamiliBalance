@@ -10,6 +10,12 @@ import com.example.familibalance.ui.theme.AvatarFrameType
 import kotlin.math.cos
 import kotlin.math.sin
 
+/** Радиус кольца рамки по умолчанию (векторный режим, 100×100). */
+internal const val DEFAULT_FRAME_RADIUS = 43f
+
+/** Центр кольца по умолчанию — центр головы векторного персонажа. */
+internal val DEFAULT_FRAME_CENTER = Offset(50f, 52f)
+
 /**
  * Рамки аватара в координатах 100×100.
  *
@@ -22,14 +28,20 @@ import kotlin.math.sin
  * @param spin угол поворота блика в градусах: медленно вращает градиент
  *   кольца и звёздные искры. При `0f` рамка статична, как раньше —
  *   так рисуются все мелкие иконки в сетке.
+ * @param center центр кольца в координатах 100×100. По умолчанию — центр
+ *   головы векторного персонажа (50, 52); растровый режим передаёт ровный
+ *   центр контейнера.
+ * @param ringRadius радиус кольца. По умолчанию [DEFAULT_FRAME_RADIUS]:
+ *   свечение занимает ещё 7 единиц, поэтому более широкое кольцо вышло бы
+ *   за пределы холста 100×100.
  */
 internal fun DrawScope.drawAvatarFrame(
     type: AvatarFrameType,
     pulse: Float = 0f,
-    spin: Float = 0f
+    spin: Float = 0f,
+    center: Offset = DEFAULT_FRAME_CENTER,
+    ringRadius: Float = DEFAULT_FRAME_RADIUS
 ) {
-    val center = Offset(50f, 52f)
-    val ringRadius = 43f
     // 0.85..1.15 — «дыхание» без мигания.
     val glow = 0.85f + pulse.coerceIn(0f, 1f) * 0.30f
     when (type) {

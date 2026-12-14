@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.5.14] — 2026-12-15
+
+### 🖼 New character avatars
+- **Nine new illustrations:** Kitty, Panda, Alien, Unicorn, Robot, Ninja, Pirate, Astronaut and Dragon replace the code-drawn figures.
+- **Business logic untouched:** the same character IDs, prices, achievement unlocks, selection and cloud sync — existing profiles render exactly as before.
+- **Careful fitting:** every character has its own scale and visual centring, so all nine look equally large in the 3×3 grid; proportions are never stretched and no ears, tails or accessories are cut.
+- **Locked avatars** are still desaturated, and the selected one gets its check badge plus a slight tilt instead of the vector facial expression.
+- **Frames** are drawn as a soft aura behind the character.
+- **The old vector artwork is kept intact** — a single constant (`AvatarArtwork.mode`) switches between the two renderings.
+- **458 unit tests** (+8): character → artwork mapping, fit coefficients, artwork mode switch.
+
 ## [2.5.13] — 2026-12-15
 
 ### 🎯 Dream goal is now a separate jar

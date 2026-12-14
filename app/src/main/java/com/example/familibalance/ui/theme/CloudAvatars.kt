@@ -22,8 +22,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.familibalance.R
+import com.example.familibalance.ui.theme.avatar.AvatarArtwork
 import com.example.familibalance.ui.theme.avatar.ClayAvatarExpression
 import com.example.familibalance.ui.theme.avatar.ClayAvatarStyle
+import com.example.familibalance.ui.theme.avatar.RasterAvatarArt
 import com.example.familibalance.ui.theme.avatar.avatarCloudBackdrop
 import com.example.familibalance.ui.theme.avatar.avatarCloudHaloAlpha
 import com.example.familibalance.ui.theme.avatar.avatarOutlineColor
@@ -155,19 +157,8 @@ fun CloudAvatar(
      */
     expression: ClayAvatarExpression = ClayAvatarExpression.NEUTRAL
 ) {
-    val theme = LocalAppTheme.current
     val type = cloudAvatarTypeOf(avatarId)
     val frameType = avatarFrameTypeOf(frameId)
-    // Контур и подложка считаются от темы с гарантией контраста
-    // (см. AvatarThemeContrast) — маскот не теряется на тёмном фоне.
-    val outline = avatarOutlineColor(theme)
-    val cloudBg = avatarCloudBackdrop(theme)
-    val haloAlpha = avatarCloudHaloAlpha(theme)
-    // Уровень детализации зависит от dp, а не от плотности экрана:
-    // на 24 dp усы и решётки неразличимы, поэтому формы упрощаются,
-    // а блик усиливается (см. ClayAvatarStyle.glossBoost).
-    val detail = ((size.value - ClayGeometry.DETAIL_MIN_DP) / ClayGeometry.DETAIL_RANGE_DP)
-        .coerceIn(0f, 1f)
 
     val framePulse: Float
     val frameSpin: Float
@@ -199,6 +190,33 @@ fun CloudAvatar(
     val mod = if (contentDescription != null) {
         modifier.semantics { this.contentDescription = contentDescription }
     } else modifier
+
+    // Новая растровая система аватаров. Переключается одной константой
+    // (AvatarArtwork.mode): векторная отрисовка ниже остаётся нетронутой.
+    if (AvatarArtwork.usesRaster) {
+        RasterAvatarArt(
+            type = type,
+            expression = expression,
+            frameType = frameType,
+            framePulse = framePulse,
+            frameSpin = frameSpin,
+            side = size,
+            modifier = mod
+        )
+        return
+    }
+
+    val theme = LocalAppTheme.current
+    // Контур и подложка считаются от темы с гарантией контраста
+    // (см. AvatarThemeContrast) — маскот не теряется на тёмном фоне.
+    val outline = avatarOutlineColor(theme)
+    val cloudBg = avatarCloudBackdrop(theme)
+    val haloAlpha = avatarCloudHaloAlpha(theme)
+    // Уровень детализации зависит от dp, а не от плотности экрана:
+    // на 24 dp усы и решётки неразличимы, поэтому формы упрощаются,
+    // а блик усиливается (см. ClayAvatarStyle.glossBoost).
+    val detail = ((size.value - ClayGeometry.DETAIL_MIN_DP) / ClayGeometry.DETAIL_RANGE_DP)
+        .coerceIn(0f, 1f)
     // Закрытый аватар обесцвечивается целиком: силуэт остаётся
     // узнаваемым, но карточка читается как «недоступно».
     Canvas(
