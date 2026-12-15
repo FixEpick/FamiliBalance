@@ -27,8 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
-import com.example.familibalance.ui.theme.CloudIconType
-import com.example.familibalance.ui.theme.CloudStyleIcon
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.ui.theme.AccentButtonShape
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.AccentOnColor
@@ -64,7 +64,7 @@ fun ScreenTimeCard(
                 .padding(20.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CloudStyleIcon(type = CloudIconType.SCREEN_TIME, size = 40.dp)
+                FixIcon(type = FixIconType.SCREEN_TIME, size = 40.dp)
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = stringResource(R.string.child_screen_time_title),

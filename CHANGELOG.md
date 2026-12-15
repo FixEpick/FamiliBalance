@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.5.17] — 2026-12-15
+
+### 🎨 New icons
+- **44 raster icons** in the glass style: 24 from the `fix_all_icons_complete` set (navigation, home cards, tasks, rates and rewards) and 20 from `fix_missing_icons` (coin, star, trophy, camera, eye, pencil, trash, check, cross, lock, bank card).
+- **New `FixIcon` component** — a single entry point: colour icons keep their gradients (no tinting), while 9 mono versions (check, cross, lock, star, coin, trophy, pencil, trash, camera) are tinted via `ColorFilter.tint` so they match the text next to them.
+- **`ClayIcon` now delegates to raster** — icons updated at once across the child area, the parent dashboard, onboarding and the auth screens; the vector renderer remains a fallback for confetti.
+- **Rates and rewards:** all 20 rows got icons (tasks, XP, streak, perfect day, chest, level, multiplier, 30/60/90 minutes, coupons, penalties, honest admission, parent fine) plus the “Themes”, “Avatars” and “Balance card frames” section headers.
+- **Style shop:** icons on the “Themes / Avatars / Frames” tabs.
+- **Balance card:** icons on the level chip and multiplier chip; chest icon in the bonus dialog.
+- **New `EconomyRow.kt`** — the economy row was extracted from the sheet (file length limit).
+- **497 unit tests** (+6): icon type → drawable mapping, 9 mono versions, `fixIconFor` coverage.
+
 ## [2.5.16] — 2026-12-15
 
 ### 🐞 Balance and sync

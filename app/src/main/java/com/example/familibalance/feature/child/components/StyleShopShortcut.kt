@@ -18,8 +18,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
-import com.example.familibalance.ui.theme.CloudIconType
-import com.example.familibalance.ui.theme.CloudStyleIcon
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
 import com.example.familibalance.ui.theme.TextMuted
@@ -54,9 +54,8 @@ fun StyleShopShortcut(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Та же глиняная иконка в объёмной плашке, что и у остальных
-            // карточек главной: палитра тем.
-            CloudStyleIcon(type = CloudIconType.SHOP_THEMES, size = 44.dp)
+            // Иконка палитры из набора fix_all_icons_complete.
+            FixIcon(type = FixIconType.STYLE_THEMES, size = 44.dp)
 
             Spacer(modifier = Modifier.width(12.dp))
 

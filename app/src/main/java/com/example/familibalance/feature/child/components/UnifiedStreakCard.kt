@@ -7,7 +7,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -20,6 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.ui.theme.*
 import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.util.*
@@ -113,7 +114,7 @@ fun UnifiedStreakCard(
                         .background(if (isDark) Color.White.copy(alpha = 0.22f) else theme.accent.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    ClayIcon(type = CloudIconType.STREAK, size = 38.dp)
+                    FixIcon(type = FixIconType.RATE_STREAK_FIRE, size = 38.dp)
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -176,10 +177,10 @@ fun UnifiedStreakCard(
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            CloudStyleIcon(
-                                type = CloudIconType.STREAK,
+                            FixIcon(
+                                type = FixIconType.RATE_STREAK_FIRE,
                                 size = 20.dp,
-                                modifier = Modifier.alpha(if (isActive) 1f else 0.4f)
+                                alpha = if (isActive) 1f else 0.4f
                             )
                         }
                         Spacer(modifier = Modifier.height(4.dp))
@@ -275,10 +276,9 @@ fun UnifiedStreakCard(
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            ClayIcon(
-                                type = CloudIconType.STREAK,
-                                size = 14.dp,
-                                baseColor = if (isDark) theme.accent else Color.White
+                            FixIcon(
+                                type = FixIconType.RATE_STREAK_FIRE,
+                                size = 14.dp
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(

@@ -60,6 +60,8 @@ import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.data.model.CashoutRequest
 import com.example.familibalance.ui.components.CardFrameBox
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.ui.components.LockIconSlot
 import com.example.familibalance.ui.theme.AnimatedAmountText
 import com.example.familibalance.ui.theme.CloudAvatar
@@ -243,16 +245,22 @@ fun BalanceCard(
                         color = contentColor.copy(alpha = (0.20f + levelPulse * 0.35f).coerceAtMost(1f)),
                         border = BorderStroke(1.dp, contentColor.copy(alpha = 0.45f))
                     ) {
-                        Text(
-                            text = stringResource(R.string.child_level_rank_badge, level, rankName),
-                            color = contentColor,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
-                        )
+                        ) {
+                            FixIcon(type = FixIconType.RATE_LEVEL_UP, size = 11.dp)
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = stringResource(R.string.child_level_rank_badge, level, rankName),
+                                color = contentColor,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
 
@@ -292,15 +300,21 @@ fun BalanceCard(
                         border = BorderStroke(1.dp, StatusYellowText.copy(alpha = 0.55f)),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Text(
-                            text = stringResource(R.string.child_reward_mult, multiplier),
-                            color = contentColor,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            softWrap = false,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                        )
+                        ) {
+                            FixIcon(type = FixIconType.RATE_MULTIPLIER, size = 11.dp)
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text(
+                                text = stringResource(R.string.child_reward_mult, multiplier),
+                                color = contentColor,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.width(6.dp))
                     Box(

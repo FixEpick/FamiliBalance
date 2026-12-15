@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.example.familibalance.R
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.util.*
 import com.example.familibalance.ui.theme.*
 
@@ -88,7 +90,7 @@ fun DreamGoalCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    CloudStyleIcon(type = CloudIconType.GOAL, size = 36.dp)
+                    FixIcon(type = FixIconType.DREAM_GOAL, size = 36.dp)
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = title,
@@ -222,7 +224,7 @@ fun DreamGoalEmptyCard(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CloudStyleIcon(type = CloudIconType.GOAL, size = 40.dp)
+            FixIcon(type = FixIconType.DREAM_GOAL, size = 40.dp)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

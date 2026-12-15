@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,6 +42,8 @@ internal fun StyleShopTabButton(
     label: String,
     selected: Boolean,
     modifier: Modifier = Modifier,
+    /** Иконка набора fix_all_icons_complete слева от подписи. */
+    icon: FixIconType? = null,
     onClick: () -> Unit
 ) {
     val background = if (selected) AccentColor else Color.Transparent
@@ -56,12 +60,28 @@ internal fun StyleShopTabButton(
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            color = foreground,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            if (icon != null) {
+                // Активная вкладка — полная яркость, неактивная — приглушённая.
+                // Иконки набора не перекрашиваются темой.
+                FixIcon(
+                    type = icon,
+                    size = 16.dp,
+                    alpha = if (selected) 1f else 0.75f
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+            }
+            Text(
+                text = label,
+                color = foreground,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+        }
     }
 }
 

@@ -26,9 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.ui.components.AppBottomSheet
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.ui.theme.AccentColor
-import com.example.familibalance.ui.theme.CloudBadge
-import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
 import com.example.familibalance.ui.theme.TextPrimary
@@ -60,7 +60,7 @@ fun BuyTimeBottomSheet(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
-            CloudBadge(type = CloudIconType.SCREEN_TIME, size = 36.dp)
+            FixIcon(type = FixIconType.SCREEN_TIME, size = 36.dp)
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = stringResource(R.string.child_buytime_title),

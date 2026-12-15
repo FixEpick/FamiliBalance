@@ -3,10 +3,6 @@ package com.example.familibalance.feature.child
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.rounded.Checklist
-import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -45,10 +41,10 @@ import com.example.familibalance.navigation.ChildAchievementsRoute
 import com.example.familibalance.navigation.ChildHistoryRoute
 import com.example.familibalance.navigation.ChildMainRoute
 import com.example.familibalance.navigation.ChildTasksRoute
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.ui.components.StyleShopTab
 import com.example.familibalance.ui.theme.AllAppThemes
 import com.example.familibalance.ui.theme.AvatarFrameType
-import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.FramePreviewState
 import com.example.familibalance.ui.theme.ThemePreviewState
 import com.example.familibalance.ui.theme.avatarFrameTypeOf
@@ -112,18 +108,24 @@ fun ChildSection(
         else -> ChildMainRoute
     }
 
-    // Облачные иллюстрации проекта — тот же набор, что в карточках и
-    // онбординге: навигация больше не выбивается системными иконками.
+    // Иллюстрации набора fix_all_icons_complete — тот же набор, что в
+    // карточках и онбординге: навигация больше не выбивается системными
+    // иконками.
     val tabs = listOf(
-        ChildTab(ChildMainRoute, R.string.nav_home, R.string.a11y_nav_home, CloudIconType.HOME),
-        ChildTab(ChildTasksRoute, R.string.nav_quests, R.string.a11y_nav_quests, CloudIconType.TASKS),
+        ChildTab(ChildMainRoute, R.string.nav_home, R.string.a11y_nav_home, FixIconType.TAB_HOME),
+        ChildTab(ChildTasksRoute, R.string.nav_quests, R.string.a11y_nav_quests, FixIconType.TAB_TASKS),
         ChildTab(
             ChildAchievementsRoute,
             R.string.nav_achievements,
             R.string.a11y_nav_achievements,
-            CloudIconType.ACHIEVEMENTS
+            FixIconType.TAB_ACHIEVEMENTS
         ),
-        ChildTab(ChildHistoryRoute, R.string.nav_history, R.string.a11y_nav_history, CloudIconType.HISTORY)
+        ChildTab(
+            ChildHistoryRoute,
+            R.string.nav_history,
+            R.string.a11y_nav_history,
+            FixIconType.TAB_HISTORY
+        )
     )
 
     val hasClaimableAchievements = remember(

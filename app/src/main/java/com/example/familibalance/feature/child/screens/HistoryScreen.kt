@@ -210,7 +210,7 @@ fun HistoryScreen(
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        CloudGlyph(type = CloudIconType.SCREEN_TIME, size = 24.dp)
+                        FixIcon(type = FixIconType.SCREEN_TIME, size = 24.dp)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
@@ -308,7 +308,12 @@ fun HistoryScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CloudGlyph(type = CloudIconType.HISTORY, size = 40.dp, tint = TextMuted)
+                        // Приглушаем прозрачностью: иконка набора не перекрашивается.
+                        FixIcon(
+                            type = FixIconType.TAB_HISTORY,
+                            size = 40.dp,
+                            alpha = 0.55f
+                        )
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = stringResource(R.string.history_empty_filter),

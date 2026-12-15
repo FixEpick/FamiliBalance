@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.sp
 import com.example.familibalance.AppLocaleState
 import com.example.familibalance.R
 import com.example.familibalance.ui.components.AppBottomSheet
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.ui.theme.*
 
 /**
@@ -54,7 +56,7 @@ fun ChildSettingsBottomSheet(
     ) {
             // Заголовок
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CloudStyleIcon(type = CloudIconType.SETTINGS, size = 34.dp)
+                FixIcon(type = FixIconType.SETTINGS, size = 34.dp)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = settingsTitle,

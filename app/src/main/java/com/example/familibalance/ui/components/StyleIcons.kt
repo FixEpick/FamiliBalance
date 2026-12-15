@@ -13,19 +13,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.GoldBright
-import com.example.familibalance.ui.theme.icons.ClayIcon
 
 /**
  * «Служебные» иконки магазина стиля: галочка, замок, кубок, звезда, монета.
  *
- * Раньше здесь были собственные контурные глифы на сетке 16×16: они
- * решали проблему эмодзи (одинаковый вид на всех прошивках), но рядом
- * с объёмными маскотами выглядели как тонкие пиктограммы. Теперь это
- * тонкие обёртки над общим «глиняным» набором (`ui.theme.icons`):
- * геометрия и материал живут в одном месте, а сигнатуры компонентов
- * сохранены, поэтому экраны магазина менять не пришлось.
+ * Тонкие обёртки над растровым набором `fix_missing_icons`: для них есть
+ * белые моно-силуэты, поэтому `tint` работает (ColorFilter.tint) и иконка
+ * совпадает по цвету с текстом рядом. Сигнатуры компонентов сохранены,
+ * поэтому экраны магазина менять не пришлось.
  *
  * Все иконки декоративные: смысл озвучивает текст рядом, поэтому
  * семантику выставляет вызывающий экран.
@@ -44,7 +40,7 @@ fun ClayCheckIcon(
     tint: Color = Color.White,
     @Suppress("UNUSED_PARAMETER") strokeWidth: Dp = 2.dp
 ) {
-    ClayIcon(type = CloudIconType.CHECK, modifier = modifier, size = size, baseColor = tint)
+    FixIcon(type = FixIconType.CHECK, modifier = modifier, size = size, tint = tint)
 }
 
 /** Замок: закрытая награда или закрытый аватар. */
@@ -54,7 +50,7 @@ fun ClayLockIcon(
     size: Dp = 14.dp,
     tint: Color = Color.White
 ) {
-    ClayIcon(type = CloudIconType.LOCK, modifier = modifier, size = size, baseColor = tint)
+    FixIcon(type = FixIconType.LOCK, modifier = modifier, size = size, tint = tint)
 }
 
 /** Кубок достижения: открывается достижением, а не покупкой. */
@@ -64,7 +60,7 @@ fun ClayTrophyIcon(
     size: Dp = 14.dp,
     tint: Color = GoldBright
 ) {
-    ClayIcon(type = CloudIconType.TROPHY, modifier = modifier, size = size, baseColor = tint)
+    FixIcon(type = FixIconType.TROPHY, modifier = modifier, size = size, tint = tint)
 }
 
 /** Звезда уровня. */
@@ -74,7 +70,7 @@ fun ClayStarIcon(
     size: Dp = 14.dp,
     tint: Color = GoldBright
 ) {
-    ClayIcon(type = CloudIconType.STAR, modifier = modifier, size = size, baseColor = tint)
+    FixIcon(type = FixIconType.STAR, modifier = modifier, size = size, tint = tint)
 }
 
 /** Монета: цена в магазине и награда в капсуле. */
@@ -84,7 +80,7 @@ fun ClayCoinIcon(
     size: Dp = 12.dp,
     tint: Color = GoldBright
 ) {
-    ClayIcon(type = CloudIconType.COIN, modifier = modifier, size = size, baseColor = tint)
+    FixIcon(type = FixIconType.COIN, modifier = modifier, size = size, tint = tint)
 }
 
 /** Вид иконки на затемняющей подложке закрытого элемента. */

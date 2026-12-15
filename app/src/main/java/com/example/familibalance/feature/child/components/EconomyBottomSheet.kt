@@ -7,7 +7,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -18,6 +17,8 @@ import androidx.compose.ui.unit.sp
 import com.example.familibalance.data.model.*
 import com.example.familibalance.util.*
 import com.example.familibalance.R
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.ui.theme.*
 
 
@@ -53,19 +54,39 @@ internal fun EconomySheetContent(
                 EconomySectionTitle(stringResource(R.string.economy2_earn_section))
             }
             item {
-                EconomyRow(stringResource(R.string.eco_wardrobe_photo), "+${child.wardrobeReward} $curSym")
+                EconomyRow(
+                    title = stringResource(R.string.eco_wardrobe_photo),
+                    value = "+${child.wardrobeReward} $curSym",
+                    icon = FixIconType.TASK_WARDROBE
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_room_photo), "+${child.roomReward} $curSym")
+                EconomyRow(
+                    title = stringResource(R.string.eco_room_photo),
+                    value = "+${child.roomReward} $curSym",
+                    icon = FixIconType.TASK_BEDROOM
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_diary_grade5), "+50 $curSym")
+                EconomyRow(
+                    title = stringResource(R.string.eco_diary_grade5),
+                    value = "+50 $curSym",
+                    icon = FixIconType.TASK_DIARY
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_diary_grade4), "+30 $curSym")
+                EconomyRow(
+                    title = stringResource(R.string.eco_diary_grade4),
+                    value = "+30 $curSym",
+                    icon = FixIconType.TASK_DIARY
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_xp), stringResource(R.string.eco_xp_value))
+                EconomyRow(
+                    title = stringResource(R.string.eco_xp),
+                    value = stringResource(R.string.eco_xp_value),
+                    icon = FixIconType.RATE_XP_BOLT
+                )
             }
 
             // ===== Секция 2: Бонусы и множители =====
@@ -73,19 +94,39 @@ internal fun EconomySheetContent(
                 EconomySectionTitle(stringResource(R.string.economy2_bonuses_section))
             }
             item {
-                EconomyRow(stringResource(R.string.eco_streak), currencyString(R.string.eco_streak_value))
+                EconomyRow(
+                    title = stringResource(R.string.eco_streak),
+                    value = currencyString(R.string.eco_streak_value),
+                    icon = FixIconType.RATE_STREAK_FIRE
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_perfect_day), currencyString(R.string.eco_perfect_day_value))
+                EconomyRow(
+                    title = stringResource(R.string.eco_perfect_day),
+                    value = currencyString(R.string.eco_perfect_day_value),
+                    icon = FixIconType.RATE_PERFECT_DAY
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_chest), currencyString(R.string.eco_chest_value))
+                EconomyRow(
+                    title = stringResource(R.string.eco_chest),
+                    value = currencyString(R.string.eco_chest_value),
+                    icon = FixIconType.RATE_BONUS_CHEST
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_level_up), stringResource(R.string.eco_level_up_value))
+                EconomyRow(
+                    title = stringResource(R.string.eco_level_up),
+                    value = stringResource(R.string.eco_level_up_value),
+                    icon = FixIconType.RATE_LEVEL_UP
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_reward_mult), stringResource(R.string.eco_reward_mult_value))
+                EconomyRow(
+                    title = stringResource(R.string.eco_reward_mult),
+                    value = stringResource(R.string.eco_reward_mult_value),
+                    icon = FixIconType.RATE_MULTIPLIER
+                )
             }
 
             // ===== Секция 3: На что потратить =====
@@ -93,16 +134,32 @@ internal fun EconomySheetContent(
                 EconomySectionTitle(stringResource(R.string.economy2_spend_section))
             }
             item {
-                EconomyRow(stringResource(R.string.eco_time30), "${ScreenTimeTariffs.PACKAGES[0].cost} $curSym")
+                EconomyRow(
+                    title = stringResource(R.string.eco_time30),
+                    value = "${ScreenTimeTariffs.PACKAGES[0].cost} $curSym",
+                    icon = FixIconType.SCREEN_TIME
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_time60), "${ScreenTimeTariffs.PACKAGES[1].cost} $curSym")
+                EconomyRow(
+                    title = stringResource(R.string.eco_time60),
+                    value = "${ScreenTimeTariffs.PACKAGES[1].cost} $curSym",
+                    icon = FixIconType.SCREEN_TIME
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_time90), "${ScreenTimeTariffs.PACKAGES[2].cost} $curSym")
+                EconomyRow(
+                    title = stringResource(R.string.eco_time90),
+                    value = "${ScreenTimeTariffs.PACKAGES[2].cost} $curSym",
+                    icon = FixIconType.SCREEN_TIME
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_parent_gifts), currencyString(R.string.eco_parent_gifts_value))
+                EconomyRow(
+                    title = stringResource(R.string.eco_parent_gifts),
+                    value = currencyString(R.string.eco_parent_gifts_value),
+                    icon = FixIconType.COUPONS
+                )
             }
 
             // ===== Секция 4: Штрафы и честное признание =====
@@ -110,22 +167,51 @@ internal fun EconomySheetContent(
                 EconomySectionTitle(stringResource(R.string.economy2_fines_section))
             }
             item {
-                EconomyRow(stringResource(R.string.eco_diary_grade3), "−20 $curSym", PenaltyRed)
+                EconomyRow(
+                    title = stringResource(R.string.eco_diary_grade3),
+                    value = "−20 $curSym",
+                    valueColor = PenaltyRed,
+                    icon = FixIconType.TASK_DIARY
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_diary_grade2), "−50 $curSym", PenaltyRed)
+                EconomyRow(
+                    title = stringResource(R.string.eco_diary_grade2),
+                    value = "−50 $curSym",
+                    valueColor = PenaltyRed,
+                    icon = FixIconType.TASK_DIARY
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_mischief), "−30 $curSym", PenaltyRed)
+                EconomyRow(
+                    title = stringResource(R.string.eco_mischief),
+                    value = "−30 $curSym",
+                    valueColor = PenaltyRed,
+                    icon = FixIconType.PENALTY_WARNING
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_lie), "−100 $curSym", PenaltyRed)
+                EconomyRow(
+                    title = stringResource(R.string.eco_lie),
+                    value = "−100 $curSym",
+                    valueColor = PenaltyRed,
+                    icon = FixIconType.PENALTY_WARNING
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_honest), stringResource(R.string.eco_honest_discount))
+                EconomyRow(
+                    title = stringResource(R.string.eco_honest),
+                    value = stringResource(R.string.eco_honest_discount),
+                    icon = FixIconType.HONEST_CONFESSION
+                )
             }
             item {
-                EconomyRow(stringResource(R.string.eco_parent_fine), stringResource(R.string.eco_set_by_dad), PenaltyRed)
+                EconomyRow(
+                    title = stringResource(R.string.eco_parent_fine),
+                    value = stringResource(R.string.eco_set_by_dad),
+                    valueColor = PenaltyRed,
+                    icon = FixIconType.PENALTY_PARENT_LOCK
+                )
             }
 
             // ===== Секция 5: Достижения и магазин =====
@@ -148,13 +234,17 @@ internal fun EconomySheetContent(
                             "+${achievementRewardRange.second} $curSym"
                         )
                     },
-                    valueColor = StatusGreen
+                    valueColor = StatusGreen,
+                    icon = FixIconType.TROPHY
                 )
             }
 
             // ===== Секция 5: Темы оформления =====
             item {
-                EconomySectionTitle(stringResource(R.string.economy_themes_section))
+                EconomySectionTitle(
+                    text = stringResource(R.string.economy_themes_section),
+                    icon = FixIconType.STYLE_THEMES
+                )
             }
             AllAppThemes.forEach { theme ->
                 val unlocked = theme.isThemeUnlocked(child.unlockedThemes, claimedTitles)
@@ -165,7 +255,10 @@ internal fun EconomySheetContent(
 
             // ===== Секция 6: Аватары =====
             item {
-                EconomySectionTitle(stringResource(R.string.economy_avatars_section))
+                EconomySectionTitle(
+                    text = stringResource(R.string.economy_avatars_section),
+                    icon = FixIconType.CATEGORY_AVATARS
+                )
             }
             CloudAvatarType.entries.forEach { type ->
                 val unlocked = type.isAvatarUnlocked(child.unlockedAvatars, claimedTitles)
@@ -176,7 +269,10 @@ internal fun EconomySheetContent(
 
             // ===== Секция 5 (продолжение): Рамки аватара =====
             item {
-                EconomySectionTitle(stringResource(R.string.economy_frames_section))
+                EconomySectionTitle(
+                    text = stringResource(R.string.economy_frames_section),
+                    icon = FixIconType.CATEGORY_CARD_FRAMES
+                )
             }
             AvatarFrameType.entries.forEach { type ->
                 val unlocked = type.isFrameUnlocked(child.unlockedFrames, child.level, claimedTitles)
@@ -192,7 +288,7 @@ internal fun EconomySheetContent(
 }
 
 @Composable
-private fun EconomySectionTitle(text: String) {
+private fun EconomySectionTitle(text: String, icon: FixIconType? = null) {
     val theme = LocalAppTheme.current
     // Заголовок закреплён (stickyHeader): при быстрой прокрутке списка
     // тарифов/наград всегда видно, в каком разделе находишься.
@@ -205,35 +301,18 @@ private fun EconomySectionTitle(text: String) {
     ) {
         HorizontalDivider(color = theme.cardBorder, thickness = 1.dp)
         Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = text,
-            color = TextPrimary,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-@Composable
-private fun EconomyRow(
-    title: String,
-    value: String,
-    valueColor: Color = TextPrimary
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = title, color = TextMuted, fontSize = 14.sp)
-        Text(
-            text = value,
-            color = valueColor,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                FixIcon(type = icon, size = 22.dp)
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            Text(
+                text = text,
+                color = TextPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
     }
 }
 

@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -32,13 +31,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.data.model.ChildProfileState
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.ui.components.GameIcon
 import com.example.familibalance.ui.components.GameIconType
 import com.example.familibalance.ui.components.childDisplayName
 import com.example.familibalance.ui.theme.CloudAvatar
-import com.example.familibalance.ui.theme.CloudIconType
-import com.example.familibalance.ui.theme.CloudStyleIcon
-import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.ui.theme.LocalAppPalette
 import com.example.familibalance.ui.theme.LocalAppTheme
 import com.example.familibalance.ui.theme.StatusYellowText
@@ -105,16 +103,15 @@ internal fun ChildTopBar(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                 }
-                // Иконки шапки — из общего глиняного набора. Цвет не задаём
-                // вручную: ClayIcon берёт его из темы (clayIconBaseColor)
-                // с гарантированным контрастом, поэтому на светлых темах
-                // кнопки не превращаются в чёрные пятна.
+                // Иконки шапки — растровые из набора fix_all_icons_complete.
+                // Они не перекрашиваются темой: у них собственные градиенты
+                // и контур, читаемые и на тёмном, и на светлом фоне.
                 IconButton(
                     onClick = onInfoClick,
                     modifier = Modifier.size(44.dp)
                 ) {
-                    ClayIcon(
-                        type = CloudIconType.INFO,
+                    FixIcon(
+                        type = FixIconType.INFO_RULES,
                         size = 26.dp,
                         contentDescription = infoDesc
                     )
@@ -123,8 +120,8 @@ internal fun ChildTopBar(
                     onClick = onSettingsClick,
                     modifier = Modifier.size(44.dp)
                 ) {
-                    ClayIcon(
-                        type = CloudIconType.SETTINGS,
+                    FixIcon(
+                        type = FixIconType.SETTINGS,
                         size = 26.dp,
                         contentDescription = settingsDesc
                     )

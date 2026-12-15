@@ -51,8 +51,6 @@ import com.example.familibalance.ui.theme.AllAppThemes
 import com.example.familibalance.ui.theme.AppThemeConfig
 import com.example.familibalance.ui.theme.AvatarFrameType
 import com.example.familibalance.ui.theme.CloudAvatarType
-import com.example.familibalance.ui.theme.CloudIconType
-import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.DefaultUnlockedAvatarIds
 import com.example.familibalance.ui.theme.DefaultUnlockedFrameIds
 import com.example.familibalance.ui.theme.DefaultUnlockedThemeIds
@@ -180,7 +178,7 @@ fun ThemeSelectionBottomSheet(
                     .padding(horizontal = 16.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    CloudStyleIcon(type = CloudIconType.SHOP_THEMES, size = 38.dp)
+                    FixIcon(type = FixIconType.STYLE_THEMES, size = 38.dp)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = sheetTitle,
@@ -205,18 +203,21 @@ fun ThemeSelectionBottomSheet(
                         label = themesTabLabel,
                         selected = tab == StyleShopTab.THEMES,
                         modifier = Modifier.weight(1f),
+                        icon = FixIconType.STYLE_THEMES,
                         onClick = { tab = StyleShopTab.THEMES }
                     )
                     StyleShopTabButton(
                         label = avatarsTabLabel,
                         selected = tab == StyleShopTab.AVATARS,
                         modifier = Modifier.weight(1f),
+                        icon = FixIconType.CATEGORY_AVATARS,
                         onClick = { tab = StyleShopTab.AVATARS }
                     )
                     StyleShopTabButton(
                         label = framesTabLabel,
                         selected = tab == StyleShopTab.FRAMES,
                         modifier = Modifier.weight(1f),
+                        icon = FixIconType.CATEGORY_CARD_FRAMES,
                         onClick = { tab = StyleShopTab.FRAMES }
                     )
                 }

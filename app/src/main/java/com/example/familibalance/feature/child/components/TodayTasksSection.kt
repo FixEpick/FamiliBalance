@@ -42,12 +42,14 @@ import com.example.familibalance.data.model.QuestStatus
 import com.example.familibalance.feature.child.countTodayTasksDone
 import com.example.familibalance.feature.child.selectTodayTasksPreview
 import com.example.familibalance.ui.components.AppDialog
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
+import com.example.familibalance.ui.components.fixIconFor
 import com.example.familibalance.util.stripLeadingEmoji
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.AccentOnColor
 import com.example.familibalance.ui.theme.CloudGlyph
 import com.example.familibalance.ui.theme.CloudIconType
-import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
 import com.example.familibalance.ui.theme.DangerText
@@ -175,7 +177,7 @@ fun TodayTasksSection(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    CloudGlyph(type = CloudIconType.TASKS, size = 20.dp)
+                    FixIcon(type = FixIconType.TAB_TASKS, size = 20.dp)
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = stringResource(R.string.home_no_tasks),
@@ -264,8 +266,14 @@ private fun TodayTaskRow(
                     .background(AccentColor.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
-                // Всегда глиняный глиф: эмодзи из набора убраны.
-                CloudGlyph(type = task.icon ?: CloudIconType.TASKS, size = 38.dp)
+                // Иконка задания из набора fix_all_icons_complete;
+                // для типов, которых в наборе нет, — глиняный глиф.
+                val taskIcon = fixIconFor(task.icon ?: CloudIconType.TASKS)
+                if (taskIcon != null) {
+                    FixIcon(type = taskIcon, size = 38.dp)
+                } else {
+                    CloudGlyph(type = task.icon ?: CloudIconType.TASKS, size = 38.dp)
+                }
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -423,7 +431,7 @@ private fun AllTasksDoneRow(onClick: () -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CloudGlyph(type = CloudIconType.CELEBRATION, size = 20.dp)
+            FixIcon(type = FixIconType.RATE_PERFECT_DAY, size = 20.dp)
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = stringResource(R.string.home_tasks_all_done),

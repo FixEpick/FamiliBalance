@@ -30,9 +30,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.AccentOnColor
-import com.example.familibalance.ui.theme.CloudGlyph
 import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
@@ -102,7 +103,7 @@ fun StreakStrip(
                         .background(AccentColor.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    CloudGlyph(type = CloudIconType.STREAK, size = 26.dp)
+                    FixIcon(type = FixIconType.RATE_STREAK_FIRE, size = 26.dp)
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -181,11 +182,7 @@ fun StreakStrip(
                             contentColor = AccentOnColor
                         )
                     ) {
-                        ClayIcon(
-                            type = CloudIconType.STREAK,
-                            size = 14.dp,
-                            baseColor = AccentOnColor
-                        )
+                        FixIcon(type = FixIconType.RATE_STREAK_FIRE, size = 14.dp)
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = stringResource(R.string.home_streak_checkin),

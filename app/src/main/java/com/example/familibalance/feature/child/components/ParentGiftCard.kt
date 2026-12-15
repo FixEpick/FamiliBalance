@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.data.model.ParentGiftType
 import com.example.familibalance.ui.components.AppDialog
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.ui.theme.*
 import com.example.familibalance.util.rewardCurrencySymbol
 
@@ -44,7 +46,7 @@ fun ParentGiftCard(
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CloudStyleIcon(type = CloudIconType.GIFT, size = 32.dp)
+                FixIcon(type = FixIconType.COUPONS, size = 32.dp)
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
                     Text(
@@ -198,9 +200,9 @@ fun ParentGiftEntry(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Подарок — глиняная иконка в объёмной плашке, как у соседних
-            // блоков главной.
-            CloudStyleIcon(type = CloudIconType.GIFT, size = 34.dp)
+            // Подарок — растровая иконка набора fix_all_icons_complete,
+            // как у соседних блоков главной.
+            FixIcon(type = FixIconType.COUPONS, size = 34.dp)
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

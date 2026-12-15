@@ -16,6 +16,8 @@ import com.example.familibalance.R
 import com.example.familibalance.util.*
 import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.components.AppOutlinedField
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.ui.components.FormSubmitButton
 import com.example.familibalance.ui.components.appOutlinedFieldColorsNeon
 import com.example.familibalance.ui.theme.*
@@ -55,7 +57,7 @@ fun DreamGoalDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                CloudBadge(type = CloudIconType.GOAL, size = 32.dp)
+                FixIcon(type = FixIconType.DREAM_GOAL, size = 32.dp)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.dream_dialog_title),

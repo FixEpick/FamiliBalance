@@ -14,8 +14,8 @@ import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.util.GamificationEngine
 import com.example.familibalance.ui.components.AppDialog
-import com.example.familibalance.ui.components.GameIcon
-import com.example.familibalance.ui.components.GameIconType
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.ui.theme.*
 
 /** Диалог бонусного сундука: показывает выпавшую награду (монеты или XP). */
@@ -33,11 +33,7 @@ fun BonusChestDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                GameIcon(
-                    icon = GameIconType.Gift,
-                    tint = LocalAppPalette.current.primaryNeon,
-                    size = 32.dp
-                )
+                FixIcon(type = FixIconType.RATE_BONUS_CHEST, size = 32.dp)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.bonus_chest_title),

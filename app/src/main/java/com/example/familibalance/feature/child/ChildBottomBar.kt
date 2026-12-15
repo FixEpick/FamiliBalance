@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -17,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -26,11 +24,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.familibalance.feature.child.components.CameraCaptureVisibility
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.ui.components.PulseBadge
 import com.example.familibalance.ui.theme.AppThemeConfig
 import com.example.familibalance.ui.theme.AvatarFrameType
-import com.example.familibalance.ui.theme.CloudIconType
-import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.LocalAppPalette
 import com.example.familibalance.ui.theme.LocalAppTheme
 import com.example.familibalance.ui.theme.surfaceElevated
@@ -41,11 +39,12 @@ internal data class ChildTab(
     @StringRes val titleRes: Int,
     @StringRes val a11yRes: Int,
     /**
-     * Иконка вкладки — облачная иллюстрация проекта, а не Material-вектор.
-     * Раньше навигация была единственным местом с плоскими системными
-     * иконками, и детский раздел выглядел собранным из двух наборов.
+     * Иконка вкладки — растровая иллюстрация набора `fix_all_icons_complete`,
+     * а не Material-вектор. Раньше навигация была единственным местом
+     * с плоскими системными иконками, и детский раздел выглядел собранным
+     * из двух наборов.
      */
-    val icon: CloudIconType
+    val icon: FixIconType,
 )
 
 /**
@@ -137,30 +136,25 @@ internal fun ChildBottomBar(
                                     ),
                                     label = "tabIconScale"
                                 )
-                                val iconModifier = Modifier
-                                    .alpha(if (selected) 1f else 0.82f)
-                                    .graphicsLayer {
-                                        scaleX = iconScale
-                                        scaleY = iconScale
-                                    }
-                                if (showBadge) {
-                                    BadgedBox(badge = { PulseBadge() }) {
-                                        CloudStyleIcon(
-                                            type = tab.icon,
-                                            modifier = iconModifier,
-                                            size = 26.dp,
-                                            contentDescription = a11y,
-                                            compact = true
-                                        )
-                                    }
-                                } else {
-                                    CloudStyleIcon(
+                                // Иконки набора не перекрашиваются темой,
+                                // поэтому «невыбранность» передаём прозрачностью:
+                                // активная вкладка — 1.0, остальные — 0.55.
+                                val tabIcon: @Composable () -> Unit = {
+                                    FixIcon(
                                         type = tab.icon,
-                                        modifier = iconModifier,
+                                        modifier = Modifier.graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        },
                                         size = 26.dp,
-                                        contentDescription = a11y,
-                                        compact = true
+                                        alpha = if (selected) 1f else 0.55f,
+                                        contentDescription = a11y
                                     )
+                                }
+                                if (showBadge) {
+                                    BadgedBox(badge = { PulseBadge() }) { tabIcon() }
+                                } else {
+                                    tabIcon()
                                 }
                             },
                             label = {

@@ -1,7 +1,6 @@
 package com.example.familibalance.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,7 +25,6 @@ import com.example.familibalance.R
 import com.example.familibalance.util.FeedbackManager
 import com.example.familibalance.util.stripLeadingEmoji
 import com.example.familibalance.ui.theme.*
-import com.example.familibalance.ui.theme.icons.ClayIcon
 import com.example.familibalance.*
 import com.example.familibalance.data.model.*
 
@@ -69,12 +67,17 @@ fun TaskCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Иконка задания — всегда глиняная: если тип не задан,
-                // рисуем нейтральный «список».
-                CloudStyleIcon(
-                    type = icon ?: CloudIconType.TASKS,
-                    size = 36.dp
-                )
+                // Иконка задания из набора fix_all_icons_complete; если типа
+                // в наборе нет — падаем на глиняный «список».
+                val taskIcon = fixIconFor(icon ?: CloudIconType.TASKS)
+                if (taskIcon != null) {
+                    FixIcon(type = taskIcon, size = 36.dp)
+                } else {
+                    CloudStyleIcon(
+                        type = icon ?: CloudIconType.TASKS,
+                        size = 36.dp
+                    )
+                }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = title.stripLeadingEmoji(),
@@ -177,10 +180,9 @@ fun TaskCard(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
-                            ClayIcon(
-                                type = CloudIconType.INFO,
-                                size = 14.dp,
-                                baseColor = AccentColor
+                            FixIcon(
+                                type = FixIconType.INFO_RULES,
+                                size = 14.dp
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(

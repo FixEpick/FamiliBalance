@@ -13,6 +13,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.fixIconFor
 import com.example.familibalance.ui.theme.AppThemeConfig
 import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.LocalAppTheme
@@ -108,10 +110,16 @@ internal fun ClayIconCanvas(
 /**
  * Объёмная иконка раздела.
  *
+ * Сначала пробуем растровый набор (`fix_missing_icons` /
+ * `fix_all_icons_complete`): если для типа есть иконка, рисуем её —
+ * это основной путь для всего UI. Векторная отрисовка осталась
+ * fallback-ом для типов без растра (`CELEBRATION`) и для случаев,
+ * когда градиентная иконка обязана быть перекрашена в `baseColor`.
+ *
  * [baseColor] = [Color.Unspecified] — цвет берётся из темы. Явный цвет
- * передают нижняя навигация (цвет выбранной/невыбранной вкладки) и
- * `CloudGlyph(tint = ...)`, поэтому состояние вкладки продолжает
- * различаться цветом, как и до перехода на глину.
+ * передают `CloudGlyph(tint = ...)` и другие места, где иконка обязана
+ * совпадать по цвету с текстом: для моно-версий он применяется через
+ * `ColorFilter.tint`, для цветных — игнорируется.
  */
 @Composable
 fun ClayIcon(
@@ -121,6 +129,18 @@ fun ClayIcon(
     baseColor: Color = Color.Unspecified,
     contentDescription: String? = null
 ) {
+    val fixType = fixIconFor(type)
+    if (fixType != null) {
+        FixIcon(
+            type = fixType,
+            modifier = modifier,
+            size = size,
+            tint = baseColor,
+            contentDescription = contentDescription
+        )
+        return
+    }
+
     val theme = LocalAppTheme.current
     // Стиль зависит только от темы, цвета и размера — пересчитываем
     // его при изменении любого из них, а не на каждый кадр.

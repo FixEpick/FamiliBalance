@@ -46,9 +46,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
-import com.example.familibalance.ui.theme.CloudGlyph
+import com.example.familibalance.ui.components.FixIcon
+import com.example.familibalance.ui.components.FixIconType
 import com.example.familibalance.ui.theme.CloudIconType
-import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassCardShape
 import com.example.familibalance.ui.theme.LocalAppPalette
@@ -141,10 +141,10 @@ fun StreakFlameCard(
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Иллюстрация вместо эмодзи: тот же набор, что в навигации
-                // и карточках заданий.
-                CloudStyleIcon(
-                    type = CloudIconType.STREAK,
+                // Иллюстрация вместо эмодзи: растровая иконка набора
+                // fix_all_icons_complete.
+                FixIcon(
+                    type = FixIconType.RATE_STREAK_FIRE,
                     size = 36.dp
                 )
                 Spacer(modifier = Modifier.width(10.dp))
@@ -216,11 +216,10 @@ fun StreakFlameCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        // Праздник — глиняная хлопушка в тёплом тоне серии.
-                        CloudGlyph(
-                            type = CloudIconType.CELEBRATION,
-                            size = 20.dp,
-                            tint = FireAmber
+                        // Праздник недели — иконка «идеального дня» из набора.
+                        FixIcon(
+                            type = FixIconType.RATE_PERFECT_DAY,
+                            size = 20.dp
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
