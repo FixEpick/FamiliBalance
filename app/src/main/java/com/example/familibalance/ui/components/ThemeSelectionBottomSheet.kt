@@ -13,24 +13,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import com.example.familibalance.AppLocaleContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,26 +46,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
-import com.example.familibalance.ui.theme.AccentButtonShape
 import com.example.familibalance.ui.theme.AccentColor
-import com.example.familibalance.ui.theme.AccentOnColor
-import com.example.familibalance.ui.theme.bounceClick
+import com.example.familibalance.ui.theme.AllAppThemes
+import com.example.familibalance.ui.theme.AppThemeConfig
 import com.example.familibalance.ui.theme.AvatarFrameType
 import com.example.familibalance.ui.theme.CloudAvatarType
-import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.CloudIconType
+import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.DefaultUnlockedAvatarIds
 import com.example.familibalance.ui.theme.DefaultUnlockedFrameIds
 import com.example.familibalance.ui.theme.DefaultUnlockedThemeIds
-import com.example.familibalance.ui.theme.GoldBright
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassStroke
+import com.example.familibalance.ui.theme.GoldBright
 import com.example.familibalance.ui.theme.LocalAppPalette
 import com.example.familibalance.ui.theme.PenaltyRed
-import com.example.familibalance.ui.theme.SpaceBgStart
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
 import com.example.familibalance.ui.theme.ThemeUnlockRule
+import com.example.familibalance.ui.theme.avatarFrameTypeOf
+import com.example.familibalance.ui.theme.cloudAvatarTypeOf
+import com.example.familibalance.ui.theme.isAvatarUnlocked
+import com.example.familibalance.ui.theme.isFrameUnlocked
+import com.example.familibalance.ui.theme.isThemeUnlocked
 import com.example.familibalance.util.FeedbackManager
 import com.example.familibalance.util.currencyString
 
@@ -76,8 +76,16 @@ import com.example.familibalance.util.currencyString
 enum class StyleShopTab { THEMES, AVATARS, FRAMES }
 
 /**
- * Шторка «Магазин стиля»: живой предпросмотр темы, темы/аватары/рамки
- * и лёгкий Canvas-эффект частиц при выборе и покупке.
+ * Шторка «Магазин стиля».
+ *
+ * Логика выбора:
+ *  - тап по карточке — ТОЛЬКО выбор (подсветка), без применения и без
+ *    запуска предпросмотра;
+ *  - нижняя панель: «Применить» для открытого элемента либо
+ *    «Купить» (+ глазок предпросмотра у тем и рамок) для закрытого;
+ *  - глазок закрывает шторку и запускает 30-секундный предпросмотр;
+ *  - «Купить» показывает диалог подтверждения: «Отмена» оставляет
+ *    в шторке на той же вкладке, подтверждение — покупает и закрывает.
  */
 @Composable
 fun ThemeSelectionBottomSheet(
@@ -85,7 +93,6 @@ fun ThemeSelectionBottomSheet(
     unlockedThemes: List<String> = DefaultUnlockedThemeIds,
     claimedAchievementTitles: Set<String> = emptySet(),
     balance: Int = 0,
-    previewThemeId: String? = null,
     onPreviewTheme: (String?) -> Unit = {},
     onThemeSelected: (String) -> Unit,
     onPurchaseTheme: (String) -> Boolean = { false },
@@ -97,7 +104,6 @@ fun ThemeSelectionBottomSheet(
     selectedFrameId: String = "NONE",
     unlockedFrames: List<String> = DefaultUnlockedFrameIds,
     childLevel: Int = 1,
-    previewFrameId: String? = null,
     onFramePreview: (String?) -> Unit = {},
     onFrameSelected: (String) -> Unit = {},
     onPurchaseFrame: (String) -> Boolean = { false },
@@ -118,6 +124,32 @@ fun ThemeSelectionBottomSheet(
     var burstTrigger by remember { mutableIntStateOf(0) }
     var avatarPurchaseTarget by remember { mutableStateOf<CloudAvatarType?>(null) }
     var framePurchaseTarget by remember { mutableStateOf<AvatarFrameType?>(null) }
+    var themePurchaseTarget by remember { mutableStateOf<AppThemeConfig?>(null) }
+
+    // Локальный выбор в шторке: по умолчанию — то, что уже стоит в профиле.
+    var pickedThemeId by remember { mutableStateOf(currentThemeId) }
+    var pickedAvatarId by remember { mutableStateOf(cloudAvatarTypeOf(currentAvatar).name) }
+    var pickedFrameId by remember { mutableStateOf(selectedFrameId) }
+
+    val pickedTheme = AllAppThemes.firstOrNull { it.id == pickedThemeId } ?: AllAppThemes.first()
+    val pickedThemeUnlocked = pickedTheme.isThemeUnlocked(unlockedThemes, claimedAchievementTitles)
+    val pickedThemePrice = (pickedTheme.unlockRule as? ThemeUnlockRule.Paid)?.price
+    val pickedThemeCanBuy = !pickedThemeUnlocked && pickedThemePrice != null && balance >= pickedThemePrice
+
+    val pickedAvatar = CloudAvatarType.entries.firstOrNull { it.name == pickedAvatarId }
+        ?: cloudAvatarTypeOf(currentAvatar)
+    val pickedAvatarUnlocked = pickedAvatar.isAvatarUnlocked(unlockedAvatars, claimedAchievementTitles)
+    val pickedAvatarPrice = (pickedAvatar.unlockRule as? ThemeUnlockRule.Paid)?.price
+    val pickedAvatarCanBuy = !pickedAvatarUnlocked && pickedAvatarPrice != null && balance >= pickedAvatarPrice
+
+    val pickedFrame = avatarFrameTypeOf(pickedFrameId)
+    val pickedFrameUnlocked = pickedFrame.isFrameUnlocked(
+        unlockedFrames,
+        childLevel,
+        claimedAchievementTitles
+    )
+    val pickedFramePrice = (pickedFrame.unlockRule as? ThemeUnlockRule.Paid)?.price
+    val pickedFrameCanBuy = !pickedFrameUnlocked && pickedFramePrice != null && balance >= pickedFramePrice
 
     fun celebrate() {
         burstTrigger++
@@ -135,7 +167,7 @@ fun ThemeSelectionBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     // Занимаем всё доступное место: контент вкладок скроллится
-                    // внутри, а «Готово» закреплена внизу шторки.
+                    // внутри, а нижняя панель закреплена внизу шторки.
                     .weight(1f)
                     .windowInsetsPadding(WindowInsets.navigationBars)
             ) {
@@ -193,8 +225,8 @@ fun ThemeSelectionBottomSheet(
                 // подменялся мгновенно и вёрстка дёргалась.
                 AnimatedContent(
                     targetState = tab,
-                    // Контент вкладки скроллится сам: кнопка «Готово» ниже
-                    // больше не перекрывается сеткой карточек.
+                    // Контент вкладки скроллится сам: нижняя панель
+                    // не перекрывается сеткой карточек.
                     modifier = Modifier
                         .weight(1f)
                         .verticalScroll(rememberScrollState()),
@@ -206,39 +238,28 @@ fun ThemeSelectionBottomSheet(
                 ) { activeTab ->
                 when (activeTab) {
                     StyleShopTab.FRAMES -> FrameShopContent(
-                        selectedFrameId = selectedFrameId,
+                        selectedFrameId = pickedFrameId,
                         unlockedFrames = unlockedFrames,
                         claimedAchievementTitles = claimedAchievementTitles,
                         childLevel = childLevel,
                         balance = balance,
-                        previewFrameId = previewFrameId,
-                        onFramePreview = onFramePreview,
-                        onFrameSelected = onFrameSelected,
-                        onPurchaseRequest = { framePurchaseTarget = it },
-                        onCelebrate = { celebrate() },
-                        onDone = onDismissRequest
+                        onSelectFrame = { pickedFrameId = it }
                     )
                     StyleShopTab.AVATARS -> AvatarShopContent(
                         currentAvatar = currentAvatar,
+                        selectedAvatarId = pickedAvatarId,
                         unlockedAvatars = unlockedAvatars,
                         claimedAchievementTitles = claimedAchievementTitles,
                         balance = balance,
-                        onAvatarSelected = onAvatarSelected,
-                        onPurchaseRequest = { avatarPurchaseTarget = it },
-                        onCelebrate = { celebrate() },
-                        onDone = onDismissRequest
+                        onSelectAvatar = { pickedAvatarId = it }
                     )
                     StyleShopTab.THEMES -> ThemeShopContent(
                         currentThemeId = currentThemeId,
+                        selectedThemeId = pickedThemeId,
                         unlockedThemes = unlockedThemes,
                         claimedAchievementTitles = claimedAchievementTitles,
                         balance = balance,
-                        previewThemeId = previewThemeId,
-                        onPreviewTheme = onPreviewTheme,
-                        onThemeSelected = onThemeSelected,
-                        onPurchaseTheme = onPurchaseTheme,
-                        onCelebrate = { celebrate() },
-                        onDone = onDismissRequest
+                        onSelectTheme = { pickedThemeId = it }
                     )
                 }
                 }
@@ -264,11 +285,12 @@ fun ThemeSelectionBottomSheet(
                     ),
                     canAfford = canAfford,
                     onConfirm = {
+                        avatarPurchaseTarget = null
                         if (onPurchaseAvatar(target.name)) {
                             FeedbackManager.playCoin(context, haptic)
                             celebrate()
+                            onDismissRequest()
                         }
-                        avatarPurchaseTarget = null
                     },
                     onDismiss = { avatarPurchaseTarget = null }
                 )
@@ -287,41 +309,93 @@ fun ThemeSelectionBottomSheet(
                     ),
                     canAfford = canAfford,
                     onConfirm = {
+                        framePurchaseTarget = null
                         if (onPurchaseFrame(target.name)) {
                             FeedbackManager.playCoin(context, haptic)
-                            // Рамка куплена и выбрана — примерка больше не нужна.
-                            onFramePreview(null)
                             celebrate()
+                            onDismissRequest()
                         }
-                        framePurchaseTarget = null
                     },
                     onDismiss = { framePurchaseTarget = null }
                 )
             }
+
+            themePurchaseTarget?.let { target ->
+                val rule = target.unlockRule as? ThemeUnlockRule.Paid
+                val price = rule?.price ?: 0
+                val canAfford = balance >= price
+                val title = if (target.titleRes != 0) {
+                    stringResource(target.titleRes)
+                } else {
+                    target.title
+                }
+                PurchaseDialog(
+                    title = stringResource(R.string.theme_buy_title),
+                    message = currencyString(R.string.theme_buy_message, title, price),
+                    canAfford = canAfford,
+                    onConfirm = {
+                        themePurchaseTarget = null
+                        if (onPurchaseTheme(target.id)) {
+                            FeedbackManager.playCoin(context, haptic)
+                            celebrate()
+                            onDismissRequest()
+                        }
+                    },
+                    onDismiss = { themePurchaseTarget = null }
+                )
+            }
         }
 
-        // «Готово» закреплена внизу шторки (как bottomBar): раньше кнопка
-        // уезжала за край или перекрывалась рядом карточек.
-        Button(
-            onClick = onDismissRequest,
-            modifier = Modifier
-                .fillMaxWidth()
-                // Кнопка вне Box с инсетами — без этого на устройствах
-                // с трёхкнопочной навигацией она уезжала под системную панель.
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .height(48.dp)
-                .bounceClick(),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = AccentColor,
-                contentColor = AccentOnColor
-            ),
-            shape = AccentButtonShape
-        ) {
-            Text(
-                text = stringResource(R.string.theme_done),
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
+        // Нижняя панель закреплена внизу шторки (как bottomBar).
+        when (tab) {
+            StyleShopTab.THEMES -> StyleShopBottomBar(
+                unlocked = pickedThemeUnlocked,
+                canBuy = pickedThemeCanBuy,
+                canPreview = true,
+                onApply = {
+                    onThemeSelected(pickedTheme.id)
+                    onDismissRequest()
+                },
+                onBuy = { themePurchaseTarget = pickedTheme },
+                onPreview = {
+                    onPreviewTheme(pickedTheme.id)
+                    onDismissRequest()
+                },
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            )
+            StyleShopTab.FRAMES -> StyleShopBottomBar(
+                unlocked = pickedFrameUnlocked,
+                canBuy = pickedFrameCanBuy,
+                canPreview = true,
+                onApply = {
+                    onFrameSelected(pickedFrame.name)
+                    onDismissRequest()
+                },
+                onBuy = { framePurchaseTarget = pickedFrame },
+                onPreview = {
+                    onFramePreview(pickedFrame.name)
+                    onDismissRequest()
+                },
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            )
+            StyleShopTab.AVATARS -> StyleShopBottomBar(
+                unlocked = pickedAvatarUnlocked,
+                canBuy = pickedAvatarCanBuy,
+                // У аватаров предпросмотра нет — только покупка.
+                canPreview = false,
+                onApply = {
+                    onAvatarSelected(pickedAvatar.name)
+                    onDismissRequest()
+                },
+                onBuy = { avatarPurchaseTarget = pickedAvatar },
+                onPreview = {},
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             )
         }
     }

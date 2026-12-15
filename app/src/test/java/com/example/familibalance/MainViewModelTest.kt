@@ -3,6 +3,7 @@ package com.example.familibalance
 import com.example.familibalance.data.model.*
 import com.example.familibalance.data.repository.FamilyRepository
 import com.example.familibalance.data.storage.AppSharedState
+import com.example.familibalance.feature.child.planDiaryFines
 import com.example.familibalance.util.GamificationEngine
 import com.example.familibalance.util.getCurrentDateString
 import com.example.familibalance.viewmodel.actions.*
@@ -453,17 +454,19 @@ class MainViewModelTest {
         assertEquals(QuestStatus.CLAIMED, updated.diaryStatus)
         assertEquals(0, updated.diaryCount5)
         assertEquals(0, updated.diaryCount4)
-        // Записи по оценкам + сводная расшифровка формулы — без дубля «Награда получена»
-        assertTrue(updated.historyItems.none { it.title.contains("Итоги недели") })
+        // Одна сводная запись «Дневник» с расшифровкой внутри.
         assertTrue(updated.historyItems.none { it.title.startsWith("Награда получена") })
-        assertEquals(3, updated.historyItems.count { it.category == "Дневник" })
-        assertTrue(updated.historyItems.any { it.title == "Оценка 5" && it.amount == "+50 ₽" })
-        assertTrue(updated.historyItems.any { it.title == "Оценка 4" && it.amount == "+30 ₽" })
-        // Сводная запись хранит формулу расчёта и не влияет на сумму истории
-        val summary = updated.historyItems.firstOrNull { it.type == HistoryType.DIARY_SUMMARY }
-        assertNotNull(summary)
-        assertEquals("5×1 (+50), 4×1 (+30)", summary!!.arg)
-        assertNull(summary.amountValue)
+        val diaryEntries = updated.historyItems.filter { it.category == "Дневник" }
+        assertEquals(1, diaryEntries.size)
+        val summary = diaryEntries.single()
+        assertEquals(HistoryType.DIARY_SUMMARY, summary.type)
+        assertEquals(80, summary.amountValue)
+        assertEquals("+80 ₽", summary.amount)
+        // Сумма строк расшифровки равна сумме самой записи (инвариант леджера).
+        val details = summary.details!!
+        assertEquals(80, details.sumOf { it.amountValue ?: 0 })
+        assertTrue(details.any { it.title == "Оценка 5 ×1" && it.amountValue == 50 })
+        assertTrue(details.any { it.title == "Оценка 4 ×1" && it.amountValue == 30 })
     }
 
     @Test
@@ -486,11 +489,106 @@ class MainViewModelTest {
         // XP 127 ≥ 109 → level 2) - 20 (оценка 3) - 50 (оценка 2) = 174
         assertEquals(174, updated.balance)
         assertEquals(QuestStatus.CLAIMED, updated.diaryStatus)
-        // Штрафы записаны в историю с причиной «дневник»
-        assertTrue(updated.historyItems.any { it.title.contains("Оценка 3 (дневник)") && it.amount == "-20 ₽" })
-        assertTrue(updated.historyItems.any { it.title.contains("Оценка 2 (дневник)") && it.amount == "-50 ₽" })
+        // Штрафы теперь внутри расшифровки дневника, а не отдельными FINE-записями
+        assertTrue(updated.historyItems.none { it.type == HistoryType.FINE })
+        val diary = updated.historyItems.single { it.type == HistoryType.DIARY_SUMMARY }
+        // 88 (80 × 1.1) − 20 − 50 = 18
+        assertEquals(18, diary.amountValue)
+        val details = diary.details!!
+        assertEquals(18, details.sumOf { it.amountValue ?: 0 })
+        assertTrue(details.any { it.title.contains("Оценка 3") && it.title.contains("штраф") && it.amountValue == -20 })
+        assertTrue(details.any { it.title.contains("Оценка 2") && it.title.contains("штраф") && it.amountValue == -50 })
         // Стрик сброшен штрафами
         assertEquals(0, updated.streakDays)
+    }
+
+    @Test
+    fun `claimQuestReward diary fines match the forecast shown to the child`() {
+        val before = createChild().copy(
+            balance = 100,
+            diaryStatus = QuestStatus.READY_TO_CLAIM,
+            diaryApprovedReward = 130, // 2×50 + 1×30
+            diaryCount5 = 2,
+            diaryCount4 = 1,
+            diaryCount3 = 0,
+            diaryCount2 = 1,
+            honestAdmissionStatus = QuestStatus.APPROVED,
+            multipliersEnabled = false
+        )
+        // Прогноз в отчёте ребёнку — до нажатия «Забрать».
+        val plan = planDiaryFines(before)
+        repository.children["user_1"] = before
+
+        viewModel.claimQuestReward("user_1", "diary")
+
+        val after = repository.children["user_1"]!!
+        // Скидка 50% за честное признание: единый штраф 50 → 25.
+        assertEquals(25, plan.total)
+        // Штраф теперь внутри расшифровки дневника, а не отдельной FINE-записью.
+        assertTrue(after.historyItems.none { it.type == HistoryType.FINE })
+        val diary = after.historyItems.single { it.type == HistoryType.DIARY_SUMMARY }
+        val fineDetail = diary.details!!.single { it.title.contains("Оценка 2") }
+        assertEquals(-25, fineDetail.amountValue)
+        assertTrue(fineDetail.title.contains("скидка 50%"))
+        // Итог записи = награда − фактические штрафы (множитель выключен).
+        assertEquals(130 - plan.total, diary.amountValue)
+        // Скидка одноразовая.
+        assertEquals(QuestStatus.CLAIMED, after.honestAdmissionStatus)
+    }
+
+    @Test
+    fun `claimQuestReward diary shield cancels the fine and writes zero entry`() {
+        val before = createChild().copy(
+            balance = 100,
+            diaryStatus = QuestStatus.READY_TO_CLAIM,
+            diaryApprovedReward = 130,
+            diaryCount5 = 2,
+            diaryCount4 = 1,
+            diaryCount3 = 0,
+            diaryCount2 = 1,
+            honestyShields = 1,
+            multipliersEnabled = false
+        )
+        val plan = planDiaryFines(before)
+        repository.children["user_1"] = before
+
+        viewModel.claimQuestReward("user_1", "diary")
+
+        val after = repository.children["user_1"]!!
+        assertEquals(0, plan.total)
+        assertEquals(plan.shieldsLeft, after.honestyShields)
+        val diary = after.historyItems.single { it.type == HistoryType.DIARY_SUMMARY }
+        val fineDetail = diary.details!!.single { it.title.contains("Оценка 2") }
+        assertEquals(0, fineDetail.amountValue)
+        assertTrue(fineDetail.title.contains("Щит честности"))
+        // 100 + 130 (награда) + 56 (бонус уровня) — штраф погашен щитом.
+        assertEquals(286, after.balance)
+        assertEquals(130, diary.amountValue)
+    }
+
+    @Test
+    fun `resetAllChildData clears diary grade counts and ledger base`() {
+        repository.children["user_1"] = createChild().copy(
+            balance = 200,
+            balanceBase = 200,
+            diaryStatus = QuestStatus.READY_TO_CLAIM,
+            diaryApprovedReward = 130,
+            diaryCount5 = 2,
+            diaryCount4 = 1,
+            diaryCount3 = 1,
+            diaryCount2 = 1
+        )
+
+        viewModel.resetAllChildData("user_1")
+
+        val updated = repository.children["user_1"]!!
+        assertEquals(0, updated.balance)
+        assertEquals(0, updated.balanceBase)
+        assertEquals(0, updated.diaryCount5)
+        assertEquals(0, updated.diaryCount4)
+        assertEquals(0, updated.diaryCount3)
+        assertEquals(0, updated.diaryCount2)
+        assertTrue(updated.historyItems.isEmpty())
     }
 
     @Test

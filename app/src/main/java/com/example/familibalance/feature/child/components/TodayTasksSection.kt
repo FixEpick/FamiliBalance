@@ -19,6 +19,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,6 +57,7 @@ import com.example.familibalance.ui.theme.TextMuted
 import com.example.familibalance.ui.theme.TextPrimary
 import com.example.familibalance.ui.theme.TextSecondary
 import com.example.familibalance.ui.theme.glassCard
+import com.example.familibalance.ui.theme.icons.ClayIcon
 
 /** Одна задача для компактного блока «Задания на сегодня». */
 data class TodayTaskItem(
@@ -69,7 +71,9 @@ data class TodayTaskItem(
     /** true — квест вернулся с причиной отклонения. */
     val isRejected: Boolean = false,
     /** Комментарий родителя, почему задание отклонено. */
-    val rejectReason: String? = null
+    val rejectReason: String? = null,
+    /** Расшифровка «сколько за что» (дневник): открывается по глазку. */
+    val reportText: String? = null
 )
 
 /**
@@ -293,6 +297,49 @@ private fun TodayTaskRow(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                }
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            // Глазок «посмотреть отчёт» перед кнопкой «Забрать» (дневник).
+            if (task.status == QuestStatus.READY_TO_CLAIM && !task.reportText.isNullOrBlank()) {
+                var showReport by remember { mutableStateOf(false) }
+                IconButton(
+                    onClick = { showReport = true },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    ClayIcon(
+                        type = CloudIconType.EYE,
+                        size = 20.dp,
+                        contentDescription = stringResource(R.string.task_view_report)
+                    )
+                }
+                if (showReport) {
+                    AppDialog(
+                        onDismissRequest = { showReport = false },
+                        containerColor = GlassBackground,
+                        title = {
+                            Text(
+                                text = stringResource(R.string.task_report_title),
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        text = {
+                            Text(
+                                text = task.reportText.orEmpty(),
+                                color = TextPrimary,
+                                fontSize = 14.sp
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { showReport = false }) {
+                                Text(
+                                    text = stringResource(R.string.task_report_close),
+                                    color = AccentColor
+                                )
+                            }
+                        }
+                    )
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))

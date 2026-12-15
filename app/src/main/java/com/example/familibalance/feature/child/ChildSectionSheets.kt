@@ -21,11 +21,9 @@ import com.example.familibalance.feature.child.components.InfoBottomSheet
 import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.components.StyleShopTab
 import com.example.familibalance.ui.components.ThemeSelectionBottomSheet
-import com.example.familibalance.ui.theme.FramePreviewState
 import com.example.familibalance.ui.theme.PenaltyRed
 import com.example.familibalance.ui.theme.TextMuted
 import com.example.familibalance.ui.theme.TextPrimary
-import com.example.familibalance.ui.theme.ThemePreviewState
 
 /**
  * Все шторки и диалоги детского раздела: магазин стиля, настройки,
@@ -68,7 +66,6 @@ internal fun ChildSectionSheets(
                 .map { it.title }
                 .toSet(),
             balance = child.balance,
-            previewThemeId = ThemePreviewState.previewThemeId,
             onPreviewTheme = onThemePreview,
             onThemeSelected = onThemeSelected,
             onPurchaseTheme = onThemePurchased,
@@ -80,7 +77,6 @@ internal fun ChildSectionSheets(
             selectedFrameId = child.selectedFrameId,
             unlockedFrames = child.unlockedFrames,
             childLevel = child.level,
-            previewFrameId = FramePreviewState.previewFrameId,
             onFramePreview = onFramePreview,
             onFrameSelected = onFrameSelected,
             onPurchaseFrame = onFramePurchased,

@@ -333,22 +333,38 @@ fun HistoryScreen(
                     val diaryTotal = if (item.type == HistoryType.DIARY_SUMMARY) {
                         diarySummaryTotal(item.arg)
                     } else null
-                    HistoryItem(
-                        // При смене фильтра карточки плавно перестраиваются.
-                        modifier = Modifier.animateItem(),
-                        title = localizedHistoryTitle(item),
-                        time = item.time,
-                        amount = when {
-                            item.type == HistoryType.HONEST_APPROVED ->
-                                stringResource(R.string.hist_honest_amount)
-                            diaryTotal != null -> RewardCurrency.localize(
-                                (if (diaryTotal >= 0) "+" else "") + "$diaryTotal ₽",
-                                currentChild.rewardCurrency
-                            )
-                            else -> RewardCurrency.localize(item.amount, currentChild.rewardCurrency)
-                        },
-                        isIncome = diaryTotal?.let { it >= 0 } ?: item.isIncome
-                    )
+                    val title = localizedHistoryTitle(item)
+                    val amountText = when {
+                        item.type == HistoryType.HONEST_APPROVED ->
+                            stringResource(R.string.hist_honest_amount)
+                        diaryTotal != null -> RewardCurrency.localize(
+                            (if (diaryTotal >= 0) "+" else "") + "$diaryTotal ₽",
+                            currentChild.rewardCurrency
+                        )
+                        else -> RewardCurrency.localize(item.amount, currentChild.rewardCurrency)
+                    }
+                    val isIncome = diaryTotal?.let { it >= 0 } ?: item.isIncome
+                    val details = item.details
+                    if (!details.isNullOrEmpty()) {
+                        // Дневник: одна строка с итогом + раскрытие «что за что».
+                        HistoryItemExpandable(
+                            modifier = Modifier.animateItem(),
+                            title = title,
+                            time = item.time,
+                            amount = amountText,
+                            isIncome = isIncome,
+                            details = details
+                        )
+                    } else {
+                        HistoryItem(
+                            // При смене фильтра карточки плавно перестраиваются.
+                            modifier = Modifier.animateItem(),
+                            title = title,
+                            time = item.time,
+                            amount = amountText,
+                            isIncome = isIncome
+                        )
+                    }
                 }
             }
         }

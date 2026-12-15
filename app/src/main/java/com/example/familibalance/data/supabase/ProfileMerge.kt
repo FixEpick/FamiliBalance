@@ -3,6 +3,7 @@ package com.example.familibalance.data.supabase
 import com.example.familibalance.data.model.BonusQuest
 import com.example.familibalance.data.model.ChildProfileState
 import com.example.familibalance.data.model.CustomQuest
+import com.example.familibalance.data.model.HistoryData
 import com.example.familibalance.data.model.QuestStatus
 
 /**
@@ -10,6 +11,38 @@ import com.example.familibalance.data.model.QuestStatus
  * и проверки инвариантов леджера (баланс / история).
  */
 object ProfileMerge {
+
+    /**
+     * Объединение историй как МУЛЬТИМНОЖЕСТВ: каждая запись учитывается
+     * столько раз, сколько её реально было на «богатой» стороне.
+     *
+     * Раньше здесь стоял `distinctBy { it.date to it.time }`, и это ломало
+     * леджер баланса: все записи одной операции (например, оценки дневника —
+     * «Оценка 5», «Оценка 5», «Оценка 4», «Штраф: Оценка 2») пишутся с одним
+     * и тем же временем и схлопывались в одну, из-за чего сумма истории
+     * переставала совпадать с балансом, а следующий пересчёт
+     * `balance = balanceBase + Σ amountValue` уводил баланс в минус.
+     *
+     * Порядок сохраняется: сначала серверные записи, затем локальные,
+     * которых на сервере ещё нет.
+     */
+    internal fun unionHistory(
+        server: List<HistoryData>,
+        local: List<HistoryData>
+    ): List<HistoryData> {
+        val result = server.toMutableList()
+        // Сколько раз каждая запись уже учтена с серверной стороны.
+        val seen = server.groupingBy { it }.eachCount().toMutableMap()
+        for (item in local) {
+            val left = seen[item] ?: 0
+            if (left > 0) {
+                seen[item] = left - 1
+            } else {
+                result += item
+            }
+        }
+        return result
+    }
 
     /**
      * Слияние при конфликте версий save_profile_state:
@@ -44,8 +77,19 @@ object ProfileMerge {
             return serverCq
         }
 
+        // История — мультимножественное объединение без схлопывания.
+        val mergedHistory = unionHistory(serverChild.historyItems, freshLocal.historyItems)
+        // Баланс — не меньше max(сервер, локально) и НИКОГДА отрицательный.
+        val mergedBalance = maxOf(serverChild.balance, freshLocal.balance).coerceAtLeast(0)
+        // balanceBase пересчитываем так, чтобы инвариант
+        // balance = balanceBase + Σ amountValue выполнялся ТОЧНО.
+        // Иначе следующий updateChildProfile пересчитал бы баланс по
+        // «чужой» базе и увёл его в минус.
+        val mergedBase = mergedBalance - mergedHistory.sumOf { it.amountValue ?: 0 }
+
         return serverChild.copy(
-            balance = maxOf(serverChild.balance, freshLocal.balance),
+            balance = mergedBalance,
+            balanceBase = mergedBase,
             boughtMinutesToday = maxOf(serverChild.boughtMinutesToday, freshLocal.boughtMinutesToday),
             // Копилка цели-мечты: берём большее значение, но не выше цели —
             // «зависшие» сверх цели монеты не должны теряться из виду.
@@ -60,7 +104,7 @@ object ProfileMerge {
                 val localCq = freshLocal.customQuests.firstOrNull { it.id == serverCq.id }
                 resolveCustomQuestStatus(serverCq, localCq)
             } + freshLocal.customQuests.filter { serverChild.customQuests.none { c -> c.id == it.id } },
-            historyItems = (serverChild.historyItems + freshLocal.historyItems).distinctBy { it.date to it.time },
+            historyItems = mergedHistory,
             // Версия якорится к СЕРВЕРНОЙ, а не к локальной: локальный счётчик
             // мог уйти вперёд, пока push'и падали (revision 15 против 4 на сервере).
             // При maxOf(local, server)+1 retry снова не совпадал с ожидаемой

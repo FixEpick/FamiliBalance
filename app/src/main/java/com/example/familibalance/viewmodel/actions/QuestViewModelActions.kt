@@ -9,6 +9,7 @@ import com.example.familibalance.data.model.*
 import com.example.familibalance.data.push.PushNotifier
 import com.example.familibalance.data.storage.*
 import com.example.familibalance.data.supabase.SupabaseManager
+import com.example.familibalance.feature.child.planDiaryFines
 import com.example.familibalance.util.*
 import com.example.familibalance.util.PhotoStorage
 import kotlinx.coroutines.launch
@@ -180,10 +181,6 @@ fun MainViewModel.claimQuestReward(userId: String, questType: String) {
     // Дневник: XP считается по оценкам (5 → +70, 4 → +45, 3/2 → 0),
     // а не плоским baseXp(DIARY). null — использовать базовый XP квеста.
     var rewardXpOverride: Int? = null
-    // Штрафные оценки дневника (3 и 2) — применяются после updateChildProfile,
-    // когда статус уже CLAIMED (applyFineInternal читает свежий профиль).
-    var diaryFine3 = 0
-    var diaryFine2 = 0
     when (questType.lowercase()) {
         "closet", "шкаф" -> {
             if (profile.closetStatus == QuestStatus.READY_TO_CLAIM) {
@@ -209,51 +206,19 @@ fun MainViewModel.claimQuestReward(userId: String, questType: String) {
         }
         "diary", "дневник", "итоги" -> {
             if (profile.diaryStatus == QuestStatus.READY_TO_CLAIM) {
-                val c5 = profile.diaryCount5
-                val c4 = profile.diaryCount4
-                diaryFine3 = profile.diaryCount3
-                diaryFine2 = profile.diaryCount2
-                // Записи по оценкам — как раньше при мгновенном применении.
-                val time = getCurrentTimeString()
-                val date = getCurrentDateString()
-                val gradeEntries = mutableListOf<HistoryData>()
-                // Прозрачная расшифровка расчёта: «5×1 (+50), 4×1 (+30), 3×1 (-20)».
-                // Ребёнок видит в истории, из чего сложилась награда за дневник.
-                val formula = buildList {
-                    if (c5 > 0) add("5×$c5 (+${profile.baseDiaryFiveReward})")
-                    if (c4 > 0) add("4×$c4 (+30)")
-                    if (profile.diaryCount3 > 0) add("3×${profile.diaryCount3} (-20)")
-                    if (profile.diaryCount2 > 0) add("2×${profile.diaryCount2} (-50)")
-                }.joinToString(", ")
-                if (formula.isNotEmpty()) {
-                    // Сводная запись — только расшифровка формулы, без суммы:
-                    // amountValue = null, иначе сумма historyItems разойдётся
-                    // с дельтой баланса (инвариант сверки в тестах/БД).
-                    gradeEntries += HistoryData(
-                        "Итоги дневника", time, date, "", true, "Дневник",
-                        type = HistoryType.DIARY_SUMMARY, arg = formula
-                    )
-                }
-                repeat(c5) {
-                    gradeEntries += HistoryData("Оценка 5", time, date, "+${profile.baseDiaryFiveReward} ₽", true, "Дневник", type = HistoryType.DIARY_GRADE_5, amountValue = profile.baseDiaryFiveReward)
-                }
-                repeat(c4) {
-                    gradeEntries += HistoryData("Оценка 4", time, date, "+30 ₽", true, "Дневник", type = HistoryType.DIARY_GRADE_4, amountValue = 30)
-                }
                 updated = updated.copy(
                     diaryStatus = QuestStatus.CLAIMED,
                     diaryCount5 = 0,
                     diaryCount4 = 0,
                     diaryCount3 = 0,
                     diaryCount2 = 0,
-                    fivesCount = updated.fivesCount + c5,
-                    historyItems = gradeEntries + updated.historyItems
+                    fivesCount = updated.fivesCount + profile.diaryCount5
                 )
                 questTitle = "Итоги недели (Дневник)"
                 rewardAmount = profile.diaryApprovedReward
                 rewardKind = GamificationEngine.QuestKind.DIARY
-                rewardXpOverride = c5 * GamificationEngine.DIARY_GRADE5_XP +
-                    c4 * GamificationEngine.DIARY_GRADE4_XP
+                rewardXpOverride = profile.diaryCount5 * GamificationEngine.DIARY_GRADE5_XP +
+                    profile.diaryCount4 * GamificationEngine.DIARY_GRADE4_XP
                 addRewardHistoryEntry = false
             }
         }
@@ -306,13 +271,24 @@ fun MainViewModel.claimQuestReward(userId: String, questType: String) {
         val grantedCoins = weeklyCap.coins
         val time = getCurrentTimeString()
         val date = getCurrentDateString()
-        // Для дневника оценки в истории записаны по базовым суммам —
-        // дельту (множитель и/или недельный лимит) несёт REWARD_MULTIPLIER.
+        val isDiary = rewardKind == GamificationEngine.QuestKind.DIARY
+        // Дневник: одна сводная запись с итогом и расшифровкой (оценки,
+        // штрафы, множитель). Множитель уходит в details, поэтому отдельная
+        // запись REWARD_MULTIPLIER для дневника не нужна.
+        val diaryPlan = if (isDiary) planDiaryFines(profile) else null
+        val diaryEntry = if (isDiary) {
+            buildDiaryHistoryEntry(
+                profile = profile,
+                grantedCoins = grantedCoins,
+                baseReward = rewardAmount,
+                multiplier = outcome.multiplier,
+                time = time,
+                date = date
+            )
+        } else null
         // Для одиночных квестов сумма уже в основной записи → дельта 0.
-        val coinDelta = if (rewardKind == GamificationEngine.QuestKind.DIARY) {
-            grantedCoins - rewardAmount
-        } else 0
-        val gamificationEntries = gamificationHistoryEntries(outcome, time, date, coinDelta)
+        val gamificationEntries = gamificationHistoryEntries(outcome, time, date, coinDelta = 0)
+            .filterNot { isDiary && it.type == HistoryType.REWARD_MULTIPLIER }
         // Понятная пометка в истории, если лимит обрезал награду.
         val limitEntries = if (weeklyCap.capped) {
             listOf(
@@ -329,8 +305,24 @@ fun MainViewModel.claimQuestReward(userId: String, questType: String) {
             )
         } else emptyList()
         updated = updated.withGamification(outcome)
+        // Дневник: штрафы за 3/2 уже сидят в diaryEntry одной суммой,
+        // поэтому списываем их здесь же и гасим побочные эффекты штрафа
+        // (щиты, скидка честного признания, сброс серии).
+        if (diaryPlan != null) {
+            updated = updated.copy(
+                honestyShields = diaryPlan.shieldsLeft,
+                honestAdmissionStatus = if (diaryPlan.discountUsed) {
+                    QuestStatus.CLAIMED
+                } else {
+                    updated.honestAdmissionStatus
+                },
+                streakDays = if (diaryPlan.resetsStreak) 0 else updated.streakDays,
+                lastStreakDate = if (diaryPlan.resetsStreak) "" else updated.lastStreakDate
+            )
+        }
         updated = updated.copy(
-            balance = updated.balance + grantedCoins + outcome.levelUp.coinBonus
+            balance = updated.balance + grantedCoins + outcome.levelUp.coinBonus -
+                (diaryPlan?.total ?: 0)
         )
         if (addRewardHistoryEntry) {
             updated = updated.copy(
@@ -350,7 +342,8 @@ fun MainViewModel.claimQuestReward(userId: String, questType: String) {
             )
         } else {
             updated = updated.copy(
-                historyItems = limitEntries + gamificationEntries + updated.historyItems
+                historyItems = limitEntries + listOfNotNull(diaryEntry) +
+                    gamificationEntries + updated.historyItems
             )
         }
         // Бонусный сундук: шанс из настроек экономики (0% — не выпадает).
@@ -375,9 +368,8 @@ fun MainViewModel.claimQuestReward(userId: String, questType: String) {
         ) {
             maybeAwardPerfectDay(userId)
         }
-        // Штрафные оценки дневника — после фиксации CLAIMED.
-        repeat(diaryFine3) { applyFineInternal(userId, 20, "Оценка 3 (дневник)") }
-        repeat(diaryFine2) { applyFineInternal(userId, 50, "Оценка 2 (дневник)") }
+        // Штрафные оценки дневника уже учтены в сводной записи (diaryEntry)
+        // и в балансе выше — отдельных FINE-записей больше не создаём.
     }
     } finally {
         endProcessingAction()

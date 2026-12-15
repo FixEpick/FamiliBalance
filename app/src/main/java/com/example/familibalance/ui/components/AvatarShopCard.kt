@@ -74,7 +74,9 @@ internal fun AvatarShopCard(
     type: CloudAvatarType,
     state: AvatarCardState,
     balance: Int,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    /** Выбранная в шторке карточка (ещё не применена) — только подсветка. */
+    isPicked: Boolean = false
 ) {
     val accent = AccentColor
     val shape = RoundedCornerShape(GlowTokens.CARD_RADIUS)
@@ -83,17 +85,17 @@ internal fun AvatarShopCard(
     val title = stringResource(type.titleRes)
 
     val borderColor by animateColorAsState(
-        targetValue = when (state) {
-            AvatarCardState.Selected -> accent
-            is AvatarCardState.AvailableToBuy -> accent.copy(alpha = 0.35f)
-            is AvatarCardState.Locked -> GlassStroke.copy(alpha = 0.70f)
-            AvatarCardState.Unlocked -> GlassStroke
+        targetValue = when {
+            isSelected || isPicked -> accent
+            state is AvatarCardState.AvailableToBuy -> accent.copy(alpha = 0.35f)
+            state is AvatarCardState.Locked -> GlassStroke.copy(alpha = 0.70f)
+            else -> GlassStroke
         },
         animationSpec = motionTween(MotionTokens.THEME_ACCENT_MS),
         label = "avatarCardBorder"
     )
     val borderWidth by animateDpAsState(
-        targetValue = if (isSelected) 2.dp else 1.dp,
+        targetValue = if (isSelected || isPicked) 2.dp else 1.dp,
         animationSpec = motionTween(MotionTokens.THEME_ACCENT_MS),
         label = "avatarCardBorderWidth"
     )

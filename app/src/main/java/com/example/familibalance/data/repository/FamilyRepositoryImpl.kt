@@ -310,9 +310,23 @@ class FamilyRepositoryImpl(context: Context) : FamilyRepository {
             val moneySum = stampedProfile.historyItems.sumOf { it.amountValue ?: 0 }
             val base = stampedProfile.balanceBase
                 ?: (stampedProfile.balance - moneySum)
+            val rawBalance = base + moneySum
+            // Баланс НИКОГДА не уходит в минус: если леджер разошёлся
+            // (например, после слияния конфликта версий или legacy-профиля),
+            // клампим в 0 и подгоняем базу, чтобы инвариант
+            // balance = balanceBase + Σ amountValue оставался точным.
+            val safeBalance = rawBalance.coerceAtLeast(0)
+            val safeBase = if (safeBalance == rawBalance) base else safeBalance - moneySum
+            if (safeBalance != rawBalance) {
+                Log.w(
+                    "FamilyRepositoryImpl",
+                    "Профиль ${stampedProfile.id}: леджер дал balance=$rawBalance — клампим в 0 " +
+                        "(base=$base, moneySum=$moneySum)"
+                )
+            }
             stampedProfile.copy(
-                balanceBase = base,
-                balance = base + moneySum
+                balanceBase = safeBase,
+                balance = safeBalance
             ).also { AppSharedState.putChild(it) }
         }
         saveLocalAsync()

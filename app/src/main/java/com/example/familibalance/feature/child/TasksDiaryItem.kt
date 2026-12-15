@@ -36,11 +36,10 @@ internal fun DiaryTaskCard(
     onExecute: () -> Unit,
     onClaim: (Offset) -> Unit
 ) {
-    val netReward = diaryNetReward(
-        approvedReward = child.diaryApprovedReward,
-        count3 = child.diaryCount3,
-        count2 = child.diaryCount2
-    )
+    // Фактические штрафы с учётом щитов честности и скидки 50% —
+    // ровно то, что спишет claimQuestReward.
+    val finePlan = planDiaryFines(child)
+    val netReward = child.diaryApprovedReward - finePlan.total
     val claimText = if (netReward >= 0) {
         currencyString(R.string.tasks_claim_reward, netReward)
     } else {
@@ -55,7 +54,7 @@ internal fun DiaryTaskCard(
             count2 = child.diaryCount2
         )
     ) {
-        buildDiaryReport(child, netReward)
+        buildDiaryReport(child, netReward, finePlan)
     } else {
         null
     }
@@ -77,7 +76,7 @@ internal fun DiaryTaskCard(
 }
 
 @Composable
-private fun buildDiaryReport(child: ChildProfileState, netReward: Int): String {
+internal fun buildDiaryReport(child: ChildProfileState, netReward: Int, finePlan: DiaryFinePlan): String {
     return buildString {
         appendLine(stringResource(R.string.tasks_diary_report_header))
         appendLine(
@@ -98,20 +97,8 @@ private fun buildDiaryReport(child: ChildProfileState, netReward: Int): String {
                 currencyString(R.string.tasks_diary_grade4, child.diaryCount4, 30 * child.diaryCount4)
             }
         )
-        appendLine(
-            if (child.diaryCount3 == 0) {
-                currencyString(R.string.tasks_diary_grade_zero, 3)
-            } else {
-                currencyString(R.string.tasks_diary_grade3, child.diaryCount3, 20 * child.diaryCount3)
-            }
-        )
-        appendLine(
-            if (child.diaryCount2 == 0) {
-                currencyString(R.string.tasks_diary_grade_zero, 2)
-            } else {
-                currencyString(R.string.tasks_diary_grade2, child.diaryCount2, 50 * child.diaryCount2)
-            }
-        )
+        appendLine(fineLines(finePlan, 3, child.diaryCount3))
+        appendLine(fineLines(finePlan, 2, child.diaryCount2))
         appendLine(
             if (netReward > 0) {
                 currencyString(R.string.tasks_diary_total, netReward)
@@ -120,4 +107,28 @@ private fun buildDiaryReport(child: ChildProfileState, netReward: Int): String {
             }
         )
     }.trimEnd()
+}
+
+/**
+ * Фактические штрафы по одной оценке (3 или 2): показывает реально
+ * списываемую сумму и расшифровку — полный штраф, скидка 50% за честное
+ * признание или погашение Щитом честности (0 ₽).
+ */
+@Composable
+private fun fineLines(plan: DiaryFinePlan, grade: Int, count: Int): String {
+    if (count <= 0) return currencyString(R.string.tasks_diary_grade_zero, grade)
+    val lines = plan.lines.filter { it.grade == grade }
+    if (lines.isEmpty()) return currencyString(R.string.tasks_diary_grade_zero, grade)
+    // Одинаковые по эффекту штрафы схлопываем в одну строку с количеством.
+    val out = mutableListOf<String>()
+    for (group in lines.groupBy { Triple(it.actual, it.shielded, it.discounted) }.values) {
+        val sample = group.first()
+        val n = group.size
+        out += when {
+            sample.shielded -> currencyString(R.string.tasks_diary_grade_fine_shield, grade, n)
+            sample.discounted -> currencyString(R.string.tasks_diary_grade_fine_discount, grade, n, sample.actual * n)
+            else -> currencyString(R.string.tasks_diary_grade_fine, grade, n, sample.actual * n)
+        }
+    }
+    return out.joinToString("\n")
 }

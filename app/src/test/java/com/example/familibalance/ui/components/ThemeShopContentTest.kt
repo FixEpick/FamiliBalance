@@ -16,15 +16,16 @@ import com.example.familibalance.R
 import com.example.familibalance.ui.theme.DEFAULT_THEME_ID
 import com.example.familibalance.ui.theme.DefaultUnlockedThemeIds
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Вкладка тем: выбор бесплатной темы и сброс к теме по умолчанию. */
+/**
+ * Вкладка тем: тап по карточке — только выбор, без немедленного применения
+ * и без запуска предпросмотра.
+ */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class ThemeShopContentTest {
@@ -41,35 +42,53 @@ class ThemeShopContentTest {
         ApplicationProvider.getApplicationContext<android.content.Context>().getString(resId)
 
     @Test
-    fun `default chip resets current and preview themes`() {
+    fun `tapping a theme card only selects it`() {
         var selected: String? = null
-        var preview: String? = "GOLDEN_DRAGON"
-        var celebrated = false
 
         composeRule.setContent {
             LocalizedAppContent {
                 Column(modifier = Modifier.height(900.dp)) {
                     ThemeShopContent(
                         currentThemeId = "CLOUD_LIGHT",
+                        selectedThemeId = "CLOUD_LIGHT",
                         unlockedThemes = DefaultUnlockedThemeIds,
                         claimedAchievementTitles = emptySet(),
                         balance = 0,
-                        previewThemeId = "GOLDEN_DRAGON",
-                        onPreviewTheme = { preview = it },
-                        onThemeSelected = { selected = it },
-                        onPurchaseTheme = { false },
-                        onCelebrate = { celebrated = true },
-                        onDone = {}
+                        onSelectTheme = { selected = it }
                     )
                 }
             }
         }
 
-        composeRule.onNodeWithText(string(R.string.theme_default))
+        composeRule.onNodeWithText(string(R.string.theme_name_cosmic_blue))
+            .performScrollTo()
             .performClick()
+
+        assertEquals("COSMIC_BLUE", selected)
+    }
+
+    @Test
+    fun `default chip selects the default theme`() {
+        var selected: String? = null
+
+        composeRule.setContent {
+            LocalizedAppContent {
+                Column(modifier = Modifier.height(900.dp)) {
+                    ThemeShopContent(
+                        currentThemeId = "CLOUD_LIGHT",
+                        selectedThemeId = "CLOUD_LIGHT",
+                        unlockedThemes = DefaultUnlockedThemeIds,
+                        claimedAchievementTitles = emptySet(),
+                        balance = 0,
+                        onSelectTheme = { selected = it }
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText(string(R.string.theme_default)).performClick()
+
         assertEquals(DEFAULT_THEME_ID, selected)
-        assertNull(preview)
-        assertTrue(celebrated)
     }
 
     @Test
@@ -80,15 +99,11 @@ class ThemeShopContentTest {
                 Column(modifier = Modifier.height(900.dp)) {
                     ThemeShopContent(
                         currentThemeId = "CLOUD_LIGHT",
+                        selectedThemeId = "CLOUD_LIGHT",
                         unlockedThemes = DefaultUnlockedThemeIds,
                         claimedAchievementTitles = emptySet(),
                         balance = 0,
-                        previewThemeId = "GOLDEN_DRAGON",
-                        onPreviewTheme = {},
-                        onThemeSelected = {},
-                        onPurchaseTheme = { false },
-                        onCelebrate = {},
-                        onDone = {}
+                        onSelectTheme = {}
                     )
                 }
             }
@@ -96,37 +111,5 @@ class ThemeShopContentTest {
 
         composeRule.onNodeWithText("Живое превью").assertExists()
         composeRule.onNodeWithText("По умолчанию").assertExists()
-        composeRule.onNodeWithText("Моя тема").assertExists()
-    }
-
-    @Test
-    fun `free theme selection applies theme and celebrates`() {
-        var selected: String? = null
-        var celebrated = false
-
-        composeRule.setContent {
-            LocalizedAppContent {
-                Column(modifier = Modifier.height(900.dp)) {
-                    ThemeShopContent(
-                        currentThemeId = "CLOUD_LIGHT",
-                        unlockedThemes = DefaultUnlockedThemeIds,
-                        claimedAchievementTitles = emptySet(),
-                        balance = 0,
-                        previewThemeId = null,
-                        onPreviewTheme = {},
-                        onThemeSelected = { selected = it },
-                        onPurchaseTheme = { false },
-                        onCelebrate = { celebrated = true },
-                        onDone = {}
-                    )
-                }
-            }
-        }
-
-        composeRule.onNodeWithText(string(R.string.theme_name_cosmic_blue))
-            .performScrollTo()
-            .performClick()
-        assertEquals("COSMIC_BLUE", selected)
-        assertTrue(celebrated)
     }
 }

@@ -69,7 +69,25 @@ data class HistoryData(
     /** Сумма операции в ₽ со знаком (+доход/-расход). null — не денежная запись. */
     val amountValue: Int? = null,
     /** Динамический аргумент для локализованного шаблона (название квеста/достижения и т.п.). null — нет аргумента или legacy-запись. */
-    val arg: String? = null
+    val arg: String? = null,
+    /**
+     * Расшифровка «что за что» для раскрывающейся записи (дневник).
+     * null/пусто — обычная плоская запись. Сумма [HistoryDetail.amountValue]
+     * всех строк равна [amountValue] самой записи.
+     */
+    val details: List<HistoryDetail>? = null
+)
+
+/**
+ * Строка расшифровки внутри записи истории (например, «Оценка 5 ×2 — +100 ₽»).
+ * Суммы информационные (в общий леджер идёт только [HistoryData.amountValue]).
+ */
+@Serializable
+data class HistoryDetail(
+    val title: String,
+    val amount: String,
+    /** Сумма со знаком; null — информационная строка без денег. */
+    val amountValue: Int? = null
 )
 
 /**

@@ -83,7 +83,13 @@ internal fun historyTitleSpec(item: HistoryData): HistoryTitleSpec {
             }
         HistoryType.FINE -> {
             val discounted = title.endsWith("(Скидка 50% за честное признание)")
+            // Щит честности гасит штраф целиком — в истории это видно как « -0 ₽»
+            // с явной расшифровкой, иначе ребёнок видит только «0 ₽» без причины.
+            val shielded = title.contains("Щит честности")
             when {
+                shielded && arg != null ->
+                    HistoryTitleSpec(R.string.hist_fine_shield, listOf(arg))
+                shielded -> HistoryTitleSpec(R.string.hist_fine_plain_shield)
                 arg != null -> {
                     val resId = if (discounted) R.string.hist_fine_discount else R.string.hist_fine
                     HistoryTitleSpec(resId, listOf(arg))

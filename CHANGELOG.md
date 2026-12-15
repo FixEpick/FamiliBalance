@@ -1,5 +1,28 @@
 # Changelog
 
+## [2.5.16] — 2026-12-15
+
+### 🐞 Balance and sync
+- **Balance can no longer go negative.** When the history sum drifts from the balance (a version-conflict merge, for instance), saving the profile clamps the balance to 0, adjusts the ledger base to keep the invariant and logs a warning.
+- **Fixed profile merge on version conflict.** History was merged by the “date + time” key, collapsing every entry created by a single action into one — diary grade entries disappeared and the balance could go negative. History is now merged as a multiset and `balance` / `balanceBase` stay consistent.
+- **“Reset everything”** now also clears the diary grade counters.
+
+### 📘 Diary in history
+- **One “Diary” row with the total amount** and an expandable breakdown (▼/▲, same accordion as the admin settings): “Grade 5 ×2 +100 ₽”, “Grade 4 ×1 +30 ₽”, fines for 3 and 2, “Level & streak bonus ×1.10 +8 ₽”.
+- **Fines are explained as they were charged:** full fine, “50% honest-admission discount” or “🛡 Honesty Shield — 0 ₽”.
+- **The “New level!” entry** stays as a separate row.
+- **Eye button with the diary report right on the home screen**, before the “Claim” button.
+- The diary report shows the actual fines after shields and discounts.
+- The diary verification card takes the grade-5 rate from the economy settings instead of a hardcoded 50 ₽.
+
+### 🛍 Style shop
+- **Tapping a card only selects it.** Apply and purchase moved to the bottom bar: “Apply” for an unlocked item, or “Buy” (+ eye) for a locked one.
+- **The eye button starts the 30-second preview** of a theme or frame: the sheet closes and the preview runs on the home screen.
+- **Fixed avatar purchases:** a paid avatar is no longer applied for free — a confirmation dialog comes first.
+- **“Done” → “Apply”**; themes also got a purchase confirmation dialog now.
+- Removed the emoji from the “Avatars” tab so all three tabs look the same.
+- **491 unit tests** (+19): profile merge and balance ledger, diary summary entry, fine calculation (shield/discount), style shop selection.
+
 ## [2.5.15] — 2026-12-15
 
 ### 🖼 Balance card frames

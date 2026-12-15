@@ -317,6 +317,10 @@
     <string name="tasks_diary_total">Итого к начислению: +%1$d ₽</string>
     <string name="tasks_diary_total_plain">Итого к начислению: %1$d ₽</string>
     <string name="tasks_diary_grade_zero">Оценка %1$d: 0 шт. (0 ₽)</string>
+    <!-- Фактические штрафы: полный, со скидкой 50% и погашенный щитом -->
+    <string name="tasks_diary_grade_fine">Оценка %1$d: %2$d шт. — штраф -%3$d ₽</string>
+    <string name="tasks_diary_grade_fine_discount">Оценка %1$d: %2$d шт. — штраф -%3$d ₽ (скидка 50%% за честное признание)</string>
+    <string name="tasks_diary_grade_fine_shield">Оценка %1$d: %2$d шт. — штраф 0 ₽ (🛡 Щит честности)</string>
     <string name="child_player_role">Игрок</string>
     <string name="default_child_name">Ребёнок %1$s</string>
 
@@ -355,7 +359,7 @@
 
     <!-- Theme selection sheet -->
     <string name="theme_shop_subtitle">Выбери палитру, которая нравится больше всего</string>
-    <string name="theme_done">Готово</string>
+    <string name="theme_done">Применить</string>
     <string name="theme_name_cosmic_blue">Космический синий</string>
     <string name="theme_name_cyber_neon">Кибер-неон</string>
     <string name="theme_name_cloud_light">Облачный день</string>
@@ -401,9 +405,11 @@
     <string name="unlock_need_more">Не хватает %1$d ₽</string>
     <string name="avatar_buy_title">Купить аватара?</string>
     <string name="avatar_buy_message">«%1$s» обойдётся в %2$d ₽. Списать с баланса?</string>
+    <string name="theme_buy_title">Купить тему?</string>
+    <string name="theme_buy_message">Тема «%1$s» обойдётся в %2$d ₽. Списать с баланса?</string>
     <string name="style_shop_title">Магазин стиля</string>
     <string name="style_tab_themes">Темы</string>
-    <string name="style_tab_avatars">🦸 Аватары</string>
+    <string name="style_tab_avatars">Аватары</string>
     <string name="style_tab_frames">Рамки</string>
     <string name="frame_none">Без рамки</string>
     <string name="frame_neon_tech">Неоновая техно</string>
@@ -472,6 +478,8 @@
     <string name="hist_fine_plain">Штраф от родителя</string>
     <string name="hist_fine_discount">Штраф: %1$s (Скидка 50%% за честное признание)</string>
     <string name="hist_fine_plain_discount">Штраф от родителя (Скидка 50%% за честное признание)</string>
+    <string name="hist_fine_shield">Штраф: %1$s (🛡 Щит честности — 0 ₽)</string>
+    <string name="hist_fine_plain_shield">Штраф погашен 🛡 Щитом честности — 0 ₽</string>
     <string name="hist_bonus_quest_approved">Одобрен бонус-квест: %1$s</string>
     <string name="hist_quest_approved">Одобрен квест: %1$s</string>
     <string name="hist_honest_approved">Честное признание одобрено</string>

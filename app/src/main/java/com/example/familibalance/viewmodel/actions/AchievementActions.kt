@@ -560,6 +560,12 @@ fun MainViewModel.resetAllChildData(userId: String) {
             diaryTitle = "Дневник",
             diaryDesc = "Квест выполняется раз в неделю. Родитель проверяет все оценки в дневнике за прошедшую неделю.",
             diaryApprovedReward = 100,
+            // Разбивка оценок тоже обнуляется: иначе после сброса в профиле
+            // остаётся отчёт по прошлому дневнику.
+            diaryCount5 = 0,
+            diaryCount4 = 0,
+            diaryCount3 = 0,
+            diaryCount2 = 0,
             lastDailyResetDate = "",
             cashoutRequests = emptyList(),
             bonusQuests = emptyList(),

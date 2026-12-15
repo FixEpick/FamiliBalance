@@ -311,6 +311,10 @@
     <string name="tasks_diary_total">Total to credit: +%1$d ₽</string>
     <string name="tasks_diary_total_plain">Total to credit: %1$d ₽</string>
     <string name="tasks_diary_grade_zero">Grade %1$d: 0 pcs (0 ₽)</string>
+    <!-- Actual fines: full, with 50% discount and covered by a shield -->
+    <string name="tasks_diary_grade_fine">Grade %1$d: %2$d pcs — fine -%3$d ₽</string>
+    <string name="tasks_diary_grade_fine_discount">Grade %1$d: %2$d pcs — fine -%3$d ₽ (50%% honest-admission discount)</string>
+    <string name="tasks_diary_grade_fine_shield">Grade %1$d: %2$d pcs — fine 0 ₽ (🛡 Honesty Shield)</string>
     <string name="child_player_role">Player</string>
     <string name="default_child_name">Child %1$s</string>
 
@@ -341,7 +345,7 @@
 
     <!-- Theme selection sheet -->
     <string name="theme_shop_subtitle">Pick the palette you like the most</string>
-    <string name="theme_done">Done</string>
+    <string name="theme_done">Apply</string>
     <string name="theme_name_cosmic_blue">Cosmic blue</string>
     <string name="theme_name_cyber_neon">Cyber neon</string>
     <string name="theme_name_cloud_light">Cloudy day</string>
@@ -386,9 +390,11 @@
     <string name="unlock_need_more">Need %1$d ₽ more</string>
     <string name="avatar_buy_title">Buy avatar?</string>
     <string name="avatar_buy_message">“%1$s” costs %2$d ₽. Deduct from balance?</string>
+    <string name="theme_buy_title">Buy theme?</string>
+    <string name="theme_buy_message">The “%1$s” theme costs %2$d ₽. Deduct from balance?</string>
     <string name="style_shop_title">Style shop</string>
     <string name="style_tab_themes">Themes</string>
-    <string name="style_tab_avatars">🦸 Avatars</string>
+    <string name="style_tab_avatars">Avatars</string>
     <string name="style_tab_frames">Frames</string>
     <string name="frame_none">No frame</string>
     <string name="frame_neon_tech">Neon tech</string>
@@ -455,6 +461,8 @@
     <string name="hist_fine_plain">Fine from your parent</string>
     <string name="hist_fine_discount">Fine: %1$s (50%% honest-admission discount)</string>
     <string name="hist_fine_plain_discount">Fine from your parent (50%% honest-admission discount)</string>
+    <string name="hist_fine_shield">Fine: %1$s (🛡 Honesty Shield — 0 ₽)</string>
+    <string name="hist_fine_plain_shield">Fine covered by 🛡 Honesty Shield — 0 ₽</string>
     <string name="hist_bonus_quest_approved">Bonus quest approved: %1$s</string>
     <string name="hist_quest_approved">Quest approved: %1$s</string>
     <string name="hist_honest_approved">Honest admission approved</string>

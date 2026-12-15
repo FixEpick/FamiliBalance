@@ -6,6 +6,9 @@ import com.example.familibalance.R
 import com.example.familibalance.data.model.ChildProfileState
 import com.example.familibalance.data.model.QuestFrequency
 import com.example.familibalance.data.model.QuestStatus
+import com.example.familibalance.feature.child.buildDiaryReport
+import com.example.familibalance.feature.child.planDiaryFines
+import com.example.familibalance.feature.child.shouldShowDiaryReport
 import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.util.currencyString
 import com.example.familibalance.util.rewardCurrencySymbol
@@ -42,6 +45,9 @@ fun buildTodayTasks(child: ChildProfileState): List<TodayTaskItem> {
         )
     }
     if (child.isDiaryVisible && !child.isDiaryDeleted) {
+        // Отчёт «сколько за что» показываем по кнопке-глазку прямо с главной,
+        // без захода во вкладку «Задания».
+        val diaryPlan = planDiaryFines(child)
         tasks += TodayTaskItem(
             key = "diary",
             title = systemTitle(child.diaryTitle),
@@ -50,7 +56,18 @@ fun buildTodayTasks(child: ChildProfileState): List<TodayTaskItem> {
             status = child.diaryStatus,
             frequencyBadge = questFrequencyLabel(child.diaryFrequency),
             isRejected = !child.diaryRejectReason.isNullOrBlank(),
-            rejectReason = child.diaryRejectReason
+            rejectReason = child.diaryRejectReason,
+            reportText = if (
+                shouldShowDiaryReport(
+                    status = child.diaryStatus,
+                    count5 = child.diaryCount5,
+                    count4 = child.diaryCount4,
+                    count3 = child.diaryCount3,
+                    count2 = child.diaryCount2
+                )
+            ) {
+                buildDiaryReport(child, child.diaryApprovedReward - diaryPlan.total, diaryPlan)
+            } else null
         )
     }
     child.bonusQuests

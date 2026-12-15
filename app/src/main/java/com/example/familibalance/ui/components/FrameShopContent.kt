@@ -17,32 +17,20 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
-import com.example.familibalance.ui.theme.AccentButtonShape
 import com.example.familibalance.ui.theme.AccentColor
-import com.example.familibalance.ui.theme.AccentOnColor
 import com.example.familibalance.ui.theme.AvatarFrameType
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassStroke
@@ -50,69 +38,49 @@ import com.example.familibalance.ui.theme.PenaltyRed
 import com.example.familibalance.ui.theme.SelectionCheckBadge
 import com.example.familibalance.ui.theme.StatusGreen
 import com.example.familibalance.ui.theme.TextPrimary
-import com.example.familibalance.ui.theme.TextSecondary
 import com.example.familibalance.ui.theme.ThemeUnlockRule
-import com.example.familibalance.ui.theme.accentButtonChrome
-import com.example.familibalance.ui.theme.avatar.unlockHint
 import com.example.familibalance.ui.theme.avatarFrameTypeOf
-import com.example.familibalance.ui.theme.bounceClick
 import com.example.familibalance.ui.theme.isFrameUnlocked
 import com.example.familibalance.ui.theme.press3d
 import com.example.familibalance.ui.theme.selectionScale
-import com.example.familibalance.util.FeedbackManager
 import com.example.familibalance.util.currencyString
 
 /**
- * Вкладка «Рамки»: крупное превью карточки баланса в выбранной рамке
- * и сетка 3×3 (NONE + 8 новых рамок).
+ * Вкладка «Рамки»: крупное превью ВЫБРАННОЙ рамки и сетка 3×3.
  *
- * Рамка обводит карточку баланса, поэтому и превью, и плитки сетки
- * показывают мини-карточку баланса в рамке, а не аватар.
- *
- * Закрытая рамка, как и закрытая тема, запускает **живой предпросмотр**:
- * карточка баланса на главной сразу рисуется в примеряемой рамке,
- * а над нижней навигацией появляется плашка с кнопкой покупки и ✕.
+ * Тап по карточке — только выбор (подсветка). Применение и покупка —
+ * на нижней панели шторки, а 30-секундная примерка — только по
+ * кнопке-глазку (она закрывает шторку и запускает примерку).
  */
 @Composable
 internal fun FrameShopContent(
+    /** Какая рамка сейчас выбрана в шторке (может быть не куплена). */
     selectedFrameId: String,
     unlockedFrames: List<String>,
     claimedAchievementTitles: Set<String>,
     childLevel: Int,
     balance: Int,
-    previewFrameId: String?,
-    onFramePreview: (String?) -> Unit,
-    onFrameSelected: (String) -> Unit,
-    onPurchaseRequest: (AvatarFrameType) -> Unit,
-    onCelebrate: () -> Unit,
-    onDone: () -> Unit
+    onSelectFrame: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    // Локальный выбор в сетке (какую рамку показать в превью сверху).
-    var localPreviewId by rememberSaveable { mutableStateOf(selectedFrameId) }
-
-    // Живая примерка важнее локального выбора: пока она идёт, показываем её.
-    val previewType = avatarFrameTypeOf(previewFrameId ?: localPreviewId)
+    // Превью сверху показывает ВЫБРАННУЮ рамку, но примерку не запускает.
+    val previewType = avatarFrameTypeOf(selectedFrameId)
     val previewUnlocked = previewType.isFrameUnlocked(
         unlockedFrames,
         childLevel,
         claimedAchievementTitles
     )
-    val previewSelected = !previewType.name.equals(AvatarFrameType.NONE.name) &&
-        previewType.name.equals(selectedFrameId, ignoreCase = true)
     val previewPaid = previewType.unlockRule as? ThemeUnlockRule.Paid
     val previewLevel = (previewType.unlockRule as? ThemeUnlockRule.Level)?.minLevel
-    val previewCanAfford = balance >= (previewPaid?.price ?: 0)
 
-    Column {
+    Column(modifier = modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Крупное превью: мини-карточка баланса в примеряемой рамке.
+            // Крупное превью: мини-карточка баланса в выбранной рамке.
             MiniBalanceCard(
                 type = previewType,
                 modifier = Modifier.fillMaxWidth(0.5f)
@@ -126,59 +94,10 @@ internal fun FrameShopContent(
             )
             Spacer(modifier = Modifier.height(8.dp))
             when {
-                previewSelected -> FrameStatusBadge(
-                    text = stringResource(R.string.frame_selected),
+                previewUnlocked -> FrameStatusBadge(
+                    text = stringResource(R.string.frame_unlocked),
                     color = StatusGreen
                 )
-                previewUnlocked -> Button(
-                    onClick = {
-                        FeedbackManager.playLaser(context, haptic)
-                        localPreviewId = previewType.name
-                        onFramePreview(null)
-                        onFrameSelected(previewType.name)
-                        onCelebrate()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
-                        .accentButtonChrome()
-                        .bounceClick(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Transparent,
-                        contentColor = AccentOnColor
-                    ),
-                    shape = AccentButtonShape
-                ) {
-                    Text(
-                        text = stringResource(R.string.frame_apply),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                }
-                previewPaid != null -> Button(
-                    onClick = { onPurchaseRequest(previewType) },
-                    enabled = previewCanAfford,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
-                        .alpha(if (previewCanAfford) 1f else 0.38f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AccentColor,
-                        contentColor = AccentOnColor,
-                        disabledContainerColor = AccentColor.copy(alpha = 0.3f),
-                        disabledContentColor = AccentOnColor.copy(alpha = 0.6f)
-                    ),
-                    shape = AccentButtonShape
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.theme_buy_for,
-                            currencyString(R.string.theme_price, previewPaid.price)
-                        ),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                }
                 previewLevel != null -> FrameStatusBadge(
                     text = stringResource(R.string.frame_unlocks_at, previewLevel),
                     color = AccentColor
@@ -193,16 +112,10 @@ internal fun FrameShopContent(
                         color = AccentColor
                     )
                 }
-            }
-            // Живая примерка идёт — можно вернуться к своей рамке.
-            if (previewFrameId != null) {
-                TextButton(onClick = { onFramePreview(null) }) {
-                    Text(
-                        text = stringResource(R.string.frame_return_mine),
-                        color = TextSecondary,
-                        fontSize = 13.sp
-                    )
-                }
+                previewPaid != null -> FrameStatusBadge(
+                    text = currencyString(R.string.theme_price, previewPaid.price),
+                    color = AccentColor
+                )
             }
         }
 
@@ -221,44 +134,15 @@ internal fun FrameShopContent(
                     childLevel,
                     claimedAchievementTitles
                 )
-                val isSelected = selectedFrameId.equals(type.name, ignoreCase = true) &&
-                    previewFrameId == null
-                val isPreviewed = previewType == type
                 FrameShopCard(
                     type = type,
-                    isSelected = isSelected,
-                    isPreviewed = isPreviewed,
+                    isSelected = type.name.equals(selectedFrameId, ignoreCase = true),
                     isUnlocked = unlocked,
                     canAfford = balance >= ((type.unlockRule as? ThemeUnlockRule.Paid)?.price ?: 0),
-                    onClick = {
-                        localPreviewId = type.name
-                        if (unlocked) {
-                            FeedbackManager.playLaser(context, haptic)
-                            onFramePreview(null)
-                            onFrameSelected(type.name)
-                            onCelebrate()
-                        } else {
-                            // Живой предпросмотр, как у тем: рамка сразу
-                            // примеряется к карточке баланса.
-                            onFramePreview(type.name)
-                            val paid = type.unlockRule as? ThemeUnlockRule.Paid
-                            if (paid != null && balance >= paid.price) {
-                                // Хватает монет — сразу диалог покупки.
-                                onPurchaseRequest(type)
-                            } else {
-                                showUnlockHint(
-                                    context = context,
-                                    hint = unlockHint(type.unlockRule, balance),
-                                    onCanBuy = { onPurchaseRequest(type) }
-                                )
-                            }
-                        }
-                    }
+                    onClick = { onSelectFrame(type.name) }
                 )
             }
         }
-
-        // «Готово» рисует сама шторка внизу (закреплённая кнопка).
     }
 }
 
@@ -281,7 +165,6 @@ private fun FrameStatusBadge(text: String, color: Color) {
 private fun FrameShopCard(
     type: AvatarFrameType,
     isSelected: Boolean,
-    isPreviewed: Boolean,
     isUnlocked: Boolean,
     canAfford: Boolean,
     onClick: () -> Unit
@@ -298,12 +181,8 @@ private fun FrameShopCard(
             .clip(RoundedCornerShape(16.dp))
             .background(GlassBackground)
             .border(
-                width = if (isSelected || isPreviewed) 2.dp else 1.dp,
-                color = when {
-                    isSelected -> AccentColor
-                    isPreviewed -> AccentColor.copy(alpha = 0.6f)
-                    else -> GlassStroke
-                },
+                width = if (isSelected) 2.dp else 1.dp,
+                color = if (isSelected) AccentColor else GlassStroke,
                 shape = RoundedCornerShape(16.dp)
             )
             .press3d(interactionSource = interaction)
@@ -343,7 +222,6 @@ private fun FrameShopCard(
         )
         Text(
             text = when {
-                isSelected -> stringResource(R.string.frame_selected)
                 isUnlocked -> stringResource(R.string.frame_unlocked)
                 rule is ThemeUnlockRule.Paid -> currencyString(R.string.theme_price, rule.price)
                 rule is ThemeUnlockRule.Level ->
@@ -352,7 +230,7 @@ private fun FrameShopCard(
                 else -> ""
             },
             color = when {
-                isSelected || isUnlocked -> StatusGreen
+                isUnlocked -> StatusGreen
                 rule is ThemeUnlockRule.Paid && !canAfford -> PenaltyRed
                 else -> AccentColor
             },

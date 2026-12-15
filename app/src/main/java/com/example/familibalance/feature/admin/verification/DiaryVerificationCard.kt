@@ -40,6 +40,8 @@ fun DiaryVerificationCard(
     title: String,
     childId: String,
     photoUrl: String?,
+    /** Ставка за оценку «5» из настроек экономики (baseDiaryFiveReward). */
+    fiveReward: Int = 50,
     scanState: DiaryScanState,
     actionEnabled: Boolean = true,
     onScanRequested: () -> Unit,
@@ -78,7 +80,7 @@ fun DiaryVerificationCard(
         DiaryScanState.Idle -> stringResource(R.string.admin_diary_reward_calc)
     }
 
-    val total = (gradeCounts[5] ?: 0) * 50 + (gradeCounts[4] ?: 0) * 30 - (gradeCounts[3] ?: 0) * 20 - (gradeCounts[2] ?: 0) * 50
+    val total = (gradeCounts[5] ?: 0) * fiveReward + (gradeCounts[4] ?: 0) * 30 - (gradeCounts[3] ?: 0) * 20 - (gradeCounts[2] ?: 0) * 50
     val finalReward = maxOf(0, total)
 
     Card(
@@ -193,7 +195,7 @@ fun DiaryVerificationCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             val gradeConfigs = listOf(
-                Triple(5, "+50 ${rewardCurrencySymbol()}", StatusGreen),
+                Triple(5, "+$fiveReward ${rewardCurrencySymbol()}", StatusGreen),
                 Triple(4, "+30 ${rewardCurrencySymbol()}", AccentColor),
                 Triple(3, "-20 ${rewardCurrencySymbol()}", StatusYellow),
                 Triple(2, "-50 ${rewardCurrencySymbol()}", PenaltyRed)

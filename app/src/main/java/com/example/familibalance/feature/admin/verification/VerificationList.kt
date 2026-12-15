@@ -173,6 +173,7 @@ fun VerificationAdminContent(
                 DiaryVerificationCard(
                     title = stringResource(R.string.admin_quest_diary),
                     childId = child.id,
+                    fiveReward = child.baseDiaryFiveReward,
                     comment = child.diaryComment,
                     photoUrl = child.diaryPhotoUrl,
                     scanState = diaryScanState,
