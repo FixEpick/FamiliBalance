@@ -184,7 +184,11 @@ fun XpLevelHistoryDialog(
                             )
                         }
                     } else {
-                        items(entries, key = { it.id }) { entry ->
+                        items(
+                            entries,
+                            key = { it.id },
+                            contentType = { "xp_history" }
+                        ) { entry ->
                             XpHistoryRow(entry)
                         }
                     }

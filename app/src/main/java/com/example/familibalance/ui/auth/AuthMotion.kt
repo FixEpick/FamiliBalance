@@ -100,7 +100,8 @@ fun AuthTabs(
 
         Box(
             modifier = Modifier
-                .offset(x = pillX)
+                // Смещение — в Layout-фазе: анимация не пересобирает композицию.
+                .offset { IntOffset(pillX.roundToPx(), 0) }
                 .width(tabWidth)
                 .fillMaxHeight()
                 .clip(pillShape)

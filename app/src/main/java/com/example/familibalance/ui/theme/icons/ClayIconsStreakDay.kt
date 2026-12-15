@@ -111,18 +111,20 @@ fun clayStreakCellOutline(theme: AppThemeConfig, state: ClayStreakCellState): Co
  *
  * [glowAlpha] — мягкий ореол: раньше это была тень `shadow`, теперь
  * радиальный градиент, который не даёт «мыла» на светлой теме.
+ * Передаётся лямбдой: значение читается в Draw-фазе, поэтому анимация
+ * вспышки не пересобирает композицию ячейки.
  */
 @Composable
 fun ClayStreakDayCell(
     state: ClayStreakCellState,
     modifier: Modifier = Modifier,
-    glowAlpha: Float = 0f,
+    glowAlpha: () -> Float = { 0f },
     content: @Composable BoxScope.() -> Unit = {}
 ) {
     val theme = LocalAppTheme.current
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            drawClayStreakCell(theme = theme, state = state, glowAlpha = glowAlpha)
+            drawClayStreakCell(theme = theme, state = state, glowAlpha = glowAlpha())
         }
         content()
     }

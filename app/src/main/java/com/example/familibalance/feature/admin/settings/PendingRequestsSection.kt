@@ -66,7 +66,7 @@ fun LazyListScope.pendingRequestsSection(
             Spacer(modifier = Modifier.height(12.dp))
         }
     } else {
-        items(requests, key = { it.id }) { row ->
+        items(requests, key = { it.id }, contentType = { "pending_request" }) { row ->
             PendingRequestRow(row = row, onApprove = onApprove)
             Spacer(modifier = Modifier.height(8.dp))
         }

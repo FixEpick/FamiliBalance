@@ -277,7 +277,7 @@ fun MainChildScreen(
                     dreamCooldownDaysLeft = dreamCooldownDaysLeft,
                     boughtMinutesToday = boughtMinutesToday,
                     dailyLimit = dailyLimit,
-                    screenTimeProgress = animatedProgress,
+                    screenTimeProgress = { animatedProgress },
                     canBuyTime = balance > 0 && boughtMinutesToday < dailyLimit,
                     onEditDream = { dialogs.showDreamDialog = true },
                     onDepositDream = { dialogs.openDreamSheet(DreamGoalMode.DEPOSIT) },
@@ -335,7 +335,9 @@ fun MainChildScreen(
 
         CoinFlightOverlay(
             flights = effects.activeCoinFlights,
-            badgePosition = effects.balanceBadgePosition,
+            // Обычное поле, а не state: читается только при появлении полёта
+            // и не инвалидирует экран на каждом кадре прокрутки.
+            badgePosition = effects.balanceBadgePosition.value,
             onFlightFinished = { flight -> flight.onFinished() }
         )
         if (effects.confettiTrigger > 0) {

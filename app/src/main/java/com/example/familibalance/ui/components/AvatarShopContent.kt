@@ -38,7 +38,11 @@ internal fun AvatarShopContent(
             .padding(top = 10.dp)
             .heightIn(max = 420.dp)
     ) {
-        items(CloudAvatarType.entries, key = { it.name }) { type ->
+        items(
+            CloudAvatarType.entries,
+            key = { it.name },
+            contentType = { "avatar" }
+        ) { type ->
             val unlocked = type.isAvatarUnlocked(unlockedAvatars, claimedAchievementTitles)
             val isActive = cloudAvatarTypeOf(currentAvatar) == type
             val state = resolveAvatarCardState(

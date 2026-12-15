@@ -96,7 +96,9 @@ fun AchievementsScreen(
     }
 
     val haptic = LocalHapticFeedback.current
-    var balanceBadgePosition by remember { mutableStateOf(Offset.Zero) }
+    // Позиция бейджа — обычное поле, а не Compose-state: обновляется
+    // в layout-фазе и нужна только в момент запуска полёта монетки.
+    val balanceBadgePosition = remember { OffsetRef() }
     var activeCoinFlights by remember { mutableStateOf<List<CoinFlightData>>(emptyList()) }
     var confettiTrigger by remember { mutableIntStateOf(0) }
 
@@ -130,7 +132,8 @@ fun AchievementsScreen(
             balance = currentChild.balance,
             modifier = Modifier.onGloballyPositioned { coordinates ->
                 val pos = coordinates.positionInRoot()
-                balanceBadgePosition = Offset(pos.x + coordinates.size.width - 80f, pos.y + coordinates.size.height / 2f)
+                balanceBadgePosition.value =
+                    Offset(pos.x + coordinates.size.width - 80f, pos.y + coordinates.size.height / 2f)
             }
         )
 
@@ -285,7 +288,7 @@ fun AchievementsScreen(
 
         CoinFlightOverlay(
             flights = activeCoinFlights,
-            badgePosition = balanceBadgePosition,
+            badgePosition = balanceBadgePosition.value,
             onFlightFinished = { flight ->
                 flight.onFinished()
             }

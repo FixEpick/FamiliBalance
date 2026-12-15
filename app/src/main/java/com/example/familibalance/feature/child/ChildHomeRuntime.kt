@@ -14,6 +14,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.familibalance.MainViewModel
 import com.example.familibalance.feature.child.components.CoinFlightData
+import com.example.familibalance.ui.components.OffsetRef
 import com.example.familibalance.util.FeedbackManager
 import com.example.familibalance.util.getCurrentDateString
 import kotlinx.coroutines.delay
@@ -30,8 +31,14 @@ class ChildHomeEffectsState internal constructor(
     private val context: Context,
     private val haptic: HapticFeedback
 ) {
-    var balanceBadgePosition by mutableStateOf(Offset.Zero)
-        private set
+    /**
+     * Позиция бейджа баланса для полёта монетки.
+     *
+     * Не Compose-state: обновляется в layout-фазе (onGloballyPositioned)
+     * и читается только в момент запуска полёта. Иначе прокрутка главного
+     * экрана инвалидировала бы весь MainChildScreen на каждом кадре.
+     */
+    val balanceBadgePosition = OffsetRef()
 
     var activeCoinFlights by mutableStateOf<List<CoinFlightData>>(emptyList())
         private set
@@ -40,7 +47,7 @@ class ChildHomeEffectsState internal constructor(
         private set
 
     fun updateBadgePosition(position: Offset) {
-        balanceBadgePosition = position
+        balanceBadgePosition.value = position
     }
 
     fun launchConfetti() {

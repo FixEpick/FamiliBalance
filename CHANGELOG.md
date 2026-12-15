@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.6.1] — 2026-12-15
+
+### ⚡ Compose performance
+- **Scrolling the home screen no longer recomposes the whole screen.** The balance badge position is stored in a plain field (`OffsetRef`) instead of Compose state: `onGloballyPositioned` used to write it on every scroll frame and invalidate `MainChildScreen`.
+- **Coin flight runs in the Draw phase.** Animation progress is read inside `Canvas`, so the 700 ms flight triggers no recompositions.
+- **Streak flash no longer recomposes 7 cells:** `glowAlpha` is passed as a lambda and read in `Canvas`.
+- **Button and camera preview alpha** (`GameButton`, `CameraCaptureScreen`) moved to `graphicsLayer` — the animation does not recompose content.
+- **Screen-time progress animation** is read in the indicator's Draw phase (lambda provider) instead of the card composition.
+- **Pill offsets** (auth tabs, onboarding dots) moved to the Layout phase via `offset { }`.
+- **Quest/achievement button coordinates** are plain fields instead of `mutableStateOf`.
+
+### 🗂 Lists
+- **History:** the main list got a `key` (date|time|type|index) and `contentType` — items are reused while scrolling and not recreated on filtering; chips also use `key` + `contentType`.
+- `contentType` added to the style shop lists (themes, avatars, frames), admin lists (custom quests, pending requests) and the XP history dialog.
+
+- **497 unit tests**.
+
 ## [2.6.0] — 2026-12-15
 
 ### 📦 APK size

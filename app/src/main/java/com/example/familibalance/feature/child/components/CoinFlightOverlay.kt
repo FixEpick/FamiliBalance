@@ -12,9 +12,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.zIndex
 import com.example.familibalance.ui.theme.GoldBright
+import kotlin.math.PI
+import kotlin.math.sin
 
 data class CoinFlightData(
     val startX: Float,
@@ -22,6 +23,7 @@ data class CoinFlightData(
     val onFinished: () -> Unit
 )
 
+/** Оверлей полёта монеток к бейджу баланса. */
 @Composable
 fun CoinFlightOverlay(
     flights: List<CoinFlightData>,
@@ -57,17 +59,19 @@ private fun SingleCoinFlight(
         onFinished()
     }
 
-    val currentProgress = progress.value
-    val currentX = flight.startX + (endX - flight.startX) * currentProgress
-    val currentY = flight.startY + (endY - flight.startY) * currentProgress - (150f * kotlin.math.sin(currentProgress * Math.PI)).toFloat()
-    val alpha = if (currentProgress > 0.8f) (1f - currentProgress) / 0.2f else 1f
-
     Box(
         modifier = Modifier
             .fillMaxSize()
             .zIndex(100f)
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
+            // Прогресс читается в Draw-фазе: анимация полёта не пересобирает
+            // композицию на каждом кадре.
+            val p = progress.value
+            val currentX = flight.startX + (endX - flight.startX) * p
+            val currentY = flight.startY + (endY - flight.startY) * p -
+                (150f * sin(p * PI)).toFloat()
+            val alpha = if (p > 0.8f) (1f - p) / 0.2f else 1f
             drawCircle(
                 color = GoldBright.copy(alpha = alpha.coerceIn(0f, 1f)),
                 radius = 18f,

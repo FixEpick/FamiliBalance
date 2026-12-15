@@ -103,7 +103,7 @@ internal fun ThemeShopContent(
             item(span = { GridItemSpan(2) }) {
                 ThemeSectionHeader(stringResource(R.string.theme_section_dark))
             }
-            items(darkThemes, key = { it.id }) { theme ->
+            items(darkThemes, key = { it.id }, contentType = { "theme_dark" }) { theme ->
                 val unlocked = theme.isThemeUnlocked(unlockedThemes, claimedAchievementTitles)
                 ThemeShopCard(
                     theme = theme,
@@ -119,7 +119,7 @@ internal fun ThemeShopContent(
             item(span = { GridItemSpan(2) }) {
                 ThemeSectionHeader(stringResource(R.string.theme_section_light))
             }
-            items(lightThemes, key = { it.id }) { theme ->
+            items(lightThemes, key = { it.id }, contentType = { "theme_light" }) { theme ->
                 val unlocked = theme.isThemeUnlocked(unlockedThemes, claimedAchievementTitles)
                 ThemeShopCard(
                     theme = theme,

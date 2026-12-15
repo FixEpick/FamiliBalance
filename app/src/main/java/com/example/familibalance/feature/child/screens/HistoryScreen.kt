@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -260,11 +261,15 @@ fun HistoryScreen(
                     contentPadding = PaddingValues(start = 4.dp, end = 44.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(filterLabels.size) { index ->
+                    itemsIndexed(
+                        items = filterLabels,
+                        key = { index, _ -> "history_filter_$index" },
+                        contentType = { _, _ -> "history_filter" }
+                    ) { index, label ->
                         FilterChip(
                             selected = selectedFilter == index,
                             onClick = { selectedFilter = index },
-                            label = { Text(filterLabels[index], fontSize = 14.sp, maxLines = 1) },
+                            label = { Text(label, fontSize = 14.sp, maxLines = 1) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = AccentColor,
                                 selectedLabelColor = AccentOnColor,
@@ -331,7 +336,16 @@ fun HistoryScreen(
                 item(key = "hist_header_$date") {
                     HistoryDateHeader(date = date)
                 }
-                items(dayItems) { item ->
+                // У записи истории нет id: ключ — дата+время+тип+индекс.
+                // Индекс в конце гарантирует уникальность при совпадении времени.
+                itemsIndexed(
+                    items = dayItems,
+                    key = { index, item ->
+                        "${item.date}|${item.time}|${item.type ?: item.title}|$index"
+                    },
+                    // Записи одного типа переиспользуют слоты при скролле.
+                    contentType = { _, item -> item.type ?: item.title }
+                ) { _, item ->
                     // У сводки дневника amountValue = null (не дублировать
                     // начисления за оценки), но итог считаем из формулы в arg
                     // и показываем справа — как у остальных операций.

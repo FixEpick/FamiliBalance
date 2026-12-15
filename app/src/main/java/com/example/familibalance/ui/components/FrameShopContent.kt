@@ -128,7 +128,11 @@ internal fun FrameShopContent(
                 .padding(top = 10.dp)
                 .heightIn(max = 380.dp)
         ) {
-            items(AvatarFrameType.entries, key = { it.name }) { type ->
+            items(
+                AvatarFrameType.entries,
+                key = { it.name },
+                contentType = { "frame" }
+            ) { type ->
                 val unlocked = type.isFrameUnlocked(
                     unlockedFrames,
                     childLevel,

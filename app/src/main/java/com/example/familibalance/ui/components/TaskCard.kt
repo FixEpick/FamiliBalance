@@ -324,14 +324,17 @@ fun TaskCard(
                         }
                     }
                     QuestStatus.READY_TO_CLAIM -> {
-                        var buttonOffset by remember { mutableStateOf(Offset.Zero) }
+                        // Позиция кнопки — обычное поле, а не state: коллбэк
+                        // вызывается на каждом кадре скролла списка, а координаты
+                        // нужны только в момент клика.
+                        val buttonOffset = remember { OffsetRef() }
                         Button(
-                            onClick = { onClaim(buttonOffset) },
+                            onClick = { onClaim(buttonOffset.value) },
                             enabled = actionEnabled,
                             modifier = Modifier
                                 .onGloballyPositioned { coordinates ->
                                     val pos = coordinates.positionInRoot()
-                                    buttonOffset = Offset(
+                                    buttonOffset.value = Offset(
                                         pos.x + coordinates.size.width / 2f,
                                         pos.y + coordinates.size.height / 2f
                                     )

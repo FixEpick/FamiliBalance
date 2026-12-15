@@ -172,7 +172,8 @@ fun StreakFlameCard(
                     FireDayCell(
                         isDone = day <= activeDays,
                         isToday = !checkedToday && day == todayIndex,
-                        glowAlpha = if (day <= activeDays) glowAlpha else 0f,
+                        // Лямбда: вспышка читается в Draw-фазе, без рекомпозиции.
+                        glowAlpha = { if (day <= activeDays) glowAlpha else 0f },
                         tapHint = tapHint,
                         checkInDescription = checkInDescription,
                         onCheckIn = {
@@ -244,7 +245,7 @@ fun StreakFlameCard(
 private fun RowScope.FireDayCell(
     isDone: Boolean,
     isToday: Boolean,
-    glowAlpha: Float,
+    glowAlpha: () -> Float,
     tapHint: String,
     checkInDescription: String,
     onCheckIn: () -> Unit
@@ -260,7 +261,7 @@ private fun RowScope.FireDayCell(
     ClayStreakDayCell(
         state = state,
         // Сегодняшняя ячейка мягко светится всегда — это «приглашение».
-        glowAlpha = if (isDone) glowAlpha else if (isToday) 0.35f else 0f,
+        glowAlpha = { if (isDone) glowAlpha() else if (isToday) 0.35f else 0f },
         modifier = Modifier
             .weight(1f)
             .height(44.dp)

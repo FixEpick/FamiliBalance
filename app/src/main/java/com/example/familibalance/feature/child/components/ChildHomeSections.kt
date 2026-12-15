@@ -23,7 +23,8 @@ fun ChildHomeGoalsSection(
     dreamCooldownDaysLeft: Int,
     boughtMinutesToday: Int,
     dailyLimit: Int,
-    screenTimeProgress: Float,
+    /** Лямбда-провайдер прогресса: анимация читается в Draw-фазе. */
+    screenTimeProgress: () -> Float,
     canBuyTime: Boolean,
     onEditDream: () -> Unit,
     onDepositDream: () -> Unit,

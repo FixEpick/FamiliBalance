@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.familibalance.R
 import com.example.familibalance.ui.components.GameButton
@@ -94,7 +95,8 @@ fun OnboardingStepIndicator(
         // Пилюля рисуется поверх дорожки и переезжает пружиной-твином.
         Box(
             modifier = Modifier
-                .offset(x = pillOffset)
+                // Смещение — в Layout-фазе: анимация не пересобирает композицию.
+                .offset { IntOffset(pillOffset.roundToPx(), 0) }
                 .size(DOT_SIZE)
                 .shadow(6.dp, CircleShape, ambientColor = accent, spotColor = accent)
                 .clip(CircleShape)

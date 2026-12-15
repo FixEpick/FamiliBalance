@@ -135,7 +135,7 @@ private fun IconGallery(themeId: String) {
                 ).forEach { state ->
                     ClayStreakDayCell(
                         state = state,
-                        glowAlpha = if (state == ClayStreakCellState.TODAY) 0.35f else 0f,
+                        glowAlpha = { if (state == ClayStreakCellState.TODAY) 0.35f else 0f },
                         modifier = Modifier
                             .width(72.dp)
                             .height(44.dp)

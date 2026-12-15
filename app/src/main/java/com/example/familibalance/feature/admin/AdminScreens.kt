@@ -191,7 +191,7 @@ fun QuestsEditorSubScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 )
             }
         }
-        items(child.customQuests, key = { it.id }) { q ->
+        items(child.customQuests, key = { it.id }, contentType = { "custom_quest" }) { q ->
             val badge = when (q.frequency) {
                 QuestFrequency.ONCE -> stringResource(R.string.quested_freq_once)
                 QuestFrequency.DAILY -> stringResource(R.string.quested_freq_daily)

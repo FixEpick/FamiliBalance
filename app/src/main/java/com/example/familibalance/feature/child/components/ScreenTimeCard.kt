@@ -46,7 +46,8 @@ import com.example.familibalance.ui.theme.glassCard
 fun ScreenTimeCard(
     boughtMinutesToday: Int,
     dailyLimit: Int,
-    progress: Float,
+    /** Лямбда-провайдер: прогресс читается в Draw-фазе, а не в композиции. */
+    progress: () -> Float,
     canBuyTime: Boolean,
     onBuyTime: () -> Unit,
     modifier: Modifier = Modifier
@@ -92,14 +93,14 @@ fun ScreenTimeCard(
                     .clip(RoundedCornerShape(4.dp))
                     .background(TextMuted.copy(alpha = 0.22f))
             ) {
-                if (progress > 0.001f) {
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier.fillMaxSize(),
-                        color = AccentColor,
-                        trackColor = Color.Transparent
-                    )
-                }
+                // Без условия в композиции: прогресс читается только внутри
+                // лямбды индикатора (Draw-фаза). При нуле полоса просто пустая.
+                LinearProgressIndicator(
+                    progress = progress,
+                    modifier = Modifier.fillMaxSize(),
+                    color = AccentColor,
+                    trackColor = Color.Transparent
+                )
             }
 
             Spacer(modifier = Modifier.height(14.dp))
