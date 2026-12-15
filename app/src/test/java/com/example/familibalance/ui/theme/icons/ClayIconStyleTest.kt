@@ -3,7 +3,6 @@ package com.example.familibalance.ui.theme.icons
 import androidx.compose.ui.graphics.Color
 import com.example.familibalance.ui.components.GameIconType
 import com.example.familibalance.ui.theme.AllAppThemes
-import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.contrastRatio
 import com.example.familibalance.ui.theme.avatar.perceivedLuminance
 import org.junit.Assert.assertTrue
@@ -144,8 +143,6 @@ class ClayIconStyleTest {
         ).forEach { type ->
             assertTrue("$type — иллюстрация, а не глиф", !type.isUtilityGlyph())
         }
-        assertTrue(CloudIconType.EYE.isUtilityGlyph())
-        assertTrue(!CloudIconType.TROPHY.isUtilityGlyph())
     }
 
     @Test

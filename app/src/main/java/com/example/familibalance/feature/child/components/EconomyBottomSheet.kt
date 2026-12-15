@@ -316,19 +316,17 @@ private fun EconomySectionTitle(text: String, icon: FixIconType? = null) {
     }
 }
 
+/**
+ * Строка разблокируемого элемента (тема, аватар, рамка): название слева,
+ * условие получения и пометка «Открыто» справа. Раньше это были три
+ * почти одинаковые функции — объединены в одну.
+ */
 @Composable
-private fun ThemeEconomyRow(
-    theme: AppThemeConfig,
+private fun UnlockableEconomyRow(
+    title: String,
+    condition: String,
     unlocked: Boolean
 ) {
-    val title = if (theme.titleRes != 0) stringResource(theme.titleRes) else theme.title
-    val condition = when (val rule = theme.unlockRule) {
-        is ThemeUnlockRule.Free -> stringResource(R.string.theme_free_label)
-        is ThemeUnlockRule.Paid -> currencyString(R.string.theme_price, rule.price)
-        is ThemeUnlockRule.Achievement ->
-            stringResource(R.string.theme_ach_prefix, stringResource(rule.titleRes))
-        is ThemeUnlockRule.Level -> stringResource(R.string.frame_level_req, rule.minLevel)
-    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -352,6 +350,28 @@ private fun ThemeEconomyRow(
             fontWeight = FontWeight.SemiBold
         )
     }
+}
+
+/** Текст условия получения элемента по правилу разблокировки. */
+@Composable
+private fun unlockConditionText(rule: ThemeUnlockRule): String = when (rule) {
+    is ThemeUnlockRule.Free -> stringResource(R.string.theme_free_label)
+    is ThemeUnlockRule.Paid -> currencyString(R.string.theme_price, rule.price)
+    is ThemeUnlockRule.Level -> stringResource(R.string.frame_level_req, rule.minLevel)
+    is ThemeUnlockRule.Achievement ->
+        stringResource(R.string.theme_ach_prefix, stringResource(rule.titleRes))
+}
+
+@Composable
+private fun ThemeEconomyRow(
+    theme: AppThemeConfig,
+    unlocked: Boolean
+) {
+    UnlockableEconomyRow(
+        title = if (theme.titleRes != 0) stringResource(theme.titleRes) else theme.title,
+        condition = unlockConditionText(theme.unlockRule),
+        unlocked = unlocked
+    )
 }
 
 @Composable
@@ -359,37 +379,11 @@ private fun FrameEconomyRow(
     type: AvatarFrameType,
     unlocked: Boolean
 ) {
-    val title = stringResource(type.titleRes)
-    val condition = when (val rule = type.unlockRule) {
-        is ThemeUnlockRule.Free -> stringResource(R.string.theme_free_label)
-        is ThemeUnlockRule.Paid -> currencyString(R.string.theme_price, rule.price)
-        is ThemeUnlockRule.Level -> stringResource(R.string.frame_level_req, rule.minLevel)
-        is ThemeUnlockRule.Achievement ->
-            stringResource(R.string.theme_ach_prefix, stringResource(rule.titleRes))
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = title, color = TextMuted, fontSize = 14.sp)
-        Text(
-            text = buildAnnotatedString {
-                append(condition)
-                if (unlocked) {
-                    append("  ")
-                    withStyle(SpanStyle(color = StatusGreen)) {
-                        append(stringResource(R.string.theme_unlocked_label))
-                    }
-                }
-            },
-            color = TextPrimary,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
+    UnlockableEconomyRow(
+        title = stringResource(type.titleRes),
+        condition = unlockConditionText(type.unlockRule),
+        unlocked = unlocked
+    )
 }
 
 @Composable
@@ -397,35 +391,9 @@ private fun AvatarEconomyRow(
     type: CloudAvatarType,
     unlocked: Boolean
 ) {
-    val title = stringResource(type.titleRes)
-    val condition = when (val rule = type.unlockRule) {
-        is ThemeUnlockRule.Free -> stringResource(R.string.theme_free_label)
-        is ThemeUnlockRule.Paid -> currencyString(R.string.theme_price, rule.price)
-        is ThemeUnlockRule.Achievement ->
-            stringResource(R.string.theme_ach_prefix, stringResource(rule.titleRes))
-        is ThemeUnlockRule.Level -> stringResource(R.string.frame_level_req, rule.minLevel)
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = title, color = TextMuted, fontSize = 14.sp)
-        Text(
-            text = buildAnnotatedString {
-                append(condition)
-                if (unlocked) {
-                    append("  ")
-                    withStyle(SpanStyle(color = StatusGreen)) {
-                        append(stringResource(R.string.theme_unlocked_label))
-                    }
-                }
-            },
-            color = TextPrimary,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
+    UnlockableEconomyRow(
+        title = stringResource(type.titleRes),
+        condition = unlockConditionText(type.unlockRule),
+        unlocked = unlocked
+    )
 }

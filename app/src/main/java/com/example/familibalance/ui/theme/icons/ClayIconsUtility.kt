@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import com.example.familibalance.ui.theme.avatar.clayShade
 import com.example.familibalance.ui.theme.avatar.drawClayCone
 import com.example.familibalance.ui.theme.avatar.drawClayEllipse
@@ -177,92 +176,6 @@ internal fun DrawScope.drawWarningIcon(style: ClayIconStyle) {
     )
     if (style.showGloss) {
         drawGloss(Offset(38f, 56f), 8f * style.glossBoost, 12f, alpha = 0.22f)
-    }
-}
-
-/** «Подсказка»: круглый диск с восклицательным «i» — читается на 14 dp. */
-internal fun DrawScope.drawInfoIcon(style: ClayIconStyle) {
-    drawClaySphere(
-        center = Offset(50f, 50f),
-        radius = 38f,
-        shade = style.shade,
-        outline = style.outline,
-        strokeWidth = style.strokeWidth,
-        detail = style.detail
-    )
-    val mark = clayShade(style.outline)
-    drawClaySphere(
-        center = Offset(50f, 30f),
-        radius = 6f,
-        shade = mark,
-        outline = Color.Transparent,
-        strokeWidth = 0f,
-        rimLight = false,
-        detail = style.detail
-    )
-    drawClayCapsule(Offset(46.5f, 42f), Size(7f, 30f), mark)
-    if (style.showGloss) {
-        drawGloss(Offset(36f, 32f), 10f * style.glossBoost, 6f, alpha = 0.26f)
-    }
-}
-
-/** «Редактировать»: глиняный карандаш под 45°. */
-internal fun DrawScope.drawPencilIcon(style: ClayIconStyle) {
-    rotate(degrees = -45f, pivot = Offset(50f, 50f)) {
-        // Корпус.
-        drawClayRoundRect(
-            topLeft = Offset(40f, 24f),
-            size = Size(20f, 42f),
-            cornerRadius = 6f,
-            shade = style.shade,
-            outline = style.outline,
-            strokeWidth = style.thin(0.8f)
-        )
-        // Грифель.
-        drawClayCone(40f, 66f, 50f, 84f, 60f, 66f, style.accent, style.outline, style.thin(0.7f))
-        // Ластик.
-        drawClayRoundRect(
-            topLeft = Offset(40f, 14f),
-            size = Size(20f, 11f),
-            cornerRadius = 5f,
-            shade = style.accentLight,
-            outline = style.outline,
-            strokeWidth = style.thin(0.6f)
-        )
-    }
-    if (style.showGloss) {
-        drawGloss(Offset(38f, 40f), 6f, 12f, alpha = 0.22f)
-    }
-}
-
-/** «Удалить»: ведро с крышкой и ручкой. */
-internal fun DrawScope.drawTrashIcon(style: ClayIconStyle) {
-    // Крышка и ручка.
-    drawClayCapsule(Offset(42f, 12f), Size(16f, 9f), style.accent)
-    drawClayRoundRect(
-        topLeft = Offset(20f, 22f),
-        size = Size(60f, 13f),
-        cornerRadius = 6f,
-        shade = style.accent,
-        outline = style.outline,
-        strokeWidth = style.thin(0.8f)
-    )
-    // Ведро.
-    drawClayRoundRect(
-        topLeft = Offset(27f, 37f),
-        size = Size(46f, 50f),
-        cornerRadius = 12f,
-        shade = style.shade,
-        outline = style.outline,
-        strokeWidth = style.strokeWidth
-    )
-    if (style.showFineDetails) {
-        val rib = clayShade(style.shade.dark)
-        drawClayCapsule(Offset(40f, 46f), Size(4f, 32f), rib)
-        drawClayCapsule(Offset(56f, 46f), Size(4f, 32f), rib)
-    }
-    if (style.showGloss) {
-        drawGloss(Offset(36f, 44f), 9f * style.glossBoost, 6f, alpha = 0.24f)
     }
 }
 

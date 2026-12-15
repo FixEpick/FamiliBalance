@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.6.0] — 2026-12-15
+
+### 📦 APK size
+- **Icons converted to WebP:** 44 files in `drawable-xxxhdpi` — 947 KB → 329 KB (−65 %). No icon got larger; alpha and quality preserved.
+- **Release APK slimmed down:** 14.14 MB → **13.57 MB**.
+
+### 🧹 Code cleanup
+- **Removed the dead vector renderer for section icons** (−624 lines): `drawClayIcon` and 15 orphaned `draw*Icon` functions. `ClayIcon` is now a thin wrapper over `FixIcon`; the vector engine remains only for game icons (`GameIcon`) and the clay icon plate.
+- **`EconomyBottomSheet.kt`:** three nearly identical row functions (themes / frames / avatars) merged into one — back within the 400-line limit (399 lines).
+- Removed the local `supabase.exe` (137 MB) from the repo root.
+
+### 🛠 Versioning
+- **New rule: three single-digit parts (X.Y.Z).** After `1.3.9` comes `1.4.0`, never `1.3.10`; after `2.9.9` comes `3.0.0`. Documented in `AGENTS.md`.
+- **497 unit tests**.
+
 ## [2.5.17] — 2026-12-15
 
 ### 🎨 New icons

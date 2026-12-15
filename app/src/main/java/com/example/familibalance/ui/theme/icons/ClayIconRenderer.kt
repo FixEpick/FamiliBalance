@@ -3,7 +3,6 @@ package com.example.familibalance.ui.theme.icons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -17,70 +16,20 @@ import com.example.familibalance.ui.components.FixIcon
 import com.example.familibalance.ui.components.fixIconFor
 import com.example.familibalance.ui.theme.AppThemeConfig
 import com.example.familibalance.ui.theme.CloudIconType
-import com.example.familibalance.ui.theme.LocalAppTheme
 import com.example.familibalance.ui.theme.avatar.blendColor
 
 /**
- * Единая точка входа для «глиняных» иконок.
+ * Точка входа для иконок разделов.
  *
- * Здесь диспетчер, общий холст и composable-обёртки: сама геометрия живёт
- * в `ClayIconsNavigation.kt`, `ClayIconsLife.kt`, `ClayIconsMarks.kt`,
- * `ClayIconsUtility.kt`, `ClayIconsPlay.kt` и `ClayIconsTreasure.kt`
- * (по 6–7 иконок на файл — лимит 300–400 строк из `AGENTS.md` §3).
- *
- * Все иконки рисуются в собственной системе координат 100×100 и затем
- * масштабируются под нужный размер — как персонажи в `CloudAvatars.kt`.
+ * Все иконки разделов — растровые (наборы `fix_all_icons_complete` и
+ * `fix_missing_icons`): [ClayIcon] просто делегирует в [FixIcon].
+ * Векторный движок остался только для игровых иконок ([ClayGameIcon])
+ * и для «глиняной» плашки под иконку ([ClayIconPlate]).
  */
 
 /**
- * Утилитарные типы: стрелки, «глаз», «обновить». Рисуются без блика —
- * в поле ввода на 16 dp блеск мешает узнаваемости.
- */
-internal fun CloudIconType.isUtilityGlyph(): Boolean = when (this) {
-    CloudIconType.EYE,
-    CloudIconType.INFO,
-    CloudIconType.PENCIL,
-    CloudIconType.TRASH -> true
-    else -> false
-}
-
-/** Диспетчер набора разделов: тип иконки → её «глиняная» реализация. */
-internal fun DrawScope.drawClayIcon(type: CloudIconType, style: ClayIconStyle) {
-    when (type) {
-        CloudIconType.HOME -> drawHomeIcon(style)
-        CloudIconType.TASKS -> drawTasksIcon(style)
-        CloudIconType.ACHIEVEMENTS -> drawAchievementsIcon(style)
-        CloudIconType.HISTORY -> drawHistoryIcon(style)
-        CloudIconType.GOAL -> drawGoalIcon(style)
-        CloudIconType.SCREEN_TIME -> drawScreenTimeIcon(style)
-        CloudIconType.STREAK -> drawStreakIcon(style)
-        CloudIconType.BANK -> drawBankIcon(style)
-        CloudIconType.CLOSET -> drawClosetIcon(style)
-        CloudIconType.ROOM -> drawRoomIcon(style)
-        CloudIconType.DIARY -> drawDiaryIcon(style)
-        CloudIconType.GIFT -> drawGiftIcon(style)
-        CloudIconType.SETTINGS -> drawSettingsIcon(style)
-        CloudIconType.SHOP_THEMES -> drawShopThemesIcon(style)
-        CloudIconType.HONEST_CAT -> drawHonestCatIcon(style)
-        CloudIconType.COIN -> drawCoinIcon(style)
-        CloudIconType.STAR -> drawStarIcon(style)
-        CloudIconType.TROPHY -> drawTrophyIcon(style)
-        CloudIconType.CAMERA -> drawCameraIcon(style)
-        CloudIconType.EYE -> drawEyeIcon(style, crossedOut = false)
-        CloudIconType.INFO -> drawInfoIcon(style)
-        CloudIconType.PENCIL -> drawPencilIcon(style)
-        CloudIconType.TRASH -> drawTrashIcon(style)
-        CloudIconType.LOCK -> drawLockIcon(style)
-        CloudIconType.CHECK -> drawCheckIcon(style)
-        CloudIconType.CROSS -> drawCrossIcon(style)
-        CloudIconType.CELEBRATION -> drawCelebrationIcon(style)
-    }
-}
-
-/**
- * Общий холст иконки: центрирует сетку 100×100 и масштабирует её
- * под размер слота. Вынесено, чтобы `ClayIcon` и `ClayGameIcon`
- * не дублировали математику масштаба.
+ * Общий холст векторных иконок: центрирует сетку 100×100 и масштабирует
+ * её под размер слота. Используется [ClayGameIcon].
  */
 @Composable
 internal fun ClayIconCanvas(
@@ -108,18 +57,11 @@ internal fun ClayIconCanvas(
 }
 
 /**
- * Объёмная иконка раздела.
+ * Иконка раздела.
  *
- * Сначала пробуем растровый набор (`fix_missing_icons` /
- * `fix_all_icons_complete`): если для типа есть иконка, рисуем её —
- * это основной путь для всего UI. Векторная отрисовка осталась
- * fallback-ом для типов без растра (`CELEBRATION`) и для случаев,
- * когда градиентная иконка обязана быть перекрашена в `baseColor`.
- *
- * [baseColor] = [Color.Unspecified] — цвет берётся из темы. Явный цвет
- * передают `CloudGlyph(tint = ...)` и другие места, где иконка обязана
- * совпадать по цвету с текстом: для моно-версий он применяется через
- * `ColorFilter.tint`, для цветных — игнорируется.
+ * Рисуется растровым набором; для моно-версий явный [baseColor]
+ * применяется через `ColorFilter.tint`, для цветных — игнорируется.
+ * Для типов без растра (`CELEBRATION`) иконка не рисуется.
  */
 @Composable
 fun ClayIcon(
@@ -129,36 +71,14 @@ fun ClayIcon(
     baseColor: Color = Color.Unspecified,
     contentDescription: String? = null
 ) {
-    val fixType = fixIconFor(type)
-    if (fixType != null) {
-        FixIcon(
-            type = fixType,
-            modifier = modifier,
-            size = size,
-            tint = baseColor,
-            contentDescription = contentDescription
-        )
-        return
-    }
-
-    val theme = LocalAppTheme.current
-    // Стиль зависит только от темы, цвета и размера — пересчитываем
-    // его при изменении любого из них, а не на каждый кадр.
-    val style = remember(theme, baseColor, size, type) {
-        clayIconStyle(
-            theme = theme,
-            baseColor = baseColor,
-            sizeDp = size.value,
-            showGloss = !type.isUtilityGlyph()
-        )
-    }
-    ClayIconCanvas(
+    val fixType = fixIconFor(type) ?: return
+    FixIcon(
+        type = fixType,
         modifier = modifier,
         size = size,
+        tint = baseColor,
         contentDescription = contentDescription
-    ) {
-        drawClayIcon(type, style)
-    }
+    )
 }
 
 /**
