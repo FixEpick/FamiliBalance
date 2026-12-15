@@ -47,8 +47,11 @@ import com.example.familibalance.navigation.ChildMainRoute
 import com.example.familibalance.navigation.ChildTasksRoute
 import com.example.familibalance.ui.components.StyleShopTab
 import com.example.familibalance.ui.theme.AllAppThemes
+import com.example.familibalance.ui.theme.AvatarFrameType
 import com.example.familibalance.ui.theme.CloudIconType
+import com.example.familibalance.ui.theme.FramePreviewState
 import com.example.familibalance.ui.theme.ThemePreviewState
+import com.example.familibalance.ui.theme.avatarFrameTypeOf
 import com.example.familibalance.ui.theme.ThemedBackground
 import com.example.familibalance.util.FeedbackManager
 import com.example.familibalance.util.LocalRewardCurrency
@@ -173,6 +176,10 @@ fun ChildSection(
     }
 
     val previewTheme = AllAppThemes.firstOrNull { it.id == ThemePreviewState.previewThemeId }
+    // Примеряемая рамка карточки баланса (живой предпросмотр, как у тем).
+    val previewFrame = FramePreviewState.previewFrameId
+        ?.let { avatarFrameTypeOf(it) }
+        ?.takeIf { it != AvatarFrameType.NONE }
 
     CompositionLocalProvider(LocalRewardCurrency provides child.rewardCurrency) {
         ThemedBackground(modifier = Modifier.fillMaxSize()) {
@@ -202,6 +209,7 @@ fun ChildSection(
                         balance = child.balance,
                         previewTheme = previewTheme,
                         previewSecondsLeft = previewSecondsLeft,
+                        previewFrame = previewFrame,
                         showThemeSheet = showThemeSheet,
                         hasClaimableTasks = hasClaimableTasks,
                         hasClaimableAchievements = hasClaimableAchievements,
@@ -213,7 +221,15 @@ fun ChildSection(
                                 ThemePreviewState.previewThemeId = null
                             }
                         },
-                        onClosePreview = { ThemePreviewState.previewThemeId = null }
+                        onClosePreview = { ThemePreviewState.previewThemeId = null },
+                        onBuyPreviewFrame = {
+                            val frame = previewFrame
+                            if (frame != null && viewModel.purchaseFrame(child.id, frame.name)) {
+                                FeedbackManager.playCoin(context, haptic)
+                                FramePreviewState.previewFrameId = null
+                            }
+                        },
+                        onCloseFramePreview = { FramePreviewState.previewFrameId = null }
                     )
                 }
             ) { innerPadding ->
@@ -312,6 +328,9 @@ fun ChildSection(
                         viewModel.updateAvatar(child.id, it)
                     },
                     onAvatarPurchased = { viewModel.purchaseAvatar(child.id, it) },
+                    onFramePreview = { FramePreviewState.previewFrameId = it },
+                    onFrameSelected = { viewModel.selectFrame(child.id, it) },
+                    onFramePurchased = { viewModel.purchaseFrame(child.id, it) },
                     onSoundToggle = { enabled ->
                         soundEnabled = enabled
                         appPrefs.edit { putBoolean("sound_enabled", enabled) }

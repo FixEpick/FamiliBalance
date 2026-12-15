@@ -179,7 +179,7 @@ internal fun EconomySheetContent(
                 EconomySectionTitle(stringResource(R.string.economy_frames_section))
             }
             AvatarFrameType.entries.forEach { type ->
-                val unlocked = type.isFrameUnlocked(child.unlockedFrames, child.level)
+                val unlocked = type.isFrameUnlocked(child.unlockedFrames, child.level, claimedTitles)
                 item(key = "frame_${type.name}") {
                     FrameEconomyRow(type = type, unlocked = unlocked)
                 }

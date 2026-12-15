@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.5.15] — 2026-12-15
+
+### 🖼 Balance card frames
+- **Eight new frames:** Neon tech, Fire, Royal crown, Space galaxy, Forest wood, Ice crystal, Purple wings, Green vines — plus “No frame”.
+- **Frames now wrap the balance card:** the artwork stretches to the full width while the card itself sits inside its transparent window using measured geometry; the mascot peeks out over the frame.
+- **Compact balance card:** “BALANCE” and the level chip share one row, the amount is 27 sp, multiplier + XP bar + counter fit one row, the cash-out button is 34 dp — the same height with and without a frame.
+- **Unlock rules:** Neon tech and Fire cost 150 ₽; Forest wood, Ice crystal and Space galaxy unlock at levels 5, 10 and 15; Green vines, Royal crown and Purple wings require the last “Diary”, “Wardrobe” and “Room” achievements.
+- **Live preview like themes:** tapping a locked frame tries it on the balance card straight away, a bar with the buy button and ✕ appears above the navigation, 30-second timer.
+- **Style shop:** the preview and the 3×3 grid show each frame on a mini balance card, the “No frame” tile matches the others in size, and “Done” is pinned to the bottom of the sheet instead of sliding under the system navigation bar.
+- **Fixed frame purchases:** the shop was not receiving the selected frame or the child’s level, so buying and selecting did nothing.
+- **Backwards compatibility:** legacy frame IDs (NEON, GUARDIAN, ROYAL_GOLD, STAR_LEGEND) resolve to the new frames and profiles migrate automatically.
+- Vector ring frames around the avatar are gone.
+- **472 unit tests** (+14): frame rules and aliases, profile migration, window geometry.
+
 ## [2.5.14] — 2026-12-15
 
 ### 🖼 New character avatars

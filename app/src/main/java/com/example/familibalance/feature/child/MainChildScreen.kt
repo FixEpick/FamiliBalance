@@ -53,6 +53,7 @@ import com.example.familibalance.ui.components.ChildHomeSkeleton
 import com.example.familibalance.ui.components.ConfettiOverlay
 import com.example.familibalance.ui.components.StyleShopTab
 import com.example.familibalance.ui.theme.AllAppThemes
+import com.example.familibalance.ui.theme.FramePreviewState
 import com.example.familibalance.ui.theme.TextSecondary
 import com.example.familibalance.util.FeedbackManager
 import com.example.familibalance.util.GamificationEngine
@@ -191,7 +192,8 @@ fun MainChildScreen(
                     cashoutEnabled = !hasPendingCashout,
                     cashoutPending = hasPendingCashout,
                     avatarId = child.avatar,
-                    frameId = child.selectedFrameId,
+                    // Живой предпросмотр рамки из магазина важнее сохранённого выбора.
+                    frameId = FramePreviewState.previewFrameId ?: child.selectedFrameId,
                     level = child.level,
                     xpIntoLevel = child.xp,
                     xpForNext = xpForNextLevel,

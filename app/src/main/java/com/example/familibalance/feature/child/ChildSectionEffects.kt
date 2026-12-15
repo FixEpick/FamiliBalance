@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.familibalance.ui.theme.FramePreviewState
 import com.example.familibalance.ui.theme.ThemePreviewState
 
 /**
@@ -30,13 +31,17 @@ internal fun rememberThemePreviewCountdown(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(childId) {
-        onDispose { ThemePreviewState.previewThemeId = null }
+        onDispose {
+            ThemePreviewState.previewThemeId = null
+            FramePreviewState.previewFrameId = null
+        }
     }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
                 ThemePreviewState.previewThemeId = null
+                FramePreviewState.previewFrameId = null
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -44,13 +49,17 @@ internal fun rememberThemePreviewCountdown(
     }
 
     var previewSecondsLeft by remember { mutableIntStateOf(0) }
-    LaunchedEffect(ThemePreviewState.previewThemeId, showThemeSheet) {
-        if (ThemePreviewState.previewThemeId != null && !showThemeSheet) {
+    // Отсчёт один на оба предпросмотра: тема и рамка живут по одним правилам.
+    LaunchedEffect(ThemePreviewState.previewThemeId, FramePreviewState.previewFrameId, showThemeSheet) {
+        val hasPreview = ThemePreviewState.previewThemeId != null ||
+            FramePreviewState.previewFrameId != null
+        if (hasPreview && !showThemeSheet) {
             for (remaining in 30 downTo 1) {
                 previewSecondsLeft = remaining
                 kotlinx.coroutines.delay(1000L)
             }
             ThemePreviewState.previewThemeId = null
+            FramePreviewState.previewFrameId = null
             previewSecondsLeft = 0
         } else {
             previewSecondsLeft = 0

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -17,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.familibalance.ui.components.AvatarLockScrim
 import com.example.familibalance.ui.components.LockIconKind
+import com.example.familibalance.ui.components.MiniBalanceCard
 import com.example.familibalance.ui.theme.AvatarFrameType
 import com.example.familibalance.ui.theme.CloudAvatar
 import com.example.familibalance.ui.theme.CloudAvatarType
@@ -96,17 +98,16 @@ private fun AvatarGallery(themeId: String) {
                 }
             }
 
-            GalleryTitle("Рамки · 64 dp (живые: пульс + оборот блика)")
+            GalleryTitle("Рамки · мини-карточка баланса")
 
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                AvatarFrameType.entries.forEach { frame ->
-                    CloudAvatar(
-                        avatarId = CloudAvatarType.CAT.name,
-                        size = 56.dp,
-                        frameId = frame.name,
-                        // Крупные превью — единственное место с анимацией рамки.
-                        animateFrame = true
-                    )
+            AvatarFrameType.entries.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    row.forEach { frame ->
+                        MiniBalanceCard(
+                            type = frame,
+                            modifier = Modifier.width(104.dp)
+                        )
+                    }
                 }
             }
 

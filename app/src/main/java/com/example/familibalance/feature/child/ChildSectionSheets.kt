@@ -21,6 +21,7 @@ import com.example.familibalance.feature.child.components.InfoBottomSheet
 import com.example.familibalance.ui.components.AppDialog
 import com.example.familibalance.ui.components.StyleShopTab
 import com.example.familibalance.ui.components.ThemeSelectionBottomSheet
+import com.example.familibalance.ui.theme.FramePreviewState
 import com.example.familibalance.ui.theme.PenaltyRed
 import com.example.familibalance.ui.theme.TextMuted
 import com.example.familibalance.ui.theme.TextPrimary
@@ -45,6 +46,9 @@ internal fun ChildSectionSheets(
     onThemePurchased: (String) -> Boolean,
     onAvatarSelected: (String) -> Unit,
     onAvatarPurchased: (String) -> Boolean,
+    onFramePreview: (String?) -> Unit,
+    onFrameSelected: (String) -> Unit,
+    onFramePurchased: (String) -> Boolean,
     onSoundToggle: (Boolean) -> Unit,
     onVibrationToggle: (Boolean) -> Unit,
     onLanguageSelect: (String) -> Unit,
@@ -73,6 +77,13 @@ internal fun ChildSectionSheets(
             initialTab = styleSheetTab,
             onAvatarSelected = onAvatarSelected,
             onPurchaseAvatar = onAvatarPurchased,
+            selectedFrameId = child.selectedFrameId,
+            unlockedFrames = child.unlockedFrames,
+            childLevel = child.level,
+            previewFrameId = FramePreviewState.previewFrameId,
+            onFramePreview = onFramePreview,
+            onFrameSelected = onFrameSelected,
+            onPurchaseFrame = onFramePurchased,
             onDismissRequest = onDismissTheme
         )
     }

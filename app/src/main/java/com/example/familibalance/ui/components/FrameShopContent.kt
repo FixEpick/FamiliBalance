@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,34 +44,44 @@ import com.example.familibalance.ui.theme.AccentButtonShape
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.AccentOnColor
 import com.example.familibalance.ui.theme.AvatarFrameType
-import com.example.familibalance.ui.theme.CloudAvatar
 import com.example.familibalance.ui.theme.GlassBackground
 import com.example.familibalance.ui.theme.GlassStroke
 import com.example.familibalance.ui.theme.PenaltyRed
 import com.example.familibalance.ui.theme.SelectionCheckBadge
 import com.example.familibalance.ui.theme.StatusGreen
 import com.example.familibalance.ui.theme.TextPrimary
+import com.example.familibalance.ui.theme.TextSecondary
 import com.example.familibalance.ui.theme.ThemeUnlockRule
 import com.example.familibalance.ui.theme.accentButtonChrome
+import com.example.familibalance.ui.theme.avatar.unlockHint
 import com.example.familibalance.ui.theme.avatarFrameTypeOf
 import com.example.familibalance.ui.theme.bounceClick
 import com.example.familibalance.ui.theme.isFrameUnlocked
 import com.example.familibalance.ui.theme.press3d
 import com.example.familibalance.ui.theme.selectionScale
-import com.example.familibalance.ui.theme.avatar.ClayAvatarExpression
-import com.example.familibalance.ui.theme.avatar.UnlockHint
-import com.example.familibalance.ui.theme.avatar.unlockHint
 import com.example.familibalance.util.FeedbackManager
 import com.example.familibalance.util.currencyString
 
-/** Вкладка «Рамки»: крупное превью аватара в рамке + сетка 3×2. */
+/**
+ * Вкладка «Рамки»: крупное превью карточки баланса в выбранной рамке
+ * и сетка 3×3 (NONE + 8 новых рамок).
+ *
+ * Рамка обводит карточку баланса, поэтому и превью, и плитки сетки
+ * показывают мини-карточку баланса в рамке, а не аватар.
+ *
+ * Закрытая рамка, как и закрытая тема, запускает **живой предпросмотр**:
+ * карточка баланса на главной сразу рисуется в примеряемой рамке,
+ * а над нижней навигацией появляется плашка с кнопкой покупки и ✕.
+ */
 @Composable
 internal fun FrameShopContent(
-    currentAvatar: String?,
     selectedFrameId: String,
     unlockedFrames: List<String>,
+    claimedAchievementTitles: Set<String>,
     childLevel: Int,
     balance: Int,
+    previewFrameId: String?,
+    onFramePreview: (String?) -> Unit,
     onFrameSelected: (String) -> Unit,
     onPurchaseRequest: (AvatarFrameType) -> Unit,
     onCelebrate: () -> Unit,
@@ -77,11 +89,18 @@ internal fun FrameShopContent(
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    var previewFrameId by rememberSaveable { mutableStateOf(selectedFrameId) }
+    // Локальный выбор в сетке (какую рамку показать в превью сверху).
+    var localPreviewId by rememberSaveable { mutableStateOf(selectedFrameId) }
 
-    val previewType = avatarFrameTypeOf(previewFrameId)
-    val previewUnlocked = previewType.isFrameUnlocked(unlockedFrames, childLevel)
-    val previewSelected = previewFrameId.equals(selectedFrameId, ignoreCase = true)
+    // Живая примерка важнее локального выбора: пока она идёт, показываем её.
+    val previewType = avatarFrameTypeOf(previewFrameId ?: localPreviewId)
+    val previewUnlocked = previewType.isFrameUnlocked(
+        unlockedFrames,
+        childLevel,
+        claimedAchievementTitles
+    )
+    val previewSelected = !previewType.name.equals(AvatarFrameType.NONE.name) &&
+        previewType.name.equals(selectedFrameId, ignoreCase = true)
     val previewPaid = previewType.unlockRule as? ThemeUnlockRule.Paid
     val previewLevel = (previewType.unlockRule as? ThemeUnlockRule.Level)?.minLevel
     val previewCanAfford = balance >= (previewPaid?.price ?: 0)
@@ -93,17 +112,12 @@ internal fun FrameShopContent(
                 .padding(top = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            CloudAvatar(
-                avatarId = currentAvatar,
-                size = 96.dp,
-                frameId = previewFrameId,
-                // Крупное превью — единственное место, где рамка «живёт»:
-                // свечение дышит, блик медленно оборачивается.
-                animateFrame = true,
-                // Примерка обновки — повод для восторга (звёздочки в глазах).
-                expression = ClayAvatarExpression.EXCITED
+            // Крупное превью: мини-карточка баланса в примеряемой рамке.
+            MiniBalanceCard(
+                type = previewType,
+                modifier = Modifier.fillMaxWidth(0.5f)
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(previewType.titleRes),
                 color = TextPrimary,
@@ -119,7 +133,8 @@ internal fun FrameShopContent(
                 previewUnlocked -> Button(
                     onClick = {
                         FeedbackManager.playLaser(context, haptic)
-                        previewFrameId = previewType.name
+                        localPreviewId = previewType.name
+                        onFramePreview(null)
                         onFrameSelected(previewType.name)
                         onCelebrate()
                     },
@@ -168,6 +183,26 @@ internal fun FrameShopContent(
                     text = stringResource(R.string.frame_unlocks_at, previewLevel),
                     color = AccentColor
                 )
+                previewType.unlockRule is ThemeUnlockRule.Achievement -> {
+                    val rule = previewType.unlockRule as ThemeUnlockRule.Achievement
+                    FrameStatusBadge(
+                        text = stringResource(
+                            R.string.avatar_locked_hint_ach,
+                            stringResource(rule.titleRes)
+                        ),
+                        color = AccentColor
+                    )
+                }
+            }
+            // Живая примерка идёт — можно вернуться к своей рамке.
+            if (previewFrameId != null) {
+                TextButton(onClick = { onFramePreview(null) }) {
+                    Text(
+                        text = stringResource(R.string.frame_return_mine),
+                        color = TextSecondary,
+                        fontSize = 13.sp
+                    )
+                }
             }
         }
 
@@ -175,35 +210,48 @@ internal fun FrameShopContent(
             columns = GridCells.Fixed(3),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 8.dp),
             modifier = Modifier
                 .padding(top = 10.dp)
-                .heightIn(max = 420.dp)
+                .heightIn(max = 380.dp)
         ) {
             items(AvatarFrameType.entries, key = { it.name }) { type ->
-                val unlocked = type.isFrameUnlocked(unlockedFrames, childLevel)
-                val isSelected = selectedFrameId.equals(type.name, ignoreCase = true)
-                val isPreviewed = previewFrameId.equals(type.name, ignoreCase = true)
+                val unlocked = type.isFrameUnlocked(
+                    unlockedFrames,
+                    childLevel,
+                    claimedAchievementTitles
+                )
+                val isSelected = selectedFrameId.equals(type.name, ignoreCase = true) &&
+                    previewFrameId == null
+                val isPreviewed = previewType == type
                 FrameShopCard(
                     type = type,
-                    avatarId = currentAvatar,
                     isSelected = isSelected,
                     isPreviewed = isPreviewed,
                     isUnlocked = unlocked,
                     canAfford = balance >= ((type.unlockRule as? ThemeUnlockRule.Paid)?.price ?: 0),
                     onClick = {
-                        previewFrameId = type.name
+                        localPreviewId = type.name
                         if (unlocked) {
                             FeedbackManager.playLaser(context, haptic)
+                            onFramePreview(null)
                             onFrameSelected(type.name)
                             onCelebrate()
                         } else {
-                            // Гибрид: хватает монет — диалог покупки прямо из сетки,
-                            // иначе — подсказка (уровень / сколько ₽ не хватает).
-                            showUnlockHint(
-                                context = context,
-                                hint = unlockHint(type.unlockRule, balance),
-                                onCanBuy = { onPurchaseRequest(type) }
-                            )
+                            // Живой предпросмотр, как у тем: рамка сразу
+                            // примеряется к карточке баланса.
+                            onFramePreview(type.name)
+                            val paid = type.unlockRule as? ThemeUnlockRule.Paid
+                            if (paid != null && balance >= paid.price) {
+                                // Хватает монет — сразу диалог покупки.
+                                onPurchaseRequest(type)
+                            } else {
+                                showUnlockHint(
+                                    context = context,
+                                    hint = unlockHint(type.unlockRule, balance),
+                                    onCanBuy = { onPurchaseRequest(type) }
+                                )
+                            }
                         }
                     }
                 )
@@ -232,7 +280,6 @@ private fun FrameStatusBadge(text: String, color: Color) {
 @Composable
 private fun FrameShopCard(
     type: AvatarFrameType,
-    avatarId: String?,
     isSelected: Boolean,
     isPreviewed: Boolean,
     isUnlocked: Boolean,
@@ -265,13 +312,14 @@ private fun FrameShopCard(
                 indication = null,
                 onClick = onClick
             )
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box {
-            CloudAvatar(avatarId = avatarId, size = 52.dp, frameId = type.name)
+        Box(modifier = Modifier.padding(horizontal = 6.dp)) {
+            // Превью рамки на мини-карточке баланса (уменьшенная картинка).
+            MiniBalanceCard(type = type)
             if (!isUnlocked) {
-                // Мягкий вигнет вместо плоской плашки — объём аватара остаётся виден.
+                // Мягкий вигнет вместо плоской плашки — рамка остаётся видна.
                 AvatarLockScrim(
                     icon = if (rule is ThemeUnlockRule.Level) LockIconKind.STAR else LockIconKind.LOCK,
                     modifier = Modifier.matchParentSize()
@@ -300,6 +348,7 @@ private fun FrameShopCard(
                 rule is ThemeUnlockRule.Paid -> currencyString(R.string.theme_price, rule.price)
                 rule is ThemeUnlockRule.Level ->
                     stringResource(R.string.frame_level_req, rule.minLevel)
+                rule is ThemeUnlockRule.Achievement -> stringResource(R.string.avatar_ach_short)
                 else -> ""
             },
             color = when {

@@ -3,6 +3,8 @@ package com.example.familibalance.data.model
 import com.example.familibalance.ui.theme.DefaultUnlockedAvatarIds
 import com.example.familibalance.ui.theme.DefaultUnlockedFrameIds
 import com.example.familibalance.ui.theme.DefaultUnlockedThemeIds
+import com.example.familibalance.ui.theme.migrateFrameId
+import com.example.familibalance.ui.theme.migrateFrameIds
 import kotlinx.serialization.Serializable
 
 private const val MAX_HISTORY_ITEMS = 200
@@ -275,8 +277,10 @@ data class ChildProfileState(
             level = dto.level,
             perfectDaysStreak = dto.perfectDaysStreak,
             lastPerfectDayDate = dto.lastPerfectDayDate,
-            selectedFrameId = dto.selectedFrameId,
-            unlockedFrames = dto.unlockedFrames,
+            // Миграция рамок: старые ID (NEON/GUARDIAN/ROYAL_GOLD/STAR_LEGEND)
+            // заменяются актуальными, выбранная рамка остаётся доступной.
+            selectedFrameId = migrateFrameId(dto.selectedFrameId),
+            unlockedFrames = migrateFrameIds(dto.unlockedFrames, dto.selectedFrameId),
             baseClosetReward = dto.baseClosetReward,
             baseRoomReward = dto.baseRoomReward,
             baseDiaryFiveReward = dto.baseDiaryFiveReward,

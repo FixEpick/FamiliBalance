@@ -97,6 +97,8 @@ fun ThemeSelectionBottomSheet(
     selectedFrameId: String = "NONE",
     unlockedFrames: List<String> = DefaultUnlockedFrameIds,
     childLevel: Int = 1,
+    previewFrameId: String? = null,
+    onFramePreview: (String?) -> Unit = {},
     onFrameSelected: (String) -> Unit = {},
     onPurchaseFrame: (String) -> Boolean = { false },
     onDismissRequest: () -> Unit
@@ -204,11 +206,13 @@ fun ThemeSelectionBottomSheet(
                 ) { activeTab ->
                 when (activeTab) {
                     StyleShopTab.FRAMES -> FrameShopContent(
-                        currentAvatar = currentAvatar,
                         selectedFrameId = selectedFrameId,
                         unlockedFrames = unlockedFrames,
+                        claimedAchievementTitles = claimedAchievementTitles,
                         childLevel = childLevel,
                         balance = balance,
+                        previewFrameId = previewFrameId,
+                        onFramePreview = onFramePreview,
                         onFrameSelected = onFrameSelected,
                         onPurchaseRequest = { framePurchaseTarget = it },
                         onCelebrate = { celebrate() },
@@ -216,7 +220,6 @@ fun ThemeSelectionBottomSheet(
                     )
                     StyleShopTab.AVATARS -> AvatarShopContent(
                         currentAvatar = currentAvatar,
-                        currentFrameId = selectedFrameId,
                         unlockedAvatars = unlockedAvatars,
                         claimedAchievementTitles = claimedAchievementTitles,
                         balance = balance,
@@ -286,6 +289,8 @@ fun ThemeSelectionBottomSheet(
                     onConfirm = {
                         if (onPurchaseFrame(target.name)) {
                             FeedbackManager.playCoin(context, haptic)
+                            // Рамка куплена и выбрана — примерка больше не нужна.
+                            onFramePreview(null)
                             celebrate()
                         }
                         framePurchaseTarget = null
@@ -301,6 +306,9 @@ fun ThemeSelectionBottomSheet(
             onClick = onDismissRequest,
             modifier = Modifier
                 .fillMaxWidth()
+                // Кнопка вне Box с инсетами — без этого на устройствах
+                // с трёхкнопочной навигацией она уезжала под системную панель.
+                .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .height(48.dp)
                 .bounceClick(),

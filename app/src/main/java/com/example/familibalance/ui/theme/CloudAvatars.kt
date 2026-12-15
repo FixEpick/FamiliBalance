@@ -1,13 +1,6 @@
 package com.example.familibalance.ui.theme
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -32,7 +25,6 @@ import com.example.familibalance.ui.theme.avatar.avatarOutlineColor
 import com.example.familibalance.ui.theme.avatar.clayMuted
 import com.example.familibalance.ui.theme.avatar.drawAlienAvatar
 import com.example.familibalance.ui.theme.avatar.drawAstronautAvatar
-import com.example.familibalance.ui.theme.avatar.drawAvatarFrame
 import com.example.familibalance.ui.theme.avatar.drawCatAvatar
 import com.example.familibalance.ui.theme.avatar.drawDragonAvatar
 import com.example.familibalance.ui.theme.avatar.drawNinjaAvatar
@@ -133,24 +125,16 @@ fun cloudAvatarTypeOf(avatarId: String?): CloudAvatarType {
 }
 
 
-/** Период «дыхания» свечения рамки и полного оборота блика. */
-private const val FRAME_PULSE_MS = 1600
-private const val FRAME_SPIN_MS = 9000
-
+/**
+ * Персонаж-аватар. С версии 2.5.15 рамки обводят карточку баланса
+ * и вокруг аватара больше не рисуются.
+ */
 @Composable
 fun CloudAvatar(
     avatarId: String?,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
     contentDescription: String? = null,
-    frameId: String? = null,
-    /**
-     * Живые эффекты рамки: «дыхание» свечения и медленный оборот блика.
-     * По умолчанию выключены — в сетке 3×3 девять бесконечных анимаций
-     * грели бы кадры впустую. Включаем только на крупных превью
-     * (магазин рамок и маскот в карточке баланса).
-     */
-    animateFrame: Boolean = false,
     /**
      * Мимика персонажа: `HAPPY` — прищур и улыбка шире, `EXCITED` —
      * звёздочки в глазах. `NEUTRAL` по умолчанию сохраняет прежние лица.
@@ -158,34 +142,6 @@ fun CloudAvatar(
     expression: ClayAvatarExpression = ClayAvatarExpression.NEUTRAL
 ) {
     val type = cloudAvatarTypeOf(avatarId)
-    val frameType = avatarFrameTypeOf(frameId)
-
-    val framePulse: Float
-    val frameSpin: Float
-    if (animateFrame && frameType != AvatarFrameType.NONE) {
-        val motion = rememberInfiniteTransition(label = "avatarFrameMotion")
-        framePulse = motion.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(FRAME_PULSE_MS, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "framePulse"
-        ).value
-        frameSpin = motion.animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(FRAME_SPIN_MS, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "frameSpin"
-        ).value
-    } else {
-        framePulse = 0f
-        frameSpin = 0f
-    }
 
     val mod = if (contentDescription != null) {
         modifier.semantics { this.contentDescription = contentDescription }
@@ -197,9 +153,6 @@ fun CloudAvatar(
         RasterAvatarArt(
             type = type,
             expression = expression,
-            frameType = frameType,
-            framePulse = framePulse,
-            frameSpin = frameSpin,
             side = size,
             modifier = mod
         )
@@ -253,8 +206,6 @@ fun CloudAvatar(
             // Слой 3: маленькие облачка снизу (по краям, чтобы не спорить с лапками)
             drawMiniCloudUnit(22f, 93f, 8f, outline)
             drawMiniCloudUnit(78f, 94f, 6.5f, outline)
-            // Слой 4: рамка аватара (вокруг головы, не перекрывая лицо)
-            drawAvatarFrame(frameType, pulse = framePulse, spin = frameSpin)
         }
     }
 }

@@ -29,7 +29,6 @@ import com.example.familibalance.util.FeedbackManager
 @Composable
 internal fun AvatarShopContent(
     currentAvatar: String?,
-    currentFrameId: String,
     unlockedAvatars: List<String>,
     claimedAchievementTitles: Set<String>,
     balance: Int,
@@ -64,7 +63,6 @@ internal fun AvatarShopContent(
             )
             AvatarShopCard(
                 type = type,
-                frameId = currentFrameId,
                 state = state,
                 balance = balance,
                 onClick = {

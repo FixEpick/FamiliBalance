@@ -1,6 +1,5 @@
 package com.example.familibalance.ui.theme.avatar
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,24 +9,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
-import com.example.familibalance.ui.theme.AvatarFrameType
 import com.example.familibalance.ui.theme.CloudAvatarType
-
-/**
- * Радиус кольца рамки в растровом режиме (система координат 100×100).
- * Кольцо рисуется под персонажем — как аура вокруг фигуры, поэтому
- * не перекрывает лицо и детали.
- */
-internal const val RASTER_FRAME_RADIUS = 43f
-
-/** Центр кольца рамки в растровом режиме — ровно центр контейнера. */
-internal val RASTER_FRAME_CENTER = Offset(50f, 50f)
 
 /**
  * Замена мимики для растровых аватаров.
@@ -51,23 +37,21 @@ internal data class RasterAvatarEmotion(val scale: Float, val tiltDegrees: Float
 /**
  * Растровый персонаж в квадратном контейнере [side].
  *
- * Порядок слоёв: рамка (под фигурой, как аура) → персонаж. Облако-подложка,
- * ореол и мини-облачка векторного режима не рисуются: у новых картинок
- * прозрачный фон и собственная композиция.
+ * Облако-подложка, ореол и мини-облачка векторного режима не рисуются:
+ * у новых картинок прозрачный фон и собственная композиция.
  *
  * Пропорции не искажаются: `ContentScale.Fit` вписывает картинку в область,
  * у которой высота равна [RasterAvatarFit.heightFraction], а ширина ограничена
  * [MAX_AVATAR_WIDTH_FRACTION] — так широкие персонажи (ниндзя, дракон) не
  * вылезают за карточку и не перевешивают остальных в сетке 3×3.
  * Закрытый аватар обесцвечивается тем же [clayMuted], что и в векторном режиме.
+ *
+ * Рамки вокруг аватара с 2.5.15 не рисуются — они обводят карточку баланса.
  */
 @Composable
 internal fun RasterAvatarArt(
     type: CloudAvatarType,
     expression: ClayAvatarExpression,
-    frameType: AvatarFrameType,
-    framePulse: Float,
-    frameSpin: Float,
     side: Dp,
     modifier: Modifier = Modifier
 ) {
@@ -84,23 +68,7 @@ internal fun RasterAvatarArt(
             .clayMuted(expression == ClayAvatarExpression.LOCKED),
         contentAlignment = Alignment.Center
     ) {
-        // Слой 1: рамка под персонажем (не перекрывает фигуру).
-        if (frameType != AvatarFrameType.NONE) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val unit = size.width / 100f
-                withTransform({ scale(unit, unit, Offset.Zero) }) {
-                    drawAvatarFrame(
-                        type = frameType,
-                        pulse = framePulse,
-                        spin = frameSpin,
-                        center = RASTER_FRAME_CENTER,
-                        ringRadius = RASTER_FRAME_RADIUS
-                    )
-                }
-            }
-        }
-
-        // Слой 2: сам персонаж. Пропорции сохраняет ContentScale.Fit.
+        // Персонаж. Пропорции сохраняет ContentScale.Fit.
         Image(
             painter = painterResource(type.artworkRes()),
             contentDescription = null,

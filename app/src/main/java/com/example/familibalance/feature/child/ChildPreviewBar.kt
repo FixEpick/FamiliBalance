@@ -1,6 +1,7 @@
 package com.example.familibalance.feature.child
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import com.example.familibalance.R
 import com.example.familibalance.ui.theme.AccentColor
 import com.example.familibalance.ui.theme.AppThemeConfig
+import com.example.familibalance.ui.theme.AvatarFrameType
 import com.example.familibalance.ui.theme.CloudGlyph
 import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.GlassBackground
@@ -52,6 +54,51 @@ internal fun ThemePreviewBar(
     } else {
         stringResource(R.string.theme_preview_title, title)
     }
+    PreviewBar(
+        title = previewTitle,
+        rule = theme.unlockRule,
+        balance = balance,
+        onBuy = onBuy,
+        onClose = onClose
+    )
+}
+
+/**
+ * Плашка живой примерки рамки карточки баланса — аналог [ThemePreviewBar]:
+ * показывается, когда шторка магазина закрыта, а примерка идёт.
+ */
+@Composable
+internal fun FramePreviewBar(
+    frame: AvatarFrameType,
+    balance: Int,
+    secondsLeft: Int = 0,
+    onBuy: () -> Unit,
+    onClose: () -> Unit
+) {
+    val title = stringResource(frame.titleRes)
+    val previewTitle = if (secondsLeft > 0) {
+        stringResource(R.string.frame_preview_title_timer, title, secondsLeft)
+    } else {
+        stringResource(R.string.frame_preview_title, title)
+    }
+    PreviewBar(
+        title = previewTitle,
+        rule = frame.unlockRule,
+        balance = balance,
+        onBuy = onBuy,
+        onClose = onClose
+    )
+}
+
+/** Общая раскладка плашки предпросмотра (тема и рамка выглядят одинаково). */
+@Composable
+private fun PreviewBar(
+    title: String,
+    rule: ThemeUnlockRule,
+    balance: Int,
+    onBuy: () -> Unit,
+    onClose: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -65,23 +112,20 @@ internal fun ThemePreviewBar(
         ClayIcon(type = CloudIconType.EYE, size = 18.dp)
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = previewTitle,
+            text = title,
             color = TextPrimary,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             modifier = Modifier.weight(1f)
         )
-        when (val rule = theme.unlockRule) {
+        when (rule) {
             is ThemeUnlockRule.Paid -> {
                 if (balance >= rule.price) {
                     val priceLabel = currencyString(R.string.theme_price, rule.price)
                     TextButton(
                         onClick = onBuy,
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                            horizontal = 8.dp,
-                            vertical = 4.dp
-                        )
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.theme_buy_for, priceLabel),

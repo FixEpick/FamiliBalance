@@ -14,6 +14,7 @@ import com.example.familibalance.ui.theme.DefaultUnlockedThemeIds
 import com.example.familibalance.ui.theme.ThemeUnlockRule
 import com.example.familibalance.ui.theme.CloudAvatarType
 import com.example.familibalance.ui.theme.achievementAvatarIds
+import com.example.familibalance.ui.theme.achievementFrameIds
 import com.example.familibalance.ui.theme.achievementThemeIds
 import com.example.familibalance.ui.theme.cloudAvatarTypeOf
 import com.example.familibalance.ui.theme.isFrameUnlocked
@@ -156,13 +157,16 @@ internal fun ChildProfileState.withAchievementThemesUnlocked(): ChildProfileStat
         .toSet()
     val earned = achievementThemeIds(claimedTitles)
     val earnedAvatars = achievementAvatarIds(claimedTitles)
-    if (earned.isEmpty() && earnedAvatars.isEmpty()) return this
+    val earnedFrames = achievementFrameIds(claimedTitles)
+    if (earned.isEmpty() && earnedAvatars.isEmpty() && earnedFrames.isEmpty()) return this
     val missing = earned.filterNot { it in unlockedThemes }
     val missingAvatars = earnedAvatars.filterNot { it in unlockedAvatars }
-    if (missing.isEmpty() && missingAvatars.isEmpty()) return this
+    val missingFrames = earnedFrames.filterNot { it in unlockedFrames }
+    if (missing.isEmpty() && missingAvatars.isEmpty() && missingFrames.isEmpty()) return this
     return copy(
         unlockedThemes = if (missing.isEmpty()) unlockedThemes else unlockedThemes + missing,
-        unlockedAvatars = if (missingAvatars.isEmpty()) unlockedAvatars else unlockedAvatars + missingAvatars
+        unlockedAvatars = if (missingAvatars.isEmpty()) unlockedAvatars else unlockedAvatars + missingAvatars,
+        unlockedFrames = if (missingFrames.isEmpty()) unlockedFrames else unlockedFrames + missingFrames
     )
 }
 
@@ -267,13 +271,14 @@ fun MainViewModel.purchaseAvatar(userId: String, avatarId: String): Boolean {
 }
 
 /**
- * Выбор рамки аватара: применяется только если рамка открыта
- * (бесплатная, купленная или достигнут нужный уровень).
+ * Выбор рамки карточки баланса: применяется только если рамка открыта
+ * (бесплатная, купленная, достигнут уровень или заявлено достижение).
  */
 fun MainViewModel.selectFrame(userId: String, frameId: String) {
     val profile = familyRepository.getChild(userId) ?: return
     val type = AvatarFrameType.entries.firstOrNull { it.name == frameId } ?: return
-    if (!type.isFrameUnlocked(profile.unlockedFrames, profile.level)) return
+    val claimedTitles = profile.achievements.filter { it.isClaimed }.map { it.title }.toSet()
+    if (!type.isFrameUnlocked(profile.unlockedFrames, profile.level, claimedTitles)) return
     if (profile.selectedFrameId == frameId) return
     updateChildProfile(profile.copy(selectedFrameId = frameId))
 }

@@ -72,7 +72,6 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun AvatarShopCard(
     type: CloudAvatarType,
-    frameId: String,
     state: AvatarCardState,
     balance: Int,
     onClick: () -> Unit
@@ -188,7 +187,6 @@ internal fun AvatarShopCard(
             CloudAvatar(
                 avatarId = type.name,
                 size = 76.dp,
-                frameId = frameId,
                 expression = when {
                     isSelected -> ClayAvatarExpression.HAPPY
                     isLocked -> ClayAvatarExpression.LOCKED

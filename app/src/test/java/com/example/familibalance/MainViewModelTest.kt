@@ -983,32 +983,32 @@ class MainViewModelTest {
         assertEquals(3, updated.perfectDaysStreak) // комната не выполнена — серия не меняется
     }
 
-    // ---------- Рамки аватара ----------
+    // ---------- Рамки карточки баланса ----------
 
     @Test
     fun `purchaseFrame deducts balance unlocks and selects frame with history invariant`() {
         repository.children["user_1"] = createChild().copy(balance = 200)
 
-        val ok = viewModel.purchaseFrame("user_1", "NEON")
+        val ok = viewModel.purchaseFrame("user_1", "NEON_TECH")
 
         assertTrue(ok)
         val updated = repository.children["user_1"]!!
-        assertEquals(80, updated.balance) // 200 - 120
-        assertTrue("NEON" in updated.unlockedFrames)
-        assertEquals("NEON", updated.selectedFrameId)
+        assertEquals(50, updated.balance) // 200 - 150
+        assertTrue("NEON_TECH" in updated.unlockedFrames)
+        assertEquals("NEON_TECH", updated.selectedFrameId)
         val entry = updated.historyItems.first { it.type == HistoryType.FRAME_PURCHASE }
-        assertEquals(-120, entry.amountValue)
-        assertEquals("NEON", entry.arg)
+        assertEquals(-150, entry.amountValue)
+        assertEquals("NEON_TECH", entry.arg)
         // Инвариант: дельта баланса = сумма historyItems
         val historySum = updated.historyItems.sumOf { it.amountValue ?: 0 }
-        assertEquals(-120, historySum)
+        assertEquals(-150, historySum)
     }
 
     @Test
     fun `purchaseFrame fails without enough balance`() {
         repository.children["user_1"] = createChild().copy(balance = 100)
 
-        assertFalse(viewModel.purchaseFrame("user_1", "NEON")) // 120 > 100
+        assertFalse(viewModel.purchaseFrame("user_1", "FIRE")) // 150 > 100
 
         val updated = repository.children["user_1"]!!
         assertEquals(100, updated.balance)
@@ -1018,19 +1018,19 @@ class MainViewModelTest {
 
     @Test
     fun `level frames unlock by level and cannot be purchased`() {
-        // GUARDIAN открывается с 10 уровня.
-        repository.children["user_1"] = createChild().copy(level = 10, balance = 500)
-        viewModel.selectFrame("user_1", "GUARDIAN")
-        assertEquals("GUARDIAN", repository.children["user_1"]!!.selectedFrameId)
+        // NATURE_WOOD открывается с 5 уровня.
+        repository.children["user_1"] = createChild().copy(level = 5, balance = 500)
+        viewModel.selectFrame("user_1", "NATURE_WOOD")
+        assertEquals("NATURE_WOOD", repository.children["user_1"]!!.selectedFrameId)
 
-        // На 9 уровне — нет.
-        repository.children["user_2"] = createChild("user_2").copy(level = 9, balance = 500)
-        viewModel.selectFrame("user_2", "GUARDIAN")
+        // На 4 уровне — нет.
+        repository.children["user_2"] = createChild("user_2").copy(level = 4, balance = 500)
+        viewModel.selectFrame("user_2", "NATURE_WOOD")
         assertEquals("NONE", repository.children["user_2"]!!.selectedFrameId)
 
         // Рамки за уровень не покупаются за монеты.
-        assertFalse(viewModel.purchaseFrame("user_1", "ROYAL_GOLD"))
-        assertFalse(viewModel.purchaseFrame("user_1", "GUARDIAN"))
+        assertFalse(viewModel.purchaseFrame("user_1", "ICE_CRYSTAL"))
+        assertFalse(viewModel.purchaseFrame("user_1", "NATURE_WOOD"))
         assertEquals(500, repository.children["user_1"]!!.balance)
     }
 

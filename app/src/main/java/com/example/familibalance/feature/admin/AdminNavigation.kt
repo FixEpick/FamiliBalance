@@ -120,8 +120,7 @@ fun AdminTopBar(
                             }
                             CloudAvatar(
                                 avatarId = profile.avatar,
-                                size = 22.dp,
-                                frameId = profile.selectedFrameId
+                                size = 22.dp
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(

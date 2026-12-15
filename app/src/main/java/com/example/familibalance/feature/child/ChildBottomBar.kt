@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.example.familibalance.feature.child.components.CameraCaptureVisibility
 import com.example.familibalance.ui.components.PulseBadge
 import com.example.familibalance.ui.theme.AppThemeConfig
+import com.example.familibalance.ui.theme.AvatarFrameType
 import com.example.familibalance.ui.theme.CloudIconType
 import com.example.familibalance.ui.theme.CloudStyleIcon
 import com.example.familibalance.ui.theme.LocalAppPalette
@@ -58,12 +59,16 @@ internal fun ChildBottomBar(
     balance: Int,
     previewTheme: AppThemeConfig?,
     previewSecondsLeft: Int,
+    /** Примеряемая рамка карточки баланса (живой предпросмотр). */
+    previewFrame: AvatarFrameType?,
     showThemeSheet: Boolean,
     hasClaimableTasks: Boolean,
     hasClaimableAchievements: Boolean,
     onNavigateToTab: (Any) -> Unit,
     onBuyPreviewTheme: () -> Unit,
-    onClosePreview: () -> Unit
+    onClosePreview: () -> Unit,
+    onBuyPreviewFrame: () -> Unit,
+    onCloseFramePreview: () -> Unit
 ) {
     Column {
         if (previewTheme != null && !showThemeSheet) {
@@ -76,6 +81,16 @@ internal fun ChildBottomBar(
             )
             // Отступ от нижней навигации: баннер предпросмотра не должен
             // прилипать к панели вкладок.
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+        if (previewFrame != null && !showThemeSheet) {
+            FramePreviewBar(
+                frame = previewFrame,
+                balance = balance,
+                secondsLeft = previewSecondsLeft,
+                onBuy = onBuyPreviewFrame,
+                onClose = onCloseFramePreview
+            )
             Spacer(modifier = Modifier.height(6.dp))
         }
 
