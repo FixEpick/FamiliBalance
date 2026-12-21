@@ -20,20 +20,44 @@
 -- 1. Supabase → Authentication → Providers → включить Anonymous Sign-Ins
 --    (без этого регистрация ребёнка падает с errcode 28000: «нет auth.uid()»).
 --
--- 2. Выполнить миграции по порядку (SQL Editor или supabase CLI):
+-- 2. Выполнить ВСЕ миграции из supabase/migrations/ строго по возрастанию
+--    даты в имени файла (порядок = алфавитный порядок имён):
 --
 --      20261119000000_device_tokens.sql
 --      20261120000000_family_profiles_updated_at.sql
---      20261127000000_family_profiles_rls.sql
 --      20261126000000_device_tokens_rls_fix.sql
+--      20261127000000_family_profiles_rls.sql
 --      20261128000000_family_profiles_state_version.sql
 --      20261129000000_family_profiles_version_trigger.sql
 --      20261201000000_device_tokens_rls_fix_v2.sql
 --      20261209000000_register_child_profile.sql
 --      20261213000000_child_session_rebind.sql
 --      20261214000000_security_hardening.sql   <-- PIN, Storage, привязка
+--      20261215000000_drop_legacy_policies.sql
+--      20261216000000_private_quest_photos.sql
+--      20261217000000_child_pins_table.sql
+--      20261218000000_schema_baseline.sql       <-- DDL family_profiles + name + approve_child_profile
+--      20261218000001_schema_sync_live.sql      <-- protect/auto_link триггеры, child_invites, инвайты, device_tokens select
 --
 --    Все миграции идемпотентны: повторный прогон не ломает данные.
+--
+--    ВАЖНО (сверено с живой БД 2026-12-18):
+--      * DDL family_profiles и RPC approve_child_profile добавлены миграцией
+--        20261218 — до неё схему нельзя было поднять с нуля по репозиторию;
+--      * миграция 20261218 также ДОБАВЛЯЕТ колонку name (её пишет
+--        register_child_profile — без неё RPC падал);
+--      * 20261218000001 добавляет объекты, которые были только в живой БД:
+--        protect_family_profile_fields + trg_protect_profile,
+--        auto_link_parent_by_email + trg_auto_link_parent,
+--        child_invites + RLS + политика parent_invites,
+--        RPC validate_invite / redeem_invite, политика device_tokens_select_own;
+--      * approve_child_profile УСИЛЕН (SEC-16): раньше условие
+--        `parent_email is null` пропускало любого авторизованного (в т.ч.
+--        анонимную сессию ребёнка).
+--
+--    Путь инвайтов в UI отсутствует: AuthRepository.createInvite/validateInvite/
+--    redeemInvite — мёртвый код (и его контракт не совпадает с RPC: клиент ждёт
+--    child_id/expires_at/token, RPC отдаёт child_profile_id/child_email).
 --
 -- 3. Проверить, что защита включена:
 --

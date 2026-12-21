@@ -34,6 +34,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlin.time.Clock
@@ -85,6 +87,25 @@ object SupabaseManager {
     }
 
     /**
+     * Хук «общий pull из облака завершён». Регистрируется репозиторием:
+     * после pull пробуем дослать dirty-профили (иначе после смены сессии
+     * или ручной синхронизации несинхронизированные изменения ждали бы
+     * следующего повода). Точечный pull (onlyChildId != null) хук не зовёт —
+     * он идёт сразу после push и дал бы каскад push→pull→push.
+     */
+    @Volatile
+    var onCloudRefresh: (() -> Unit)? = null
+
+    /**
+     * Мьютекс ensureSession: без него параллельные вызовы (MainViewModel.init,
+     * ProfilePush, loadProfilesFromCloud, registerPendingProfile, claimChildProfile,
+     * PushTokenRegistrar) создавали ДВЕ анонимные сессии за одну миллисекунду —
+     * сохранённой оставалась последняя, а привязанный к строке auth_user_id
+     * оставался от прежней (инцидент 2026-12-21 07:44 UTC).
+     */
+    private val sessionMutex = Mutex()
+
+    /**
      * Гарантирует наличие сессии перед синхронизацией.
      * Ждёт завершения загрузки сохранённой сессии (до 5 сек), чтобы не создать
      * анонимную сессию поверх валидной родительской. Если пользователя нет
@@ -92,25 +113,35 @@ object SupabaseManager {
      * push/upsert отклоняются, а dirty-профили навсегда блокируют isSynced.
      */
     suspend fun ensureSession() {
-        Log.d("SupabaseManager", "Connecting to URL: ${BuildConfig.SUPABASE_URL}")
-        val supabase = client ?: return
-        withTimeoutOrNull(5_000) {
-            supabase.auth.sessionStatus.first { it !is SessionStatus.Initializing }
-        }
-        val hasUser = runCatching { supabase.auth.currentUserOrNull() }.getOrNull() != null
-        if (!hasUser) {
-            runCatching { supabase.auth.signInAnonymously() }
-                .onFailure { Log.w("SupabaseManager", "signInAnonymously failed: ${it.message}") }
-            return
-        }
-        // После долгого простоя access token протухает: первый запрос уходит
-        // с expired token, и SDK тратит round-trip на авто-refresh. Обновляем
-        // заранее, если токен истёк или истекает в ближайшие 2 минуты.
-        val expiresAt = runCatching { supabase.auth.currentSessionOrNull()?.expiresAt }
-            .getOrNull()
-        if (expiresAt != null && expiresAt - Clock.System.now() < 120.seconds) {
-            runCatching { supabase.auth.refreshCurrentSession() }
-                .onFailure { Log.w("SupabaseManager", "refreshCurrentSession failed: ${it.message}") }
+        sessionMutex.withLock {
+            Log.d("SupabaseManager", "Connecting to URL: ${BuildConfig.SUPABASE_URL}")
+            val supabase = client ?: return@withLock
+            withTimeoutOrNull(5_000) {
+                supabase.auth.sessionStatus.first { it !is SessionStatus.Initializing }
+            }
+            // double-check ПОД мьютексом: пока ждали восстановления сессии,
+            // её мог создать соседний вызов — повторный signInAnonymously
+            // недопустим (сменил бы uid уже идущему push).
+            val hasUser = runCatching { supabase.auth.currentUserOrNull() }.getOrNull() != null
+            if (!hasUser) {
+                runCatching { supabase.auth.signInAnonymously() }
+                    .onFailure { Log.w("SupabaseManager", "signInAnonymously failed: ${it.message}") }
+                    .onSuccess {
+                        val tail = runCatching { supabase.auth.currentUserOrNull()?.id }
+                            .getOrNull()?.takeLast(8)
+                        Log.d("SupabaseManager", "signInAnonymously: создана анонимная сессия ...$tail")
+                    }
+                return@withLock
+            }
+            // После долгого простоя access token протухает: первый запрос уходит
+            // с expired token, и SDK тратит round-trip на авто-refresh. Обновляем
+            // заранее, если токен истёк или истекает в ближайшие 2 минуты.
+            val expiresAt = runCatching { supabase.auth.currentSessionOrNull()?.expiresAt }
+                .getOrNull()
+            if (expiresAt != null && expiresAt - Clock.System.now() < 120.seconds) {
+                runCatching { supabase.auth.refreshCurrentSession() }
+                    .onFailure { Log.w("SupabaseManager", "refreshCurrentSession failed: ${it.message}") }
+            }
         }
     }
 
@@ -179,7 +210,9 @@ object SupabaseManager {
 
     /**
      * Останавливает Realtime-подписку: отменяет job и закрывает канал.
-     * Вызывается при ON_STOP — в фоне WebSocket не нужен (экономия батареи).
+     * Вызывается при выходе из аккаунта (AppNavGraph) — перед очисткой
+     * локального состояния, иначе фоновая подписка «воскресит» профили.
+     * В фоне (ON_STOP) подписка живёт намеренно — см. AppSessionEffects.
      * Повторный startRealtimeSync после этого создаст подписку заново.
      */
     fun stopRealtimeSync() {
@@ -196,17 +229,22 @@ object SupabaseManager {
     }
 
     /**
-     * Ручная перезагрузка всех видимых профилей из облака.
-     * Вызывается кнопкой «Синхронизировать с сервером» — pull-часть синхронизации.
+     * Перезагрузка видимых профилей из облака (pull-часть синхронизации).
+     *
+     * @param full true — полный pull (cold start, смена сессии);
+     *             false — инкрементальный (только изменённые после курсора).
+     * @param onlyChildId точечный pull одного профиля (сразу после его push).
      */
-    fun refreshFromCloud(context: Context) = ProfileSync.refreshFromCloud(context)
+    fun refreshFromCloud(context: Context, full: Boolean = false, onlyChildId: String? = null) =
+        ProfileSync.refreshFromCloud(context, full = full, onlyChildId = onlyChildId)
 
     /**
      * Suspend-вариант pull: ждёт завершения загрузки профилей.
      * Используется в pull-before-push (syncNow), чтобы push не ушёл
      * со stale-снапшотом до применения свежих данных из облака.
      */
-    suspend fun pullFromCloud(context: Context) = ProfileSync.loadProfilesFromCloud(context)
+    suspend fun pullFromCloud(context: Context, full: Boolean = false) =
+        ProfileSync.loadProfilesFromCloud(context, full = full)
 
     /**
      * Отправляет обновлённое состояние конкретного ребёнка в Supabase

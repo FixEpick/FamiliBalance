@@ -51,14 +51,21 @@ object NetworkMonitor {
     private fun setOnline(online: Boolean) {
         val wasOnline = _isOnline.value
         _isOnline.value = online
-        // Уведомляем только о восстановлении сети
+        // Уведомляем только о восстановлении сети.
+        // Снимок под локом: слушатель может добавиться/удалиться из другого потока.
         if (online && !wasOnline) {
-            listeners.forEach { it(true) }
+            synchronized(listeners) { listeners.toList() }.forEach { it(true) }
         }
     }
 
     @Synchronized
     fun addListener(listener: (Boolean) -> Unit) {
-        listeners.add(listener)
+        synchronized(listeners) { listeners.add(listener) }
+    }
+
+    /** Отписка от событий сети (например, при освобождении ресурсов в тестах). */
+    @Synchronized
+    fun removeListener(listener: (Boolean) -> Unit) {
+        synchronized(listeners) { listeners.remove(listener) }
     }
 }

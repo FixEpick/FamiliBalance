@@ -1,38 +1,27 @@
 package com.example.familibalance.data.supabase
 
 import android.content.Context
-import android.net.Uri
-import androidx.core.net.toUri
 import android.util.Log
-import com.example.familibalance.data.model.ChildProfileDto
 import com.example.familibalance.data.model.ChildProfileState
 import com.example.familibalance.data.repository.SyncStatus
-import com.example.familibalance.data.storage.AppSharedState
 import com.example.familibalance.data.storage.AppStateStorage
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.rpc
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.time.OffsetDateTime
 
 @Serializable
 data class FamilyProfileRow(
@@ -64,13 +53,29 @@ data class FamilyProfileRowTs(
 data class SaveProfileResponse(
     val success: Boolean,
     @SerialName("current_version") val currentVersion: Long = 0,
-    @SerialName("actual_state") val actualState: String? = null
+    @SerialName("actual_state") val actualState: String? = null,
+    /**
+     * Причина отказа (миграция 20261219000000):
+     * 'ok' | 'conflict' | 'auth_mismatch' | 'signup_required'.
+     * null — старый сервер без поля (обратная совместимость).
+     */
+    val reason: String? = null
 )
 
-/** Синхронизация профилей: pull из облака, push в облако, фильтрация видимости. */
+/**
+ * Синхронизация профилей: pull из облака, регистрация pending-заявок,
+ * фильтрация видимости и разрешение конфликтов.
+ *
+ * Push-часть (загрузка фото, save_profile_state, fallback-upsert) вынесена
+ * в [ProfilePush] — см. [pushChildProfile].
+ */
 internal object ProfileSync {
 
-    private val pushMutex = Mutex()
+    /** Значения поля reason в ответе save_profile_state. */
+    const val REASON_OK = "ok"
+    const val REASON_CONFLICT = "conflict"
+    const val REASON_AUTH_MISMATCH = "auth_mismatch"
+    const val REASON_SIGNUP_REQUIRED = "signup_required"
 
     /**
      * Техническая причина последнего сбоя отправки pending-заявки.
@@ -131,19 +136,61 @@ internal object ProfileSync {
         AppStateStorage.serializeSingleChild(child)
 
     /** JSON для чтения stateUpdatedAt из удалённого state_json (last-writer-wins). */
-    private val stateJsonFormat = Json {
+    internal val stateJsonFormat = Json {
         ignoreUnknownKeys = true
         isLenient = true
         coerceInputValues = true
     }
 
-    /** Загружает строки family_profiles и применяет видимые текущему пользователю. */
-    suspend fun loadProfilesFromCloud(context: Context) {
+    /**
+     * Курсор инкрементального pull: `updated_at > (since − overlapSec)`.
+     *
+     * Запас [overlapSec] секунд компенсирует расхождение часов и границу
+     * секунды — строки, изменённые в тот же момент, что и курсор, не теряются
+     * (повторно применённая строка отсеивается LWW в applyRemoteChildJsonAsync).
+     * null — курсора нет / не распознан: нужен полный pull.
+     */
+    internal fun pullSinceIso(since: String?, overlapSec: Long = 60): String? {
+        if (since.isNullOrBlank()) return null
+        val instant = runCatching { OffsetDateTime.parse(since).toInstant() }.getOrNull() ?: return null
+        return instant.minusSeconds(overlapSec).toString()
+    }
+
+    /** Самый свежий серверный updated_at выборки — новый курсор pull. */
+    internal fun maxUpdatedAt(rows: List<FamilyProfileRowTs>): String? =
+        rows.mapNotNull { it.updatedAt?.takeIf { ts -> ts.isNotBlank() } }
+            .reduceOrNull { a, b -> if (SyncStatus.isTsNewer(b, a)) b else a }
+
+    /**
+     * Загружает строки family_profiles и применяет видимые текущему пользователю.
+     *
+     * @param full true — забрать все видимые строки (cold start, смена сессии);
+     *             false — только изменённые после курсора [SyncStatus.lastPullAt].
+     * @param onlyChildId точечный pull одного профиля (сразу после его push).
+     */
+    suspend fun loadProfilesFromCloud(
+        context: Context,
+        full: Boolean = false,
+        onlyChildId: String? = null
+    ) {
         val supabase = SupabaseManager.client ?: return
         SupabaseManager.ensureSession()
         try {
+            val since: String? =
+                if (full || onlyChildId != null) null else pullSinceIso(SyncStatus.lastPullAt())
+
             val rows = supabase.from("family_profiles")
-                .select(columns = Columns.list("user_id", "state_json", "parent_user_id", "parent_email", "auth_user_id", "status", "updated_at", "state_version"))
+                .select(
+                    columns = Columns.list(
+                        "user_id", "state_json", "parent_user_id", "parent_email",
+                        "auth_user_id", "status", "updated_at", "state_version"
+                    )
+                ) {
+                    when {
+                        onlyChildId != null -> filter { eq("user_id", onlyChildId) }
+                        since != null -> filter { gt("updated_at", since) }
+                    }
+                }
                 .decodeList<FamilyProfileRowTs>()
 
             val currentUser = runCatching { supabase.auth.currentUserOrNull() }.getOrNull()
@@ -152,8 +199,17 @@ internal object ProfileSync {
 
             rows.filter { isRowVisibleToUser(it, uid, email) }
                 .forEach { row ->
-                    AppStateStorage.applyRemoteChildJsonAsync(context, row.user_id, row.state_json, row.parentUserId, row.status, row.authUserId, row.updatedAt, row.stateVersion)
+                    AppStateStorage.applyRemoteChildJsonAsync(
+                        context, row.user_id, row.state_json, row.parentUserId,
+                        row.status, row.authUserId, row.updatedAt, row.stateVersion
+                    )
                 }
+
+            // Курсор двигаем только общим pull (не точечным): иначе строки
+            // других детей, не попавшие в выборку, были бы пропущены навсегда.
+            if (onlyChildId == null) {
+                SyncStatus.setLastPullAt(maxUpdatedAt(rows))
+            }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Log.e("SupabaseManager", "Ошибка загрузки профилей из облака: ${e.message}")
@@ -164,10 +220,14 @@ internal object ProfileSync {
      * Ручная перезагрузка всех видимых профилей из облака.
      * Вызывается кнопкой «Синхронизировать с сервером» — pull-часть синхронизации.
      */
-    fun refreshFromCloud(context: Context) {
+    fun refreshFromCloud(context: Context, full: Boolean = false, onlyChildId: String? = null) {
         if (SupabaseManager.client == null) return
         SupabaseManager.scope.launch(SupabaseManager.exceptionHandler) {
-            loadProfilesFromCloud(context)
+            loadProfilesFromCloud(context, full = full, onlyChildId = onlyChildId)
+            // Общий pull — повод дослать dirty-профили (например, после смены
+            // сессии или ручной синхронизации). Точечный pull идёт сразу после
+            // push и хук не дёргает, иначе получился бы каскад push→pull→push.
+            if (onlyChildId == null) SupabaseManager.onCloudRefresh?.invoke()
         }
     }
 
@@ -314,311 +374,10 @@ internal object ProfileSync {
 
     /**
      * Отправляет обновлённое состояние конкретного ребёнка в Supabase
-     * через RPC save_profile_state в последовательной очереди (pushMutex).
+     * через RPC save_profile_state в последовательной очереди (см. [ProfilePush]).
      */
-    fun pushChildProfile(context: Context, child: ChildProfileState, onResult: ((Boolean) -> Unit)? = null) {
-        if (child.status == "pending") {
-            onResult?.invoke(false)
-            return
-        }
-        val supabase = SupabaseManager.client ?: run {
-            onResult?.invoke(false)
-            return
-        }
-
-        SupabaseManager.scope.launch(SupabaseManager.exceptionHandler) {
-            // onResult должен вызваться РОВНО один раз на любом пути выхода
-            // (успех, конфликт версий, uploadFailed, нет сессии, сеть, отмена):
-            // FamilyRepositoryImpl считает pendingPushes по этому колбэку,
-            // пропущенный вызов вешал индикатор синхронизации до watchdog'а.
-            var reported = false
-            fun report(ok: Boolean) {
-                if (!reported) {
-                    reported = true
-                    onResult?.invoke(ok)
-                }
-            }
-            try {
-            SupabaseManager.ensureSession()
-            val sessionUid = runCatching { supabase.auth.currentUserOrNull()?.id }.getOrNull()
-            Log.d("SupabaseManager", "push ${child.id}: session=$sessionUid, вход в pushMutex")
-            pushMutex.withLock {
-                try {
-                    var hasUploadedNewPhoto = false
-                    var uploadFailed = false
-
-                    val closetUrl = child.closetPhotoUrl
-                    val roomUrl = child.roomPhotoUrl
-                    val diaryUrl = child.diaryPhotoUrl
-                    val bonusPhotos = child.bonusQuests.map { it.id to it.photoUrl }
-                    val customPhotos = child.customQuests.map { it.id to it.photoUrl }
-                    val pendingPhotos = child.pendingQuests.mapIndexed { i, q -> i to q.photoUri }
-
-                    suspend fun uploadIfLocal(current: String?): String? {
-                        if (current.isNullOrBlank()) return current
-                        // Уже в облаке: legacy http-ссылка или ПУТЬ в бакете
-                        // (с переходом на приватный бакет схема у пути пустая —
-                        // старая проверка по scheme «перезаливала» его как файл).
-                        if (PhotoStorage.isRemote(current)) return current
-                        val uri = runCatching { current.toUri() }.getOrNull() ?: return current
-                        val storagePath = withTimeoutOrNull(30_000) {
-                            PhotoStorage.uploadPhotoToStorage(context, child.id, uri)
-                        }
-                        if (storagePath == null) {
-                            uploadFailed = true
-                            return current
-                        }
-                        com.example.familibalance.util.PhotoStorage
-                            .deleteLocalFileIfPresent(context, current)
-                        hasUploadedNewPhoto = true
-                        return storagePath
-                    }
-
-                    val newCloset = uploadIfLocal(closetUrl)
-                    val newRoom = uploadIfLocal(roomUrl)
-                    val newDiary = uploadIfLocal(diaryUrl)
-                    val newBonus = bonusPhotos.map { (id, url) -> id to uploadIfLocal(url) }
-                    val newCustom = customPhotos.map { (id, url) -> id to uploadIfLocal(url) }
-
-                    val newPending = pendingPhotos.map { (index, uri) ->
-                        if (uri != null) {
-                            if (!PhotoStorage.isRemote(uri.toString())) {
-                                val storagePath = withTimeoutOrNull(30_000) {
-                                    PhotoStorage.uploadPhotoToStorage(context, child.id, uri)
-                                }
-                                if (storagePath != null) {
-                                    com.example.familibalance.util.PhotoStorage
-                                        .deleteLocalFileIfPresent(context, uri.toString())
-                                    hasUploadedNewPhoto = true
-                                    index to storagePath.toUri()
-                                } else {
-                                    uploadFailed = true
-                                    index to uri
-                                }
-                            } else index to uri
-                        } else index to uri
-                    }
-
-                    if (uploadFailed) {
-                        AppStateStorage.saveLocalOnly(context)
-                        SyncStatus.markDirty(child.id)
-                        report(false)
-                        Log.w("SupabaseManager", "Профиль ${child.id}: фото не загружено — state сохранен локально (PENDING), push отложен")
-                        return@withLock
-                    }
-
-                    val currentUser = runCatching { supabase.auth.currentUserOrNull() }.getOrNull()
-                    if (currentUser == null) {
-                        report(false)
-                        return@withLock
-                    }
-
-                    val updatedChild = withContext(Dispatchers.Main) {
-                        AppSharedState.write {
-                            val fresh = AppSharedState.children[child.id] ?: child
-                            var updated = fresh.copy(
-                                closetPhotoUrl = if (fresh.closetPhotoUrl == child.closetPhotoUrl) newCloset else fresh.closetPhotoUrl,
-                                roomPhotoUrl = if (fresh.roomPhotoUrl == child.roomPhotoUrl) newRoom else fresh.roomPhotoUrl,
-                                diaryPhotoUrl = if (fresh.diaryPhotoUrl == child.diaryPhotoUrl) newDiary else fresh.diaryPhotoUrl
-                            )
-
-                            newBonus.forEach { (id, url) ->
-                                val origUrl = child.bonusQuests.firstOrNull { it.id == id }?.photoUrl
-                                updated = updated.copy(
-                                    bonusQuests = updated.bonusQuests.map {
-                                        if (it.id == id && it.photoUrl == origUrl) it.copy(photoUrl = url) else it
-                                    }
-                                )
-                            }
-
-                            newCustom.forEach { (id, url) ->
-                                val origUrl = child.customQuests.firstOrNull { it.id == id }?.photoUrl
-                                updated = updated.copy(
-                                    customQuests = updated.customQuests.map {
-                                        if (it.id == id && it.photoUrl == origUrl) it.copy(photoUrl = url) else it
-                                    }
-                                )
-                            }
-
-                            newPending.forEach { (index, uri) ->
-                                val origUri = child.pendingQuests.getOrNull(index)?.photoUri
-                                if (index < updated.pendingQuests.size &&
-                                    updated.pendingQuests[index].photoUri == origUri &&
-                                    updated.pendingQuests[index].photoUri != uri
-                                ) {
-                                    updated = updated.copy(
-                                        pendingQuests = updated.pendingQuests.mapIndexed { i, q ->
-                                            if (i == index) q.copy(photoUri = uri) else q
-                                        }
-                                    )
-                                }
-                            }
-
-                            AppSharedState.putChild(updated)
-                            updated
-                        }
-                    }
-
-                    if (hasUploadedNewPhoto) {
-                        AppStateStorage.saveLocalOnly(context)
-                    }
-
-                    SyncStatus.markDirty(child.id)
-                    val sessionParentUid = currentUser.id.takeIf { !currentUser.email.isNullOrBlank() }
-                    val sessionAuthUid = currentUser.id.takeIf { currentUser.email.isNullOrBlank() }
-                    val authId = updatedChild.authUserId.ifBlank { sessionAuthUid.orEmpty() }
-                    val parentId = updatedChild.parentUserId.ifBlank { sessionParentUid.orEmpty() }
-
-                    var currentChildToPush = updatedChild
-                    var success = false
-                    var attempts = 0
-
-                    while (attempts < 2 && !success) {
-                        attempts++
-                        // VER: ожидаемая версия строки = payload - 1 (см. pushVersionsFor).
-                        val versions = pushVersionsFor(currentChildToPush.stateVersion)
-                        val jsonString = buildPushStateJson(currentChildToPush)
-
-                        val respResult = runCatching {
-                            val result = supabase.postgrest.rpc(
-                                "save_profile_state",
-                                buildJsonObject {
-                                    put("p_user_id", JsonPrimitive(child.id))
-                                    put("p_new_state", JsonPrimitive(jsonString))
-                                    put("p_expected_version", JsonPrimitive(versions.expected))
-                                }
-                            )
-                            val element = Json.parseToJsonElement(result.data)
-                            val obj = when (element) {
-                                is JsonArray -> element.firstOrNull() as? JsonObject
-                                is JsonObject -> element
-                                else -> null
-                            }
-                            if (obj != null) {
-                                SaveProfileResponse(
-                                    success = obj["success"]?.jsonPrimitive?.contentOrNull?.toBoolean() ?: false,
-                                    currentVersion = obj["current_version"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L,
-                                    actualState = obj["actual_state"]?.jsonPrimitive?.contentOrNull
-                                )
-                            } else null
-                        }
-                        respResult.exceptionOrNull()?.let { e ->
-                            if (e is CancellationException) throw e
-                            Log.e("SupabaseManager", "Профиль ${child.id}: save_profile_state упал: ${e.message}", e)
-                        }
-                        val resp = respResult.getOrNull()
-                        Log.d(
-                            "SupabaseManager",
-                            "push ${child.id}: resp success=${resp?.success} current_version=${resp?.currentVersion} null=${resp == null} expected=${versions.expected}"
-                        )
-
-                        if (resp?.success == true) {
-                            success = true
-                            val newVersion = resp.currentVersion
-                            val now = System.currentTimeMillis()
-                            AppSharedState.write {
-                                AppSharedState.children[child.id]?.let { c ->
-                                    AppSharedState.putChild(
-                                        c.copy(
-                                            stateVersion = newVersion,
-                                            stateUpdatedAt = maxOf(c.stateUpdatedAt, now)
-                                        )
-                                    )
-                                }
-                            }
-                            AppStateStorage.saveLocalOnly(context)
-                            SyncStatus.markClean(child.id)
-                            report(true)
-                            Log.d("SupabaseManager", "Профиль ${child.id}: save_profile_state success, version=$newVersion")
-                        } else if (resp != null && !resp.success) {
-                            if (resp.currentVersion == 0L || resp.actualState.isNullOrBlank()) {
-                                Log.d("SupabaseManager", "Профиль ${child.id}: save_profile_state вернул success=false (version=0 или пустой state), выполняем прямой fallback upsert")
-                                // Версия уже инкрементирована локально — пишем её как есть,
-                                // иначе триггер увидит расхождение с state_json.
-                                val nextVersion = versions.payload
-                                supabase.from("family_profiles").upsert(
-                                    FamilyProfileRow(
-                                        user_id = child.id,
-                                        state_json = jsonString,
-                                        parentUserId = parentId.ifBlank { null },
-                                        parentEmail = updatedChild.parentEmail.ifBlank { null },
-                                        authUserId = authId.ifBlank { null },
-                                        status = updatedChild.status.ifBlank { "active" },
-                                        stateVersion = nextVersion
-                                    )
-                                )
-                                AppSharedState.write {
-                                    AppSharedState.children[child.id]?.let { c ->
-                                        AppSharedState.putChild(
-                                            c.copy(
-                                                stateVersion = nextVersion,
-                                                stateUpdatedAt = System.currentTimeMillis()
-                                            )
-                                        )
-                                    }
-                                }
-                                AppStateStorage.saveLocalOnly(context)
-                                SyncStatus.markClean(child.id)
-                                success = true
-                                report(true)
-                                Log.d("SupabaseManager", "Профиль ${child.id} успешно сохранен через fallback upsert (version=$nextVersion)")
-                                break
-                            } else {
-                                // Реальный конфликт версий (resp.currentVersion > 0)
-                                Log.d("SupabaseManager", "Профиль ${child.id}: конфликт версий, server version=${resp.currentVersion}")
-                                if (!resp.actualState.isNullOrBlank()) {
-                                    val serverDto = stateJsonFormat.decodeFromString<ChildProfileDto>(resp.actualState)
-                                    val serverChild = ChildProfileState.fromDto(serverDto).copy(
-                                        parentUserId = parentId.ifBlank { serverDto.parentUserId },
-                                        authUserId = authId.ifBlank { serverDto.authUserId },
-                                        status = updatedChild.status.ifBlank { serverDto.status }
-                                    )
-                                    AppStateStorage.applyRemoteChildJsonAsync(
-                                        context, child.id, resp.actualState,
-                                        serverChild.parentUserId, serverChild.status, serverChild.authUserId, null, resp.currentVersion
-                                    )
-
-                                    if (attempts == 1) {
-                                        val mergedChild = AppSharedState.write {
-                                            val freshLocal = AppSharedState.children[child.id] ?: currentChildToPush
-                                            mergeConflictState(serverChild, freshLocal, resp.currentVersion)
-                                                .also { AppSharedState.putChild(it) }
-                                        }
-                                        currentChildToPush = mergedChild
-                                    } else {
-                                        report(false)
-                                    }
-                                } else {
-                                    report(false)
-                                }
-                            }
-                        } else {
-                            report(false)
-                            break
-                        }
-                    }
-
-                    if (!success && attempts >= 2) {
-                        report(false)
-                    }
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    Log.e("SupabaseManager", "Ошибка отправки профиля ${child.id}: ${e.message}", e)
-                    report(false)
-                }
-            }
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Log.e("SupabaseManager", "Ошибка push для профиля ${child.id}: ${e.message}", e)
-                report(false)
-            } finally {
-                // Страховка: если ни один путь не отчитался (исключение до
-                // внутреннего try, ensureSession и т.п.) — сообщаем false,
-                // чтобы pendingPushes в репозитории не завис.
-                report(false)
-            }
-        }
-    }
+    fun pushChildProfile(context: Context, child: ChildProfileState, onResult: ((Boolean) -> Unit)? = null) =
+        ProfilePush.pushChildProfile(context, child, onResult)
 
     /**
      * Слияние при конфликте версий save_profile_state: делегируется в [ProfileMerge].

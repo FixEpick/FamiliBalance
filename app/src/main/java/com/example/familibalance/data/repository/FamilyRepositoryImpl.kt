@@ -61,6 +61,11 @@ class FamilyRepositoryImpl(context: Context) : FamilyRepository {
                 }
             }
 
+            // После общего pull из облака (смена сессии, ручная синхронизация)
+            // пробуем дослать dirty-профили: иначе несинхронизированные
+            // изменения ждали бы следующего повода (свайпа/перезапуска).
+            SupabaseManager.onCloudRefresh = { retryDirtyChildren() }
+
             // Стартовая проверка: если остались dirty-профили с прошлого запуска —
             // пробуем отправить (при offline push просто неудачен, статус сохранится)
             retryDirtyChildren()
@@ -199,9 +204,10 @@ class FamilyRepositoryImpl(context: Context) : FamilyRepository {
                     // админ уже изменил профиль в облаке (approve/reject квеста, заявка
                     // на вывод). Realtime-обновление в этом окне игнорировалось
                     // (профиль был dirty), а наш upsert мог затереть чужое изменение.
-                    // Стягиваем свежее состояние — applyRemoteChildJsonAsync применит
-                    // его, т.к. профиль уже clean.
-                    SupabaseManager.refreshFromCloud(appContext)
+                    // Стягиваем свежее состояние ТОЛЬКО по этому профилю (точечный
+                    // pull по user_id) — applyRemoteChildJsonAsync применит его,
+                    // так как профиль уже clean.
+                    SupabaseManager.refreshFromCloud(appContext, onlyChildId = child.id)
                 }
                 // При неудаче профиль остаётся dirty — повторим при следующем push.
             } finally {
@@ -283,6 +289,19 @@ class FamilyRepositoryImpl(context: Context) : FamilyRepository {
     }
 
     override fun updateChildProfile(profile: ChildProfileState) {
+        applyChildProfile(profile, bumpVersion = true)
+    }
+
+    /**
+     * Профиль с УЖЕ окончательной версией (например, после слияния при входе
+     * по PIN: stateVersion = serverVersion + 1): повторный инкремент не делаем,
+     * иначе push получил бы expected = server + 1 и ложный «конфликт версий».
+     */
+    override fun updateChildProfileWithReadyVersion(profile: ChildProfileState) {
+        applyChildProfile(profile, bumpVersion = false)
+    }
+
+    private fun applyChildProfile(profile: ChildProfileState, bumpVersion: Boolean) {
         // Модель иммутабельна: заменяем экземпляр в shared state,
         // чтобы UI и Repository видели актуальную версию профиля.
         // stateUpdatedAt — метка последнего локального изменения для
@@ -300,7 +319,11 @@ class FamilyRepositoryImpl(context: Context) : FamilyRepository {
             val freshVersion = AppSharedState.children[profile.id]?.stateVersion ?: 0L
             val stampedProfile = profile.copy(
                 stateUpdatedAt = System.currentTimeMillis(),
-                stateVersion = maxOf(profile.stateVersion, freshVersion) + 1
+                stateVersion = if (bumpVersion) {
+                    maxOf(profile.stateVersion, freshVersion) + 1
+                } else {
+                    profile.stateVersion
+                }
             )
             // Derived-баланс: balance = balanceBase + Σ historyItems.amountValue.
             // База вычисляется один раз (legacy-профили) и дальше хранится

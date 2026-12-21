@@ -25,6 +25,7 @@ object SyncStatus {
     private const val PREFS_NAME = "sync_status"
     private const val KEY_DIRTY_CHILD_IDS = "dirty_child_ids"
     private const val KEY_CLOUD_VERSIONS = "cloud_versions"
+    private const val KEY_LAST_PULL_AT = "last_pull_at"
 
     private val _isSynced = MutableStateFlow(true)
     val isSynced: StateFlow<Boolean> = _isSynced.asStateFlow()
@@ -32,6 +33,12 @@ object SyncStatus {
     private val dirtyChildIds = mutableSetOf<String>()
     /** user_id -> server updated_at последней синхронизированной версии облака. */
     private val cloudVersions = mutableMapOf<String, String>()
+    /**
+     * Курсор инкрементального pull: максимальный серверный updated_at,
+     * уже полученный полным/общим pull. Используется как `updated_at > cursor`,
+     * чтобы не скачивать все state_json на каждый forceSync.
+     */
+    private var lastPullAt: String? = null
     private var prefs: SharedPreferences? = null
 
     /** Вызывать один раз при старте приложения (из FamilyRepositoryImpl). */
@@ -45,6 +52,7 @@ object SyncStatus {
                 val sep = entry.indexOf('|')
                 if (sep > 0) cloudVersions[entry.substring(0, sep)] = entry.substring(sep + 1)
             }
+        lastPullAt = prefs?.getString(KEY_LAST_PULL_AT, null)
         _isSynced.value = dirtyChildIds.isEmpty()
     }
 
@@ -73,6 +81,39 @@ object SyncStatus {
             cloudVersions[childId] = serverTs
             persistCloudVersions()
         }
+    }
+
+    /** Забыть сохранённый серверный timestamp профиля (профиль удалён в облаке). */
+    @Synchronized
+    fun forgetCloudVersion(childId: String) {
+        if (cloudVersions.remove(childId) != null) {
+            persistCloudVersions()
+        }
+    }
+
+    /** Курсор инкрементального pull (серверный updated_at), null — полный pull. */
+    @Synchronized
+    fun lastPullAt(): String? = lastPullAt
+
+    /**
+     * Двигает курсор pull только вперёд: сервер может ответить строкой
+     * с более старым updated_at (другой профиль), откатывать курсор нельзя.
+     */
+    @Synchronized
+    fun setLastPullAt(serverTs: String?) {
+        if (serverTs.isNullOrBlank()) return
+        val prev = lastPullAt
+        if (prev == null || isTsNewer(serverTs, prev)) {
+            lastPullAt = serverTs
+            prefs?.edit { putString(KEY_LAST_PULL_AT, serverTs) }
+        }
+    }
+
+    /** Сброс курсора pull: следующий pull будет полным. */
+    @Synchronized
+    fun resetPullCursor() {
+        lastPullAt = null
+        prefs?.edit { remove(KEY_LAST_PULL_AT) }
     }
 
     /**

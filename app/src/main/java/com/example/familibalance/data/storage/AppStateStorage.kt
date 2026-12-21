@@ -156,87 +156,28 @@ object AppStateStorage {
         return jsonFormat.encodeToString(child.toDto())
     }
 
-    private fun isRemoteStateNewer(dto: ChildProfileDto, local: ChildProfileState): Boolean =
-        if (dto.stateVersion > 0 || local.stateVersion > 0) {
-            dto.stateVersion > local.stateVersion
-        } else {
-            dto.stateUpdatedAt > local.stateUpdatedAt
-        }
-
     /**
-     * Suspend-вариант: парсит JSON на IO-потоке, применяет на Main.
-     * Используется из SupabaseManager (Realtime/первичная загрузка), чтобы не фризить UI.
+     * Применяет удалённый state_json (Realtime / pull).
+     * Реализация — в [RemoteStateApplier] (файл не разрастается).
+     *
+     * Возвращает true, если локальное состояние было изменено.
      */
-    suspend fun applyRemoteChildJsonAsync(context: Context, userId: String, jsonStr: String, parentUserId: String? = null, status: String? = null, authUserId: String? = null, remoteUpdatedAt: String? = null, remoteStateVersion: Long = 0) {
-        try {
-            // Декод JSON + запись в children (ConcurrentHashMap) + saveLocalOnly
-            // (JSON-сериализация + EncryptedSharedPreferences) — целиком на IO:
-            // saveLocalOnly внутри withContext(Main) фризил UI на Realtime-обновлениях.
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val dto = jsonFormat.decodeFromString<ChildProfileDto>(jsonStr)
-                val effectiveRemoteVersion = maxOf(dto.stateVersion, remoteStateVersion)
+    suspend fun applyRemoteChildJsonAsync(
+        context: Context,
+        userId: String,
+        jsonStr: String,
+        parentUserId: String? = null,
+        status: String? = null,
+        authUserId: String? = null,
+        remoteUpdatedAt: String? = null,
+        remoteStateVersion: Long = 0
+    ): Boolean = RemoteStateApplier.applyRemoteChildJsonAsync(
+        context, userId, jsonStr, parentUserId, status, authUserId, remoteUpdatedAt, remoteStateVersion
+    )
 
-                val local = AppSharedState.children[userId]
-                val localVersion = local?.stateVersion ?: 0L
-
-                // Если серверная версия строго больше локальной, это гарантированно новое обновление с сервера —
-                // не пропускаем по старой метке времени (lastCloudVer).
-                if (effectiveRemoteVersion <= localVersion) {
-                    val lastCloudVer = com.example.familibalance.data.repository.SyncStatus.cloudVersion(userId)
-                    if (remoteUpdatedAt != null && lastCloudVer.isNotEmpty() &&
-                        !com.example.familibalance.data.repository.SyncStatus.isTsNewer(remoteUpdatedAt, lastCloudVer)
-                    ) return@withContext
-                }
-
-                // Dirty-профиль: применяем удалённую версию, если она строго больше локальной state_version.
-                // Игнорируем удаленное обновление ТОЛЬКО если remoteVersion < local.stateVersion ИЛИ (remoteVersion == local.stateVersion И local.ts > remote.ts).
-                val applied = AppSharedState.write {
-                    var skip = false
-                    if (com.example.familibalance.data.repository.SyncStatus.isChildDirty(userId)) {
-                        val local = AppSharedState.children[userId]
-                        if (local != null) {
-                            if (effectiveRemoteVersion < local.stateVersion) {
-                                skip = true
-                            } else if (effectiveRemoteVersion == local.stateVersion && !isRemoteStateNewer(dto, local)) {
-                                android.util.Log.w(
-                                    "AppStateStorage",
-                                    "remote update SKIPPED (dirty+LWW): user=$userId " +
-                                        "local.ts=${local.stateUpdatedAt} remote.ts=${dto.stateUpdatedAt}"
-                                )
-                                skip = true
-                            }
-                        }
-                    }
-                    if (skip) {
-                        false
-                    } else {
-                        ChildProfileState.fromDto(dto)
-                            .copy(
-                                stateVersion = effectiveRemoteVersion,
-                                parentUserId = parentUserId?.takeIf { it.isNotBlank() } ?: dto.parentUserId,
-                                authUserId = authUserId?.takeIf { it.isNotBlank() } ?: dto.authUserId,
-                                status = status?.takeIf { it.isNotBlank() } ?: dto.status
-                            )
-                            .also { AppSharedState.putChild(it) }
-                        true
-                    }
-                }
-                if (!applied) return@withContext
-                saveLocalOnly(context)
-                android.util.Log.d(
-                    "AppStateStorage",
-                    "remote update APPLIED: user=$userId ver=$effectiveRemoteVersion ts=${dto.stateUpdatedAt}"
-                )
-                com.example.familibalance.data.repository.SyncStatus.setCloudVersion(userId, remoteUpdatedAt)
-                com.example.familibalance.data.repository.SyncStatus.markClean(userId)
-                AppSharedState.remoteStateChanged.tryEmit(Unit)
-            }
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e("AppStateStorage", "applyRemoteChildJsonAsync failed", e)
-        }
-    }
+    /** Применяет удаление профиля из облака (Realtime DELETE) — см. [RemoteStateApplier]. */
+    suspend fun applyRemoteChildDeleteAsync(context: Context, userId: String) =
+        RemoteStateApplier.applyRemoteChildDeleteAsync(context, userId)
 
     fun loadState(context: Context) {
         try {

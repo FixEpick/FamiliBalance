@@ -54,4 +54,16 @@ interface FamilyRepository {
 
     /** Единая точка обновления профиля: локальное сохранение + push в Supabase. */
     fun updateChildProfile(profile: ChildProfileState)
+
+    /**
+     * Применяет профиль, у которого stateVersion УЖЕ окончательная
+     * (например, после слияния при входе по PIN: serverVersion + 1).
+     *
+     * Дополнительный инкремент версии НЕ выполняется: иначе push ушёл бы с
+     * expected = stateVersion - 1 > server и получил бы ложный «конфликт версий».
+     * Дефолтная реализация — для тестовых фейков, которые версию не считают.
+     */
+    fun updateChildProfileWithReadyVersion(profile: ChildProfileState) {
+        updateChildProfile(profile)
+    }
 }

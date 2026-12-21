@@ -347,10 +347,10 @@ class MainViewModel(
         // без неё push отклоняется и isSynced навсегда остаётся false.
         viewModelScope.launch(Dispatchers.IO) {
             SupabaseManager.ensureSession()
-            // Принудительный pull после установки сессии: гарантирует, что при
-            // открытии приложения всегда стягивается актуальный баланс с сервера
-            // (иначе возможен рассинхрон локального и облачного состояния).
-            ProfileSync.loadProfilesFromCloud(getApplication())
+            // Полный pull после установки сессии (cold start): гарантирует, что при
+            // открытии приложения стягивается актуальный баланс с сервера и все
+            // пропущенные за время простоя изменения (включая удаления строк).
+            ProfileSync.loadProfilesFromCloud(getApplication(), full = true)
             SupabaseManager.startRealtimeSync(getApplication())
         }
     }

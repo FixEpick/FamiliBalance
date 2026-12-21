@@ -4,6 +4,7 @@ import android.content.Context
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -112,5 +113,33 @@ class SyncStatusTest {
         // Пустой/blank игнорируется
         SyncStatus.setCloudVersion("s1", "")
         assertEquals("2026-01-02T00:00:00+00:00", SyncStatus.cloudVersion("s1"))
+    }
+
+    @Test
+    fun `forgetCloudVersion clears stored timestamp`() {
+        SyncStatus.setCloudVersion("s1", "2026-01-01T00:00:00+00:00")
+        SyncStatus.forgetCloudVersion("s1")
+        assertEquals("", SyncStatus.cloudVersion("s1"))
+    }
+
+    @Test
+    fun `pull cursor keeps only newer timestamp and can be reset`() {
+        SyncStatus.resetPullCursor()
+        assertNull(SyncStatus.lastPullAt())
+
+        SyncStatus.setLastPullAt("2026-01-01T00:00:00+00:00")
+        assertEquals("2026-01-01T00:00:00+00:00", SyncStatus.lastPullAt())
+
+        // Более старый timestamp курсор не откатывает
+        SyncStatus.setLastPullAt("2025-12-31T00:00:00+00:00")
+        assertEquals("2026-01-01T00:00:00+00:00", SyncStatus.lastPullAt())
+
+        // Более новый — двигает вперёд; blank игнорируется
+        SyncStatus.setLastPullAt("2026-01-02T00:00:00+00:00")
+        SyncStatus.setLastPullAt("")
+        assertEquals("2026-01-02T00:00:00+00:00", SyncStatus.lastPullAt())
+
+        SyncStatus.resetPullCursor()
+        assertNull(SyncStatus.lastPullAt())
     }
 }

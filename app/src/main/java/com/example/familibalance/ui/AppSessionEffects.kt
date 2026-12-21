@@ -8,6 +8,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.familibalance.MainViewModel
+import com.example.familibalance.data.repository.SyncStatus
 import com.example.familibalance.data.supabase.SupabaseManager
 import com.example.familibalance.viewmodel.UpdateViewModel
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -38,7 +39,10 @@ fun AppSessionEffects(
         ?.session?.user?.id
     LaunchedEffect(sessionUid) {
         if (sessionUid != null) {
-            SupabaseManager.refreshFromCloud(context)
+            // Другая сессия/аккаунт: курсор инкрементального pull от прежнего
+            // пользователя недействителен — сбрасываем и тянем всё полностью.
+            SyncStatus.resetPullCursor()
+            SupabaseManager.refreshFromCloud(context, full = true)
             SupabaseManager.startRealtimeSync(context)
         }
     }

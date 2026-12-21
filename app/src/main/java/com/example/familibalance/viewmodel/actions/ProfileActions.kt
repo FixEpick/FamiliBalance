@@ -15,6 +15,8 @@ import com.example.familibalance.data.supabase.FamilyProfileRow
 import com.example.familibalance.data.model.ChildProfileDto
 import com.example.familibalance.data.model.ChildProfileState
 import com.example.familibalance.data.storage.AppSharedState
+import com.example.familibalance.data.supabase.ProfileMerge
+import com.example.familibalance.data.supabase.ProfileRebind
 import com.example.familibalance.data.supabase.ProfileSync
 import com.example.familibalance.data.supabase.SupabaseManager
 import io.github.jan.supabase.auth.auth
@@ -31,6 +33,43 @@ private fun MainViewModel.rateLimitPrefs() =
 
 private const val LOGIN_MAX_ATTEMPTS = 5
 private const val LOGIN_LOCK_BASE_MS = 60_000L
+
+/**
+ * Слияние облачного снапшота профиля (verify_child_login / одобренная строка)
+ * с локальной копией.
+ *
+ * Локальный профиль НЕ dirty — берём облако; dirty (есть несинхронизированные
+ * отчёты/начисления/история) — сливаем через [ProfileMerge.mergeConflictState],
+ * чтобы перелогин по PIN не стирал локальные данные.
+ *
+ * ВАЖНО: возвращается профиль с ГОТОВОЙ версией — `cloud.stateVersion + 1`.
+ * Версия якорится к СЕРВЕРНОЙ (см. комментарий в mergeConflictState):
+ * локальный счётчик мог уйти вперёд, пока push'и падали. Применять результат
+ * нужно через [FamilyRepository.updateChildProfileWithReadyVersion] — обычный
+ * updateChildProfile инкрементит версию ещё раз, push получит
+ * expected = server + 1 и ложный «конфликт версий».
+ */
+internal fun mergeCloudWithLocal(cloud: ChildProfileState): ChildProfileState {
+    val local = AppSharedState.children[cloud.id]
+    if (local == null || !SyncStatus.isChildDirty(cloud.id)) {
+        return cloud.copy(
+            stateVersion = cloud.stateVersion + 1,
+            stateUpdatedAt = System.currentTimeMillis()
+        )
+    }
+    return ProfileMerge.mergeConflictState(
+        serverChild = cloud,
+        freshLocal = local,
+        serverVersion = cloud.stateVersion
+    ).copy(
+        // Служебные поля — из актуальной сессии/облака, а не из слияния.
+        authUserId = cloud.authUserId.ifBlank { local.authUserId },
+        parentUserId = cloud.parentUserId.ifBlank { local.parentUserId },
+        status = cloud.status.ifBlank { local.status },
+        pinCode = cloud.pinCode.ifBlank { local.pinCode },
+        deviceId = cloud.deviceId.ifBlank { local.deviceId }
+    )
+}
 
 /** Переключает активного ребёнка и эмитит новое состояние. pushRemote — полная синхронизация с Supabase. */
 fun MainViewModel.selectChild(childId: String, pushRemote: Boolean = false) {
@@ -67,15 +106,12 @@ fun MainViewModel.createChildProfile(
     viewModelScope.launch {
         // Если сессии нет (устройство ребёнка) — входим анонимно,
         // чтобы у ребёнка был собственный auth.uid для своей строки в family_profiles.
-        var sessionUser = runCatching {
+        // ensureSession() под мьютексом: параллельные вызовы больше не создают
+        // ДВЕ анонимные сессии (инцидент 2026-12-21 07:44 UTC).
+        runCatching { SupabaseManager.ensureSession() }
+        val sessionUser = runCatching {
             SupabaseManager.client?.auth?.currentUserOrNull()
         }.getOrNull()
-        if (sessionUser == null) {
-            runCatching { SupabaseManager.client?.auth?.signInAnonymously() }
-            sessionUser = runCatching {
-                SupabaseManager.client?.auth?.currentUserOrNull()
-            }.getOrNull()
-        }
 
         val sessionEmail = sessionUser?.email
         val sessionUid = sessionUser?.id.orEmpty()
@@ -127,6 +163,10 @@ fun MainViewModel.createChildProfile(
                     }
                 }
                 AppStateStorage.saveLocalOnly(getApplication())
+                // Секрет устройства: позволит автоматически восстановить
+                // привязку сессии (rebind_child_session), если её сбросят.
+                // Best-effort: без него работает только вход по PIN.
+                runCatching { ProfileRebind.bind(getApplication(), childId) }
             }
             registered
         } else {
@@ -175,29 +215,54 @@ fun MainViewModel.retryPendingRegistration(
     }
 }
 
-fun MainViewModel.forceActivateChildProfile(childId: String, row: FamilyProfileRow) {
+/**
+ * Применяет одобренную строку family_profiles как активный профиль ребёнка:
+ * локальный стейт + clean-метка + сохранение на диск. Без переключения
+ * ролей (prefs) — используется и родителем (одобрение заявки в админке),
+ * и входом ребёнка ([forceActivateChildProfile]).
+ *
+ * parentUserIdHint — uid родителя, если в строке parent_user_id ещё пустой
+ * (pending-инвайт по email только что одобрен).
+ */
+fun MainViewModel.applyActivatedChildProfile(
+    childId: String,
+    row: FamilyProfileRow,
+    parentUserIdHint: String? = null
+) {
     AppSharedState.write {
         val fresh = AppSharedState.children[childId] ?: ChildProfileState(id = childId, name = "Игрок", avatar = "🧒")
+        val parentId = row.parentUserId?.takeIf { it.isNotBlank() }
+            ?: parentUserIdHint?.takeIf { it.isNotBlank() }
+            ?: fresh.parentUserId
+        val authId = row.authUserId?.takeIf { it.isNotBlank() } ?: fresh.authUserId
         val parsed = runCatching {
             val dto = AppStateStorage.jsonFormat.decodeFromString<ChildProfileDto>(row.state_json)
             ChildProfileState.fromDto(dto).copy(
                 status = "active",
-                parentUserId = row.parentUserId ?: fresh.parentUserId,
-                authUserId = row.authUserId ?: fresh.authUserId,
+                parentUserId = parentId,
+                authUserId = authId,
                 stateVersion = maxOf(row.stateVersion, dto.stateVersion)
             )
         }.getOrElse {
             fresh.copy(
                 status = "active",
-                parentUserId = row.parentUserId ?: fresh.parentUserId,
-                authUserId = row.authUserId ?: fresh.authUserId,
-                stateVersion = row.stateVersion
+                parentUserId = parentId,
+                authUserId = authId,
+                stateVersion = maxOf(row.stateVersion, fresh.stateVersion)
             )
         }
         AppSharedState.putChild(parsed)
     }
     SyncStatus.markClean(childId)
     AppStateStorage.saveLocalOnly(getApplication())
+}
+
+/**
+ * Вход ребёнка после одобрения заявки: применяет профиль и переключает
+ * устройство в детскую роль (prefs).
+ */
+fun MainViewModel.forceActivateChildProfile(childId: String, row: FamilyProfileRow) {
+    applyActivatedChildProfile(childId, row)
     getApplication<Application>()
         .let { SecurePrefs.get(it, "app_prefs") }
         .edit {
@@ -277,20 +342,25 @@ fun MainViewModel.loginChild(
         // Устройство ребёнка должно иметь собственную анонимную сессию Supabase:
         // её auth.uid сохраняем в authUserId, чтобы Realtime/RLS могли
         // отличать «свою» строку family_profiles от чужих.
+        // ensureSession() под мьютексом: параллельные вызовы больше не создают
+        // ДВЕ анонимные сессии (инцидент 2026-12-21 07:44 UTC).
+        runCatching { SupabaseManager.ensureSession() }
         val supabase = SupabaseManager.client
-        var authUid = runCatching { supabase?.auth?.currentUserOrNull()?.id }.getOrNull().orEmpty()
+        // uid, с которым findChildProfile уже выполнил claim_child_profile
+        val uidAfterClaim = runCatching { supabase?.auth?.currentUserOrNull()?.id }.getOrNull().orEmpty()
+        var authUid = uidAfterClaim
         val sessionEmail = runCatching { supabase?.auth?.currentUserOrNull()?.email }.getOrNull()
         if (supabase != null && (authUid.isEmpty() || !sessionEmail.isNullOrBlank())) {
+            // На устройстве висела родительская (email) сессия — заводим
+            // анонимную и перепривязываем строку к ней (claim ниже).
             runCatching { supabase.auth.signInAnonymously() }
             authUid = runCatching { supabase.auth.currentUserOrNull()?.id }.getOrNull().orEmpty()
         }
 
         // Клейм устройства: RPC проверяет PIN и проставляет auth_user_id
-        // анонимной сессии в family_profiles. Без этого первый upsert
-        // упадёт на UPDATE-политике RLS (в старой строке auth_user_id пуст).
-        // Best-effort: если RPC ещё не развёрнут — sync просто не сработает
-        // до применения миграции, локальный вход не ломается.
-        if (supabase != null && authUid.isNotBlank()) {
+        // анонимной сессии в family_profiles. Нужен только если сессия
+        // сменилась ПОСЛЕ findChildProfile (обычно claim уже выполнен там).
+        if (supabase != null && authUid.isNotBlank() && authUid != uidAfterClaim) {
             runCatching {
                 supabase.postgrest.rpc(
                     "claim_child_profile",
@@ -327,10 +397,22 @@ fun MainViewModel.loginChild(
             authUserId = authUid.ifBlank { profile.authUserId },
             pinCode = migratedPinCode
         )
-        // updateChildProfile: запись в AppSharedState + локальное сохранение
-        // + pushChildProfile (markDirty в SyncStatus + отправка в Supabase).
-        familyRepository.updateChildProfile(updated)
-        selectChild(updated.id)
+        // Секрет устройства: после успешного клейма сессия владеет строкой —
+        // привязываем секрет, чтобы будущий сброс сессии лечился сам
+        // (rebind_child_session), без повторного ввода PIN. Best-effort.
+        if (supabase != null && authUid.isNotBlank()) {
+            runCatching { ProfileRebind.bind(getApplication(), profile.id) }
+                .onFailure { android.util.Log.w("MainViewModel", "bind_child_device failed: ${it.message}") }
+        }
+        // ВАЖНО: облачный снапшот из verify_child_login НЕ должен затирать
+        // локальные несинхронизированные правки (pending-квесты, отчёты,
+        // начисления). Для dirty-профиля — слияние, иначе берём облако.
+        // Версия в toApply уже окончательная (cloud.stateVersion + 1), поэтому
+        // применяем через updateChildProfileWithReadyVersion БЕЗ повторного
+        // инкремента: иначе push ушёл бы с expected = server + 1 → конфликт.
+        val toApply = mergeCloudWithLocal(updated)
+        familyRepository.updateChildProfileWithReadyVersion(toApply)
+        selectChild(toApply.id)
         // Флаги автовхода: при следующем запуске откроем ChildSection без Welcome
         getApplication<Application>()
             .let { SecurePrefs.get(it, "app_prefs") }

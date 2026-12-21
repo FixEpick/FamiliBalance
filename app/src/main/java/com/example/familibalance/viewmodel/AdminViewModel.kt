@@ -3,7 +3,6 @@ package com.example.familibalance.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.familibalance.data.model.ChildProfileDto
 import com.example.familibalance.data.model.ChildProfileState
 import com.example.familibalance.data.repository.SyncStatus
 import com.example.familibalance.data.storage.AppSharedState
@@ -13,6 +12,7 @@ import com.example.familibalance.MainViewModel
 import com.example.familibalance.R
 import com.example.familibalance.data.supabase.SupabaseManager
 import com.example.familibalance.util.UiText
+import com.example.familibalance.viewmodel.actions.applyActivatedChildProfile
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
@@ -146,33 +146,25 @@ class AdminViewModel(
                     .firstOrNull()
             }.getOrNull()
 
-            val targetRequest = _pendingRequests.value.firstOrNull { it.id == id }
-            AppSharedState.write {
-                val fresh = AppSharedState.children[id]
-                val parsed = if (row?.state_json != null) {
-                    runCatching {
-                        val dto = AppStateStorage.jsonFormat.decodeFromString<ChildProfileDto>(row.state_json)
-                        ChildProfileState.fromDto(dto).copy(
-                            status = "active",
-                            parentUserId = me.id,
-                            stateVersion = maxOf(row.stateVersion, dto.stateVersion) + 1
+            // Единая точка активации профиля (общая с входом ребёнка):
+            // локальный стейт + clean-метка + сохранение на диск.
+            if (row != null) {
+                mainViewModel.applyActivatedChildProfile(id, row, parentUserIdHint = me.id)
+            } else {
+                // Строку не удалось перечитать — активируем по локальному профилю.
+                val targetRequest = _pendingRequests.value.firstOrNull { it.id == id }
+                AppSharedState.write {
+                    val fresh = AppSharedState.children[id]
+                        ?: ChildProfileState(
+                            id = id,
+                            name = targetRequest?.name ?: "Игрок",
+                            avatar = targetRequest?.avatar ?: "🧒"
                         )
-                    }.getOrElse {
-                        (fresh ?: ChildProfileState(id = id, name = targetRequest?.name ?: "Игрок", avatar = targetRequest?.avatar ?: "🧒")).copy(
-                            status = "active",
-                            parentUserId = me.id
-                        )
-                    }
-                } else {
-                    (fresh ?: ChildProfileState(id = id, name = targetRequest?.name ?: "Игрок", avatar = targetRequest?.avatar ?: "🧒")).copy(
-                        status = "active",
-                        parentUserId = me.id
-                    )
+                    AppSharedState.putChild(fresh.copy(status = "active", parentUserId = me.id))
                 }
-                AppSharedState.putChild(parsed)
+                SyncStatus.markClean(id)
+                AppStateStorage.saveLocalOnly(mainViewModel.getApplication())
             }
-            SyncStatus.markClean(id)
-            AppStateStorage.saveLocalOnly(mainViewModel.getApplication())
 
             // Удаляем из списка заявок все дубли с тем же user_id
             _pendingRequests.update { list -> list.filterNot { it.id == id } }

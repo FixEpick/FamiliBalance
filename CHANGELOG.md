@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.6.2] — 2026-12-21
+
+### 🔄 Sync reliability
+- **Fixed “child profile never reaches the cloud”.** After a session reset `signInAnonymously()` issued a new `auth.uid()` while the `family_profiles` row kept the old one, `save_profile_state` answered `auth_mismatch` and the dirty flag was never cleared (`isSynced = false`). Added a **device secret** (32 random bytes, sha256 stored server-side in the client-inaccessible `child_devices` table): `rebind_child_session` re-links `auth_user_id` to the current session. The secret is never logged.
+- **`ensureSession()` race.** Parallel calls (app start, push, pull, push-token registration) created **two** anonymous sessions within a millisecond — the last one won. Now serialised with a mutex + double-check, and an almost-expired access token is refreshed proactively.
+- **Incremental pull via an `updated_at` cursor.** `SyncStatus` persists `last_pull_at`, so forceSync no longer downloads every `state_json`. A full pull runs on cold start and on account switch (cursor reset).
+- **Cloud profile deletions reach the device.** A Realtime `DELETE` drops the local copy instead of letting the next upsert resurrect it.
+- **Dirty profiles are pushed after a full pull** (`onCloudRefresh`) instead of waiting for the next swipe or restart.
+- **Version no longer drifts on merge.** A PIN login with a dirty local profile merges through `ProfileMerge` and yields `cloud.stateVersion + 1`, and the push receives the ready version (`updateChildProfileWithReadyVersion`) — no more false version conflicts.
+- **Single activation path** (`applyActivatedChildProfile`): local state + clean flag + disk save, shared by admin request approval and the child login.
+- `NetworkMonitor`: thread-safe listeners plus a new `removeListener`.
+
+### 🧹 Code structure
+- **`ProfileSync.kt` unloaded** (was 600+ lines): push moved to `ProfilePush.kt`, rebinding to `ProfileRebind.kt`, remote state application to `RemoteStateApplier.kt`.
+- **Supabase migrations in the repo:** `schema_baseline`, `schema_sync_live`, `save_profile_state_reason`, `child_device_secret`, `register_child_profile_hardening`; `schema.sql` documents the actual apply order.
+
+### 🧪 Tests
+- New: `ProfileRebindTest`, `ProfileRebindSecretTest`, `MergeCloudWithLocalTest`; extended: `ProfileSyncTest`, `SyncConflictTest`, `SyncStatusTest`.
+- **523 unit tests**, 0 failures (was 497).
+
 ## [2.6.1] — 2026-12-15
 
 ### ⚡ Compose performance

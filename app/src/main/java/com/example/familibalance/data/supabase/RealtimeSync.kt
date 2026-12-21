@@ -67,6 +67,18 @@ internal object RealtimeSync {
 
                 changeFlow.collect { action ->
                     try {
+                        // DELETE: строка удалена в облаке (например, родитель удалил
+                        // профиль ребёнка с другого устройства) — убираем локальную
+                        // копию, иначе она «воскреснет» следующим push/upsert'ом.
+                        // RLS-политика family_profiles_delete_own допускает удаление,
+                        // а Realtime шлёт old_record с primary key (user_id).
+                        if (action is PostgresAction.Delete) {
+                            val deletedId = action.oldRecord["user_id"]?.jsonPrimitive?.contentOrNull
+                            if (!deletedId.isNullOrEmpty()) {
+                                AppStateStorage.applyRemoteChildDeleteAsync(context, deletedId)
+                            }
+                            return@collect
+                        }
                         val record = when (action) {
                             is PostgresAction.Insert -> action.record
                             is PostgresAction.Update -> action.record

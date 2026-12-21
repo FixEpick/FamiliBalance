@@ -4,6 +4,30 @@
 
 ---
 
+## v2.6.2
+
+### 🔄 Синхронизация без потерь
+- **Инцидент «профиль ребёнка не уходит в облако» исправлен.** После сброса сеанса `signInAnonymously()` выдавала новый `auth.uid()`, строка `family_profiles` оставалась привязанной к старому, `save_profile_state` отвечал `auth_mismatch`, а dirty-метка не снималась (`isSynced = false`). Теперь есть **«секрет устройства»** (32 случайных байта, sha256 на сервере в таблице `child_devices`, клиентам недоступна): по нему `rebind_child_session` перепривязывает `auth_user_id` к текущей сессии. Секрет никогда не логируется.
+- **Гонка `ensureSession()`.** Параллельные вызовы (старт приложения, push, pull, регистрация пуша) создавали **две** анонимные сессии за миллисекунду — сохранялась последняя. Теперь всё под мьютексом с double-check, плюс заранее обновляется протухающий access token.
+- **Инкрементальный pull по курсору `updated_at`.** `SyncStatus` хранит `last_pull_at` (переживает перезапуск) — forceSync больше не скачивает все `state_json`. Полный pull выполняется на холодном старте и при смене аккаунта (курсор сбрасывается).
+- **Удаление профиля в облаке доезжает до устройства.** Realtime-событие `DELETE` убирает локальную копию, иначе она «воскресала» следующим upsert'ом.
+- **После общего pull досылаются dirty-профили** (`onCloudRefresh`) — несинхронизированные изменения больше не ждут следующего свайпа или перезапуска.
+- **Версия при слиянии не «съезжает».** Вход по PIN при dirty-локальном профиле сливает состояние через `ProfileMerge` и отдаёт `cloud.stateVersion + 1`, а push получает уже готовую версию (`updateChildProfileWithReadyVersion`) — ложных «конфликтов версий» больше нет.
+- **Единая точка активации профиля** (`applyActivatedChildProfile`): локальный стейт + clean-метка + сохранение на диск, одинаково для одобрения заявки в админке и входа ребёнка.
+- `NetworkMonitor`: слушатели сети потокобезопасны, добавлен `removeListener`.
+
+### 🧹 Структура кода
+- **`ProfileSync.kt` разгружен** (был > 600 строк): push-часть вынесена в [ProfilePush.kt](app/src/main/java/com/example/familibalance/data/supabase/ProfilePush.kt), перепривязка — в [ProfileRebind.kt](app/src/main/java/com/example/familibalance/data/supabase/ProfileRebind.kt), применение удалённого состояния — в [RemoteStateApplier.kt](app/src/main/java/com/example/familibalance/data/storage/RemoteStateApplier.kt).
+- **Supabase-миграции в репозитории:** `schema_baseline`, `schema_sync_live`, `save_profile_state_reason`, `child_device_secret`, `register_child_profile_hardening`; в `schema.sql` добавлен актуальный порядок применения.
+
+### 🧪 Тесты
+- Новые: `ProfileRebindTest`, `ProfileRebindSecretTest`, `MergeCloudWithLocalTest`; расширены `ProfileSyncTest`, `SyncConflictTest`, `SyncStatusTest`.
+- **523 unit-теста**, 0 падений (было 497).
+
+**SHA256 APK:** `3dc5b7bf5c0f1149592a5f671a76740e17a79588e60798a5c00b2e9a39a16d77`
+
+---
+
 ## v2.6.1
 
 ### ⚡ Производительность Compose

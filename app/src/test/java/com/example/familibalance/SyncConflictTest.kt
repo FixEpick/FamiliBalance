@@ -104,10 +104,12 @@ class SyncConflictTest {
     // ---------- applyRemoteChildJsonAsync на dirty-профиле ----------
 
     @Test
-    fun `remote approve is applied over stale dirty pending`() = runBlocking {
-        // Ребёнок: локальный PENDING v1, профиль dirty (push в полёте/неудачен).
+    fun `remote approve merges dirty local edits and keeps profile dirty`() = runBlocking {
+        // Ребёнок: локальный PENDING v1 + локальная правка (купленные минуты),
+        // профиль dirty (push в полёте/неудачен).
         val local = child().copy(
             closetStatus = QuestStatus.PENDING,
+            boughtMinutesToday = 30,
             stateVersion = 1,
             stateUpdatedAt = 5_000
         )
@@ -118,6 +120,7 @@ class SyncConflictTest {
         val remote = local.copy(
             closetStatus = QuestStatus.READY_TO_CLAIM,
             closetPhotoUrl = null,
+            boughtMinutesToday = 0,
             stateVersion = 2,
             stateUpdatedAt = 6_000
         )
@@ -130,11 +133,15 @@ class SyncConflictTest {
         )
 
         val applied = AppSharedState.children["user_1"]!!
+        // Статус квеста — серверный (подтверждённый родителем).
         assertEquals(QuestStatus.READY_TO_CLAIM, applied.closetStatus)
-        assertEquals(2L, applied.stateVersion)
-        // Применённая удалённая версия снимает dirty — старый снапшот
-        // не будет отправлен retryDirtyChildren поверх approve.
-        assertFalse(SyncStatus.isChildDirty("user_1"))
+        // Локальная правка не потеряна: merge взял максимум.
+        assertEquals(30, applied.boughtMinutesToday)
+        // Слияние якорится к серверной версии: 2 + 1.
+        assertEquals(3L, applied.stateVersion)
+        // Профиль остаётся dirty: merged-состояние должно уехать следующим push
+        // (иначе локальная правка осталась бы только на устройстве).
+        assertTrue(SyncStatus.isChildDirty("user_1"))
     }
 
     @Test
