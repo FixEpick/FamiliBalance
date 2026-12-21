@@ -80,8 +80,8 @@ android {
         applicationId = "com.example.familibalance"
         minSdk = 24
         targetSdk = 37
-        versionCode = 65
-        versionName = "2.6.2"
+        versionCode = 66
+        versionName = "2.6.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -319,6 +319,12 @@ dependencies {
     implementation(libs.supabase.storage.kt)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.okhttp)
+    // SLF4J-провайдер для Android: убирает W «No SLF4J providers were found»
+    // и пишет slf4j-логи (Ktor и пр.) в logcat через android.util.Log.
+    // Это форк uk.uuid.slf4j:slf4j-android:2.0.20-0, а не официальный
+    // org.slf4j:slf4j-android: последний релиз 1.7.36 несовместим с slf4j-api 2.0
+    // (нет ServiceLoader-провайдера), а slf4j-simple пишет в System.err → шум в W-фильтрах.
+    implementation(libs.slf4j.android)
     implementation(libs.kotlinx.serialization.json)
     // Unbundled ML Kit: модель OCR скачивается через Play Services — APK на ~35 МБ легче.
     // API идентичен bundled-варианту (com.google.mlkit.vision.text.*), импорты не меняются.

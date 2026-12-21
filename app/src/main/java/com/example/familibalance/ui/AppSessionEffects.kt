@@ -15,9 +15,17 @@ import io.github.jan.supabase.auth.status.SessionStatus
 
 /**
  * Жизненный цикл синхронизации данных:
- *  - ON_START: подписка активна всегда, включая фон
- *    (startRealtimeSync идемпотентен — повторный вызов no-op);
+ *  - ON_START: гарантируем Realtime-подписку (startRealtimeSync идемпотентен —
+ *    повторный вызов no-op);
  *  - ON_RESUME: досылаем несинхронизированные данные и обновления.
+ *
+ * Фоновый Realtime — best-effort, а не гарантия: на TECNO (Android 13) процесс
+ * замораживается, и WS-сокет умирает примерно к 40-й секунде в фоне (проверено
+ * 2026-12-21: /proc/net/tcp6 по uid 2 → 0 → 2). При возврате в foreground
+ * первое же чтение сокета падает с SocketException, и SDK переподключается сам
+ * через reconnectDelay = 3 c (install(Realtime) в SupabaseManager) — в прогоне
+ * Connected через 3.42 с. Поэтому обновления в фоне приходят только через
+ * FCM-пуш, а не по WebSocket.
  *
  * Вынесено из MainActivity — activity только монтирует эффект.
  */

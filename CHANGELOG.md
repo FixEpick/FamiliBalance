@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.6.3] — 2026-12-21
+
+### 🛡 Session & sync
+- **Anonymous sign-in no longer overwrites the stored session.** `ensureSession()` reads storage first: when a session exists, `signInAnonymously()` is skipped and `Initializing` is awaited up to 20 s (the SDK network cycle: `requestTimeout 10 s + retryDelay 10 s`). The old 5-second timeout was too short, so anonymous sign-in issued a new `auth.uid()` over the parent session.
+- **Fast path in `ensureSession()`.** With a user in memory and a token valid for more than 2 minutes the call takes no mutex and writes no log — 1 call instead of 7 on cold start.
+- **Fewer redundant pulls.** Removed the duplicate full pull from `MainViewModel.init` and the pull from `startRealtimeSync`; `refreshFromCloud` requests are deduplicated and debounced (`PullScheduler`, 150 ms window): a general pull supersedes targeted ones and duplicate `onlyChildId` values collapse.
+
+### 🌐 Network & Realtime
+- **OkHttp timeouts:** connect 15 s (was 10 — on slow Wi-Fi Realtime failed with `SocketTimeoutException`), read/write 30 s, WebSocket keep-alive ping 20 s.
+- **Faster Realtime reconnect:** `reconnectDelay` 3 s instead of 7 s (verified live: `Connected` ~3.4 s after a drop, airplane mode and background return).
+- **Background Realtime is best-effort:** TECNO freezes the process and the WS dies by ~40 s; the SDK reconnects on foreground return, background updates arrive via FCM (comment updated in `AppSessionEffects`).
+
+### 🧰 Logging
+- **`uk.uuid.slf4j:slf4j-android:2.0.20-0`** replaces `slf4j-nop`: the “No SLF4J providers were found” warning is gone and slf4j logs go to logcat via `android.util.Log`.
+
+### 🧪 Tests
+- New: `SessionBootstrapPolicyTest` (16), `PullSchedulerTest` (5).
+- **544 unit tests**, 0 failures (was 523).
+
 ## [2.6.2] — 2026-12-21
 
 ### 🔄 Sync reliability

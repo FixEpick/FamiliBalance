@@ -26,6 +26,7 @@ import io.github.jan.supabase.realtime.RealtimeChannel
 import io.github.jan.supabase.realtime.realtime
 import io.github.jan.supabase.storage.Storage
 import io.ktor.client.engine.okhttp.OkHttp
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +40,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 object SupabaseManager {
@@ -55,6 +57,13 @@ object SupabaseManager {
     /** Активный Realtime-канал — нужен для removeChannel при остановке. */
     internal var realtimeChannel: RealtimeChannel? = null
 
+    /**
+     * SessionManager, который передаётся в Auth. Держим ссылку, чтобы читать
+     * сохранённую сессию ДО старта SDK (см. [ensureSession]): от этого зависят
+     * ожидание статуса и запрет на создание анонимной сессии.
+     */
+    private val authSessionManager: SettingsSessionManager by lazy { SettingsSessionManager() }
+
     val client: SupabaseClient? by lazy {
         if (!SupabaseConfig.isConfigured()) {
             Log.w("SupabaseManager", "Supabase ключи ещё не настроены!")
@@ -65,17 +74,37 @@ object SupabaseManager {
                     supabaseUrl = SupabaseConfig.SUPABASE_URL,
                     supabaseKey = SupabaseConfig.SUPABASE_ANON_KEY
                 ) {
-                    httpEngine = OkHttp.create()
+                    // OkHttp-таймауты: дефолтные 10 с на connect/read не проходят на
+                    // медленных сетях (2026-12-21: Realtime дважды упал в SocketTimeout
+                    // после 10 с connect). Ktor-овый requestTimeout для HTTP-запросов
+                    // Supabase (10 с) не трогаем — его ждёт SessionBootstrapPolicy.
+                    httpEngine = OkHttp.create {
+                        config {
+                            connectTimeout(15, TimeUnit.SECONDS)
+                            readTimeout(30, TimeUnit.SECONDS)
+                            writeTimeout(30, TimeUnit.SECONDS)
+                            // Keep-alive для WebSocket: OkHttp-пинг не даёт read-таймауту
+                            // закрыть соединение между heartbeat-сообщениями SDK (15 с).
+                            pingInterval(20, TimeUnit.SECONDS)
+                        }
+                    }
                     install(Postgrest)
                     install(Auth) {
                         // SharedPreferences для сохранения сессии (автовход)
-                        sessionManager = SettingsSessionManager()
+                        sessionManager = authSessionManager
                         // Deeplink для auth-писем (сброс пароля и т.п.):
                         // Supabase шлёт ссылку familibalance://auth#access_token=...
                         scheme = "familibalance"
                         host = "auth"
                     }
-                    install(Realtime)
+                    install(Realtime) {
+                        // Пауза перед повторной попыткой websocket-коннекта (было 7 с).
+                        // Число попыток SDK не ограничивает: RealtimeImpl.reconnect() после
+                        // ошибки connect() уходит в бесконечный цикл с этой паузой.
+                        // ВАЖНО: maxAttempts сюда не подходит — в realtime-kt 3.9.0 он про
+                        // rejoin каналов (RErrorEvent), а не про коннект сокета.
+                        reconnectDelay = 3.seconds
+                    }
                     install(Storage)
                     install(Functions)
                 }
@@ -107,23 +136,76 @@ object SupabaseManager {
 
     /**
      * Гарантирует наличие сессии перед синхронизацией.
-     * Ждёт завершения загрузки сохранённой сессии (до 5 сек), чтобы не создать
-     * анонимную сессию поверх валидной родительской. Если пользователя нет
-     * (авто-вход ребёнка, гость) — выполняет signInAnonymously: без сессии
-     * push/upsert отклоняются, а dirty-профили навсегда блокируют isSynced.
+     *
+     * Сессия восстанавливается из хранилища; статус `Initializing` ждём тем
+     * дольше, чем дольше его может держать SDK (см. [SessionBootstrapPolicy]).
+     * Анонимный вход выполняется ТОЛЬКО когда в хранилище нет сохранённой
+     * сессии (устройство ребёнка, гость): `signInAnonymously()` выдаёт новый
+     * `auth.uid()` и перезаписывает валидную родительскую сессию.
      */
     suspend fun ensureSession() {
+        // Быстрый путь без mutex и без лога: сессия уже в памяти и токен живой
+        // (не истекает в ближайшие 2 минуты) — это 6 из 7 вызовов на старте.
+        val fastClient = client ?: return
+        val fastSession = runCatching { fastClient.auth.currentSessionOrNull() }.getOrNull()
+        if (SessionBootstrapPolicy.canSkipEnsureSession(
+                hasUser = fastSession?.user != null,
+                expiresAtMs = fastSession?.expiresAt?.toEpochMilliseconds(),
+                nowMs = Clock.System.now().toEpochMilliseconds()
+            )
+        ) {
+            return
+        }
         sessionMutex.withLock {
-            Log.d("SupabaseManager", "Connecting to URL: ${BuildConfig.SUPABASE_URL}")
             val supabase = client ?: return@withLock
-            withTimeoutOrNull(5_000) {
-                supabase.auth.sessionStatus.first { it !is SessionStatus.Initializing }
+
+            // Читаем хранилище ДО ожидания статуса: от этого зависит и таймаут
+            // ожидания, и право создать анонимную сессию.
+            val stored = runCatching { authSessionManager.loadSessionOrNull() }.getOrNull()
+            val hasStoredSession = stored?.let {
+                SessionBootstrapPolicy.hasUsableStoredSession(it.accessToken, it.refreshToken)
+            } == true
+
+            val waitMs = SessionBootstrapPolicy.statusWaitTimeoutMs(hasStoredSession)
+            if (waitMs > 0) {
+                withTimeoutOrNull(waitMs.milliseconds) {
+                    supabase.auth.sessionStatus.first { it !is SessionStatus.Initializing }
+                }
             }
+
             // double-check ПОД мьютексом: пока ждали восстановления сессии,
             // её мог создать соседний вызов — повторный signInAnonymously
             // недопустим (сменил бы uid уже идущему push).
             val hasUser = runCatching { supabase.auth.currentUserOrNull() }.getOrNull() != null
+            val canCreateAnonymous =
+                SessionBootstrapPolicy.canCreateAnonymousSession(hasUser, hasStoredSession)
+            // Кто позвал (компактно). Для вызовов из launch-корутин кадра
+            // приложения в стеке нет — будет "?": стек обрывается на
+            // ensureSession$1.invokeSuspend → BaseContinuationImpl.resumeWith
+            // (проверено 2026-12-21 полным stackTrace.take(8)).
+            val caller = Throwable().stackTrace
+                .firstOrNull {
+                    it.className.startsWith("com.example.familibalance") &&
+                        !it.className.contains("SupabaseManager")
+                }
+                ?.let { "${it.className.substringAfterLast('.')}.${it.methodName}" }
+                ?: "?"
+            Log.d(
+                "SupabaseManager",
+                "ensureSession(${BuildConfig.SUPABASE_URL}): stored=$hasStoredSession, " +
+                    "waitMs=$waitMs, hasUser=$hasUser, caller=$caller"
+            )
             if (!hasUser) {
+                if (!canCreateAnonymous) {
+                    // Сессия в хранилище есть, но SDK её ещё не восстановил (идёт
+                    // refresh или нет сети). Анонимную НЕ создаём — иначе потеряем
+                    // родительский uid и сломаем привязку строк family_profiles.
+                    Log.w(
+                        "SupabaseManager",
+                        "ensureSession: сохранённая сессия не восстановлена — анонимную не создаём"
+                    )
+                    return@withLock
+                }
                 runCatching { supabase.auth.signInAnonymously() }
                     .onFailure { Log.w("SupabaseManager", "signInAnonymously failed: ${it.message}") }
                     .onSuccess {
@@ -138,7 +220,11 @@ object SupabaseManager {
             // заранее, если токен истёк или истекает в ближайшие 2 минуты.
             val expiresAt = runCatching { supabase.auth.currentSessionOrNull()?.expiresAt }
                 .getOrNull()
-            if (expiresAt != null && expiresAt - Clock.System.now() < 120.seconds) {
+            if (SessionBootstrapPolicy.needsRefreshAhead(
+                    expiresAtMs = expiresAt?.toEpochMilliseconds(),
+                    nowMs = Clock.System.now().toEpochMilliseconds()
+                )
+            ) {
                 runCatching { supabase.auth.refreshCurrentSession() }
                     .onFailure { Log.w("SupabaseManager", "refreshCurrentSession failed: ${it.message}") }
             }
@@ -197,12 +283,10 @@ object SupabaseManager {
         if (realtimeJob?.isActive == true) return
         isSubscribed = true
 
-        // 1. Первичная загрузка профилей из базы (с фильтрацией по текущему родителю)
-        scope.launch(exceptionHandler) {
-            ProfileSync.loadProfilesFromCloud(context)
-        }
-
-        // 2. Подписка на изменения в реальном времени (Realtime) с авто-переподпиской
+        // Подписка на изменения в реальном времени (Realtime) с авто-переподпиской.
+        // Начальный pull профилей здесь НЕ делаем: его выполняют MainViewModel.init
+        // (инкрементальный, до checkResets) и AppSessionEffects при смене uid
+        // (полный) — иначе на старте уходило 3-4 pull подряд.
         realtimeJob = scope.launch(exceptionHandler) {
             RealtimeSync.runSubscriptionLoop(supabase, context)
         }

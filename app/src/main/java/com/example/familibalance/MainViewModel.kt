@@ -8,7 +8,6 @@ import com.example.familibalance.data.supabase.SupabaseManager
 import com.example.familibalance.util.*
 
 import android.app.Application
-import android.content.Context
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -345,12 +344,11 @@ class MainViewModel(
         // Создание SupabaseClient и запуск sync — на IO, чтобы не блокировать первый кадр.
         // ensureSession: при авто-входе ребёнка сессии может не быть —
         // без неё push отклоняется и isSynced навсегда остаётся false.
+        // Полный pull здесь НЕ делаем: его выполняет AppSessionEffects, когда
+        // появляется sessionUid (один раз на сессию); инкрементальный — выше, до
+        // checkResets. Иначе на старте уходило 3-4 pull подряд (2026-12-21).
         viewModelScope.launch(Dispatchers.IO) {
             SupabaseManager.ensureSession()
-            // Полный pull после установки сессии (cold start): гарантирует, что при
-            // открытии приложения стягивается актуальный баланс с сервера и все
-            // пропущенные за время простоя изменения (включая удаления строк).
-            ProfileSync.loadProfilesFromCloud(getApplication(), full = true)
             SupabaseManager.startRealtimeSync(getApplication())
         }
     }

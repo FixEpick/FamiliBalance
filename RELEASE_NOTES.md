@@ -4,6 +4,29 @@
 
 ---
 
+## v2.6.3
+
+### 🛡 Сессия и синхронизация
+- **Анонимный вход больше не затирает сохранённую сессию.** `ensureSession()` сначала читает хранилище: если сессия там есть, `signInAnonymously()` не вызывается, а статус `Initializing` ждётся до 20 с (сетевой цикл SDK: `requestTimeout 10 с + retryDelay 10 с`). Раньше 5-секундного таймаута не хватало, и анонимка выдавала новый `auth.uid()` поверх родительской сессии.
+- **Быстрый выход `ensureSession()`.** Если пользователь уже в памяти и токен живёт дольше 2 минут — вызов не берёт мьютекс и не пишет лог. На холодном старте осталось **1** обращение вместо 7.
+- **Меньше лишних pull.** Убран дублирующий полный pull из `MainViewModel.init` и pull из `startRealtimeSync`; запросы `refreshFromCloud` дедуплицируются и склеиваются (`PullScheduler`, окно 150 мс): общий pull перекрывает точечные, дубликаты `onlyChildId` схлопываются.
+
+### 🌐 Сеть и Realtime
+- **Таймауты OkHttp:** connect 15 с (было 10 — на медленном Wi-Fi Realtime падал с `SocketTimeoutException`), read/write 30 с, keep-alive ping 20 с для WebSocket.
+- **Быстрый реконнект Realtime:** `reconnectDelay` 3 с вместо 7 с. Проверено вживую: после обрыва, авиарежима и возврата из фона `Connected` через ~3.4 с.
+- **Фоновый Realtime — best-effort:** на TECNO процесс замораживается и WS умирает к ~40 с; при возврате в foreground SDK переподключается сам, в фоне обновления приходят через FCM (уточнён комментарий в `AppSessionEffects`).
+
+### 🧰 Логи
+- **`uk.uuid.slf4j:slf4j-android:2.0.20-0`** вместо `slf4j-nop`: ушло предупреждение «No SLF4J providers were found», slf4j-логи пишутся в logcat через `android.util.Log`.
+
+### 🧪 Тесты
+- Новые: `SessionBootstrapPolicyTest` (16), `PullSchedulerTest` (5).
+- **544 unit-теста**, 0 падений (было 523).
+
+**SHA256 APK:** `829946df89d3362e6cd9052af963d8c8d3536bba31fc8b04c3af62dd03ef5988`
+
+---
+
 ## v2.6.2
 
 ### 🔄 Синхронизация без потерь

@@ -12,7 +12,6 @@ import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.rpc
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -219,16 +218,11 @@ internal object ProfileSync {
     /**
      * Ручная перезагрузка всех видимых профилей из облака.
      * Вызывается кнопкой «Синхронизировать с сервером» — pull-часть синхронизации.
+     * Сами запросы дедуплицируются и склеиваются в [PullScheduler].
      */
     fun refreshFromCloud(context: Context, full: Boolean = false, onlyChildId: String? = null) {
         if (SupabaseManager.client == null) return
-        SupabaseManager.scope.launch(SupabaseManager.exceptionHandler) {
-            loadProfilesFromCloud(context, full = full, onlyChildId = onlyChildId)
-            // Общий pull — повод дослать dirty-профили (например, после смены
-            // сессии или ручной синхронизации). Точечный pull идёт сразу после
-            // push и хук не дёргает, иначе получился бы каскад push→pull→push.
-            if (onlyChildId == null) SupabaseManager.onCloudRefresh?.invoke()
-        }
+        PullScheduler.schedule(context, full = full, onlyChildId = onlyChildId)
     }
 
     /**
